@@ -4,6 +4,9 @@
   grid-template-columns: 5fr 7fr;
   min-height: 100vh;
   min-height: 100dvh;
+  /* Fundo da coluna da marca abaixo do painel sticky (que tem a altura da tela)
+     quando o formulário é mais alto que a janela. */
+  background: var(--lk-panel);
 }
 
 .auth__main {
@@ -13,6 +16,7 @@
   align-items: center;
   padding: var(--lk-s-12);
   background: var(--lk-surface);
+  border-left: 1px solid var(--lk-border-subtle);
 }
 
 .auth__content {
@@ -90,17 +94,18 @@
   gap: var(--lk-s-8);
   padding: var(--lk-s-16);
   overflow: hidden;
-  color: var(--lk-on-dark);
+  color: var(--lk-text);
+  /* Único gradiente: radial bem sutil, só para tirar o chapado do preto. */
   background:
-    radial-gradient(120% 70% at 100% 0%, var(--lk-navy-700) 0%, transparent 60%),
-    var(--lk-navy-900);
+    radial-gradient(110% 60% at 100% 0%, rgba(19, 191, 165, 0.06) 0%, transparent 60%),
+    var(--lk-panel);
 }
 
 .wordmark {
   font-size: 1.25rem;
   font-weight: 600;
   letter-spacing: -0.01em;
-  color: var(--lk-on-dark);
+  color: var(--lk-text);
 }
 
 .wordmark__dot {
@@ -137,7 +142,7 @@
 }
 
 .auth-brand__text {
-  color: var(--lk-on-dark-2);
+  color: var(--lk-text-2);
 }
 
 .auth-brand__graphic {
@@ -163,8 +168,8 @@
   gap: var(--lk-s-2);
   padding: 6px var(--lk-s-3);
   font-size: var(--lk-fs-small);
-  color: var(--lk-on-dark-3);
-  border: 1px solid rgba(169, 188, 203, 0.25);
+  color: var(--lk-text-3);
+  border: 1px solid var(--lk-border-subtle);
   border-radius: var(--lk-r-full);
 }
 
@@ -255,6 +260,7 @@
   .auth-brand {
     position: relative;
     height: auto;
+    border-bottom: 1px solid var(--lk-border-subtle);
     min-height: 160px;
     gap: var(--lk-s-4);
     padding: var(--lk-s-6);
@@ -286,6 +292,7 @@
   }
 
   .auth__main {
+    border-left: 0;
     justify-content: flex-start;
     padding: var(--lk-s-8) var(--lk-s-6) var(--lk-s-6);
   }

@@ -1,37 +1,47 @@
-/* Lookout — Financial Security Intelligence.
+/* Lookout — Financial Security Intelligence (tema escuro).
+   Branco puro (#FFFFFF) não é usado: o texto claro é o off-white --lk-text.
    Contrastes WCAG AA conferidos para cada par de uso (ver comentários).
-   Verde-água e ciano NUNCA como texto/borda sobre fundo claro (2.3:1 e 2.6:1). */
+   Prefixo --lk-* evita colisão com o CSS global da landing page. */
 :root {
-  /* Paleta base */
-  --lk-navy-900: #071b2c;
-  --lk-navy-700: #102c40;
-  --lk-teal-500: #13bfa5;
-  --lk-cyan-500: #36a9e1;
-  --lk-bg: #f3f6f8;
-  --lk-surface: #ffffff;
+  color-scheme: dark;
 
-  /* Texto sobre claro */
-  --lk-text: #071b2c; /* 17.5:1 sobre branco */
-  --lk-text-2: #4a5d6e; /* 6.8:1 */
-  --lk-text-3: #5f7182; /* 5.0:1 — hint, placeholder */
+  /* Fundos */
+  --lk-bg: #07090d; /* página */
+  --lk-panel: #0b0f14; /* painel da marca */
+  --lk-surface: #10151c; /* área do formulário e cartões */
+  --lk-input-bg: #0c1117; /* campos */
+
+  /* Texto */
+  --lk-text: #f2efe8; /* off-white — 16.0:1 sobre surface, 16.5:1 sobre input */
+  --lk-text-2: #a8b1bc; /* 8.5:1 sobre surface */
+  --lk-text-3: #8a94a0; /* hint e placeholder — 6.0:1 sobre surface, 6.2:1 sobre input */
 
   /* Bordas */
-  --lk-border-input: #7d8e9d; /* 3.4:1 — componente de UI (WCAG 1.4.11) */
-  --lk-border-subtle: #dce3e9; /* decorativo */
+  /* #3A4654 (proposto) dava 1.9:1; #56687C é o mesmo matiz com 3.1:1 (WCAG 1.4.11). */
+  --lk-border-input: #56687c;
+  --lk-border-subtle: #1e2630; /* divisores — decorativo */
 
-  /* Ação e estados */
-  --lk-teal-700: #0a7a69; /* links, foco, sucesso — 5.2:1 sobre branco */
-  --lk-error: #b42318;
-  --lk-error-bg: #fdecec;
-  --lk-success-bg: #e7f7f4;
-  --lk-info: #1f6fa3;
-  --lk-info-bg: #eaf5fc;
-  --lk-warning: #b54708;
+  /* Destaques de segurança */
+  --lk-teal-500: #13bfa5; /* destaque principal — 7.9:1 sobre surface */
+  --lk-cyan-500: #36a9e1; /* secundário, grafo — 7.3:1 sobre panel */
+  --lk-teal-300: #5ee3cc; /* links e texto de destaque — 11.6:1 sobre surface */
 
-  /* Texto sobre o painel escuro */
-  --lk-on-dark: #ffffff;
-  --lk-on-dark-2: #a9bccb; /* 9.0:1 sobre navy */
-  --lk-on-dark-3: #8fa6b8; /* 7.0:1 */
+  /* Botão principal */
+  --lk-accent: #13bfa5;
+  --lk-accent-hover: #19d3b7;
+  --lk-on-accent: #06100e; /* 8.3:1 sobre accent, 10.2:1 sobre hover */
+
+  /* Foco */
+  --lk-focus: #5ee3cc;
+
+  /* Estados (versões claras para fundo escuro) */
+  --lk-error: #f87171; /* 6.6:1 sobre surface, 6.4:1 sobre error-bg */
+  --lk-error-bg: #2a1214;
+  --lk-warning: #f5b14c; /* 9.8:1 sobre surface */
+  --lk-info: #6cb8f0; /* 8.5:1 sobre surface, 8.0:1 sobre info-bg */
+  --lk-info-bg: #0e1c29;
+  --lk-success: #5ee3cc; /* 10.1:1 sobre success-bg */
+  --lk-success-bg: #0e2621;
 
   /* Tipografia */
   --lk-font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
@@ -58,8 +68,8 @@
   --lk-r-sm: 6px;
   --lk-r-md: 10px;
   --lk-r-full: 999px;
-  --lk-shadow-sm: 0 1px 2px rgba(7, 27, 44, 0.06);
-  --lk-shadow-focus: 0 0 0 3px rgba(10, 122, 105, 0.25);
+  --lk-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --lk-shadow-focus: 0 0 0 3px rgba(94, 227, 204, 0.16);
 
   /* Movimento */
   --lk-dur-fast: 120ms;

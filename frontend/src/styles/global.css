@@ -6,6 +6,9 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Com color-scheme: dark o padrão do navegador seria texto #FFFFFF e canvas cinza. */
+  color: var(--lk-text);
+  background: var(--lk-bg);
 }
 
 body {
@@ -14,7 +17,7 @@ body {
   font-size: var(--lk-fs-body);
   line-height: 1.5;
   color: var(--lk-text);
-  background: var(--lk-surface);
+  background: var(--lk-bg);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -25,7 +28,7 @@ p {
 }
 
 a {
-  color: var(--lk-teal-700);
+  color: var(--lk-teal-300);
   font-weight: 500;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -34,12 +37,17 @@ a {
 }
 
 a:hover {
-  color: var(--lk-navy-900);
+  color: var(--lk-text);
 }
 
 :focus-visible {
-  outline: 2px solid var(--lk-teal-700);
+  outline: 2px solid var(--lk-focus);
   outline-offset: 2px;
+}
+
+::selection {
+  color: var(--lk-text);
+  background: rgba(19, 191, 165, 0.35);
 }
 
 @media (prefers-reduced-motion: reduce) {
