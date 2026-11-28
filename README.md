@@ -60,7 +60,7 @@ uvicorn app.main:app --reload           # http://localhost:8000 (documentação 
 
 ### Carregar a demo na API real
 
-`backend/seed/relatos_demo.json` tem 10 relatos **sintéticos**: CPFs gerados com DV válido, UUIDs v4 aleatórios e e-mails em domínios reservados. Com o backend rodando:
+`backend/seed/relatos_demo.json` tem 12 relatos **sintéticos**: CPFs gerados com DV válido, UUIDs v4 aleatórios e e-mails em domínios reservados. Com o backend rodando:
 
 ```bash
 cd backend
