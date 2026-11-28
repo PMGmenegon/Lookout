@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react';
+import { ThemeProvider } from './theme/useTheme';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import LandingPage from './features/landing/LandingPage';
 import { ForgotPasswordPage } from './features/auth/pages/ForgotPasswordPage';
@@ -17,6 +18,7 @@ export function App() {
   }, [pathname]);
 
   return (
+    <ThemeProvider>
     <Routes>
       <Route path="/" element={<LandingPage />} />
       <Route path="/login" element={<LoginPage />} />
@@ -30,5 +32,6 @@ export function App() {
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </ThemeProvider>
   );
 }

@@ -1,0 +1,26 @@
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: var(--lk-text-2);
+  background: transparent;
+  border: 1px solid var(--lk-border-input);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.theme-toggle:hover { color: var(--lk-teal-300); background: var(--lk-panel); }
+.theme-toggle:focus-visible { outline: 2px solid var(--lk-focus); outline-offset: 3px; }
+.landing-page .theme-toggle { color: var(--muted); border-color: var(--line); }
+.landing-page .theme-toggle:hover { color: var(--cyan); background: var(--surface); }
+
+html[data-theme] :where(.landing-page, .auth),
+html[data-theme] :where(.landing-page, .auth) :where(*, *::before, *::after) {
+  transition: color 200ms ease, background-color 200ms ease, border-color 200ms ease, fill 200ms ease, stroke 200ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme] :where(.landing-page, .auth),
+  html[data-theme] :where(.landing-page, .auth) :where(*, *::before, *::after) { transition: none !important; }
+}

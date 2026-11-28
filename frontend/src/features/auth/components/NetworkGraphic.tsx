@@ -49,7 +49,7 @@ export function NetworkGraphic({ className }: { className?: string }) {
       aria-hidden="true"
       focusable="false"
     >
-      <g className="network__edges" stroke="#A9BCCB" strokeWidth="1">
+      <g className="network__edges" stroke="var(--lk-mist)" strokeWidth="1">
         {EDGES.map(([a, b]) => (
           <line
             key={`${a}-${b}`}
@@ -66,7 +66,7 @@ export function NetworkGraphic({ className }: { className?: string }) {
         className="network__link"
         d={LINK_PATH}
         fill="none"
-        stroke="#13BFA5"
+        stroke="var(--lk-teal-500)"
         strokeWidth="1"
         vectorEffect="non-scaling-stroke"
       />
@@ -81,16 +81,16 @@ export function NetworkGraphic({ className }: { className?: string }) {
                 cx={n.x}
                 cy={n.y}
                 r={RADIUS.hub * 2.4}
-                fill="#13BFA5"
+                fill="var(--lk-teal-500)"
               />
-              <circle className="network__node network__node--hub" cx={n.x} cy={n.y} r={RADIUS.hub} fill="#13BFA5" />
+              <circle className="network__node network__node--hub" cx={n.x} cy={n.y} r={RADIUS.hub} fill="var(--lk-teal-500)" />
             </g>
           );
         }
         if (n.k === 'mid') {
-          return <circle key={i} className="network__node network__node--mid" cx={n.x} cy={n.y} r={RADIUS.mid} fill="#36A9E1" />;
+          return <circle key={i} className="network__node network__node--mid" cx={n.x} cy={n.y} r={RADIUS.mid} fill="var(--lk-cyan-500)" />;
         }
-        return <circle key={i} className="network__node network__node--edge" cx={n.x} cy={n.y} r={RADIUS.edge} fill="#A9BCCB" />;
+        return <circle key={i} className="network__node network__node--edge" cx={n.x} cy={n.y} r={RADIUS.edge} fill="var(--lk-mist)" />;
       })}
     </svg>
   );

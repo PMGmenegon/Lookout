@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { isMotionPaused, subscribeMotion } from './authMotion';
-import { buildGraph, CYAN, drawFrame, makePulses, MINT, rng, stepPulses, TEAL, type Rect, type SceneGraph } from './sceneGraph';
+import { buildGraph, drawFrame, makePulses, readScenePalette, rng, stepPulses, type Rect, type SceneGraph } from './sceneGraph';
 import './AuthScene.css';
 
 type Tone = 'teal' | 'cyan' | 'mint';
@@ -26,7 +26,6 @@ const PANELS: Panel[] = [
   { slot: 'r2', tone: 'teal', overline: 'Tempo até o indicador', value: '4 min', caption: 'do relato ao alerta' },
 ];
 
-const TONE_RGB: Record<Tone, string> = { teal: TEAL, cyan: CYAN, mint: MINT };
 
 const toRect = (r: DOMRect): Rect => ({ left: r.left, top: r.top, right: r.right, bottom: r.bottom });
 
@@ -77,15 +76,17 @@ export function AuthScene() {
 
     const render = () => {
       if (!graph) return;
-      drawFrame(ctx, graph, W, H, { time, animate: moving(), halo: W >= 768, mx, my }, pulses);
+      drawFrame(ctx, graph, W, H, { time, animate: moving(), halo: W >= 768, mx, my }, pulses, palette);
     };
 
     const page = root.closest('.auth') ?? root;
+    let palette = readScenePalette(page);
 
     // Medições só aqui (montagem, resize com debounce, ResizeObserver), nunca no loop.
     // A cena cobre a página inteira (não só a viewport): com cartão alto e
     // rolagem, rede, painéis e cartão continuam alinhados.
     const build = () => {
+      palette = readScenePalette(page);
       const origin = root.getBoundingClientRect();
       W = origin.width;
       H = origin.height;
@@ -105,7 +106,7 @@ export function AuthScene() {
       const card = cardEl ? local(cardEl) : null;
       const panels = Array.from(root.querySelectorAll<HTMLElement>('.auth-panel'))
         .filter(visible)
-        .map((el) => ({ ...local(el), rgb: TONE_RGB[el.dataset.tone as Tone] }));
+        .map((el) => ({ ...local(el), rgb: palette[el.dataset.tone as Tone] }));
       // Textos do entorno: a rede não passa por baixo deles.
       const texts = Array.from(page.querySelectorAll(TEXT_SELECTORS)).filter(visible).map(local);
 
@@ -144,6 +145,8 @@ export function AuthScene() {
     };
 
     build();
+    const themeObserver = new MutationObserver(build);
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     window.addEventListener('resize', scheduleBuild);
     window.addEventListener('pointermove', onPointer, { passive: true });
@@ -169,6 +172,7 @@ export function AuthScene() {
       reduced.removeEventListener('change', start);
       unsubscribeMotion();
       ro?.disconnect();
+      themeObserver.disconnect();
     };
   }, []);
 
