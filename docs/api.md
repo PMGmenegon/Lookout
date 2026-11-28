@@ -16,7 +16,7 @@ Mudou algo aqui? Avise o time antes do merge. Os modelos citados estão em `back
 | GET | `/casos/{id}?cliente_id=` | — | `CasoDetalhe` | pronta |
 | GET | `/casos/{id}/grafo?cliente_id=` | — | `{"nodes": [...], "edges": [...]}` | pronta |
 | GET | `/redes/{caso_id}?cliente_id=` | — | `Rede` | pronta |
-| GET | `/redes/{caso_id}/dossie?cliente_id=` | — | `Dossie` | a fazer |
+| GET | `/redes/{caso_id}/dossie?cliente_id=` | — | `Dossie` | pronta |
 | GET | `/redes/{caso_id}/acoes?cliente_id=` | — | `Acao[]` | pronta |
 | POST | `/acoes/{acao_id}/execucoes` | `{"cliente_id", "caso_id", "analista", "passos_marcados": [bool]}` | `201` + `Execucao` | pronta |
 

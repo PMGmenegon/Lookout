@@ -12,9 +12,9 @@ from pydantic import BaseModel, Field
 
 load_dotenv()
 
-from app import acoes, casos, redes  # noqa: E402  (depois do load_dotenv)
+from app import acoes, casos, dossie, redes  # noqa: E402  (depois do load_dotenv)
 from app.ia.extracao import ErroIA  # noqa: E402
-from app.schemas import Acao, CasoDetalhe, Execucao, Rede  # noqa: E402
+from app.schemas import Acao, CasoDetalhe, Dossie, Execucao, Rede  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -123,3 +123,12 @@ def executar_acao(acao_id: str, entrada: NovaExecucao):
         raise HTTPException(404, "Caso não encontrado.") from None
     except acoes.AcaoInvalida:
         raise HTTPException(422, "Ação inválida para esta rede. Confira a ação e os passos marcados.") from None
+
+
+@app.get("/redes/{caso_id}/dossie", response_model=Dossie)
+def obter_dossie(caso_id: str, cliente_id: str):
+    _validar_cliente(cliente_id)
+    try:
+        return dossie.montar_dossie(caso_id, cliente_id)
+    except casos.CasoNaoEncontrado:
+        raise HTTPException(404, "Caso não encontrado.") from None
