@@ -5,8 +5,7 @@
 | Equipe | [NOME DA EQUIPE — preencher] |
 | Track | [TRACK — preencher] |
 | Integrantes | [INTEGRANTES — preencher] |
-| Vídeo | [LINK DO VÍDEO — preencher] |
-| Demo | [LINK DA DEMO — preencher] |
+| Demo | demo local, percurso no [`README.md`](../README.md#percurso-do-jurado-5-minutos) |
 | Código | este repositório (veja o [`README.md`](../README.md)) |
 
 ## Proposta
@@ -18,7 +17,6 @@ Vítimas de golpe de Pix costumam contar o que aconteceu em texto livre, cada um
 - **Menos trabalho manual:** o analista recebe a ficha pronta e as ligações com outros casos, em vez de ler e cruzar relatos à mão.
 - **Visão além do próprio cliente:** o mesmo telefone ou a mesma chave Pix em casos de instituições diferentes aparece como ligação. Do outro cliente, só aparecem id, motivo, tipologia, data e indicador mascarado.
 - **Decisão humana:** o Lookout **não bloqueia nem marca ninguém automaticamente**. As ações são playbooks de modelo fixo, preenchidos com os números da rede, e executar uma ação só grava o registro das decisões do analista.
-- [MÉTRICA DE IMPACTO, se a equipe tiver uma medida real — preencher; não há números de mercado neste rascunho]
 
 ## Inovação
 
@@ -31,7 +29,10 @@ Vítimas de golpe de Pix costumam contar o que aconteceu em texto livre, cada um
 
 O público são as equipes de prevenção a fraude de instituições que recebem relatos de vítimas de golpe de Pix, por exemplo pelo chat do app ou pela agência. O fluxo pensado é: o relato entra, a ficha e as ligações saem, e o analista revisa a rede e decide a contenção.
 
-**A demo é o modo simulado do frontend, com dados sintéticos.** Ela roda inteira no navegador, sem backend nem chaves. O backend com Gemini e Supabase reais existe e tem testes automatizados, mas o fluxo completo com os serviços reais não foi validado ponta a ponta. [PILOTO OU PARCEIRO REAL, se houver — preencher; nenhum cliente é citado neste rascunho]
+**O que a demo usa:**
+
+- **Tela da demo:** é o modo simulado do frontend. Usa **só dados sintéticos locais**, roda inteira no navegador e **não chama o Gemini, o backend nem o Supabase**.
+- **API real:** extrai com o Gemini e **grava no Supabase**, mas **ainda não está ligada à tela da demo**. Ela tem testes automatizados, e o fluxo completo com os serviços reais não foi validado ponta a ponta.
 
 ## Como funciona
 
@@ -71,4 +72,3 @@ Mais detalhes: [`docs/ia.md`](ia.md) (o que a IA faz e o que acontece quando ela
 - Calibrar o limiar com relatos reais anonimizados.
 - Ampliar a regra de negação.
 - Avaliar a extração de prints e comprovantes.
-- [OUTROS PASSOS DA EQUIPE — preencher]

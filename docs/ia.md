@@ -9,7 +9,7 @@ O que a IA faz de verdade no Lookout, onde ela para e o que acontece quando erra
 `extrair(relato, hoje)` transforma o relato livre da vítima em uma ficha (`RegistroCaso`) com contato (telefone do golpista, canal, tipologia, quem ele fingiu ser, roteiro resumido), dinheiro (chave Pix de destino, tipo da chave, banco, recebedor, valor, data e hora) e uma confiança de 0 a 1 por campo.
 
 - **Saída estruturada.** O modelo responde em JSON seguindo um JSON Schema (`response_json_schema`), com `temperature=0`. Localmente, o Pydantic valida a resposta: todo campo é obrigatório (ausente vem como `null`) e **campo extra é recusado**. A validação **não é estrita quanto aos tipos**: o Pydantic aceita coerção, e `"2000"` (texto) vira `2000.0`, por exemplo. Os limites (confiança de 0 a 1, valores finitos) continuam valendo.
-- **Correção do JSON.** Resposta fora do formato aciona **uma** chamada de correção. Ela **reenvia o relato original** ao modelo, junto com a lista dos campos com erro, mas nunca os valores rejeitados.
+- **Correção do JSON.** Resposta fora do formato aciona **uma** chamada de correção. Ela **reenvia o relato original e a data de referência** (`hoje`), junto com os **caminhos e os tipos de erro** dos campos (ex.: `valor:float_parsing`, `confianca.canal:less_than_equal`), **sem os valores rejeitados**.
 - **Relato é dado, não instrução.** O relato vai ao modelo dentro de um JSON `{"hoje": ..., "relato": ...}`. Assim, nada escrito pela vítima (aspas, `</relato>`, "ignore as instruções") consegue sair do campo `relato` ou se passar por metadado.
 - **Relato vazio** (sem letra nem número) vira ficha vazia, sem chamar a IA.
 - **Data sem hora.** Se o relato não traz hora explícita ("15h", "14:12", "às nove", "nove e meia", "meio-dia"), a confiança da data fica em no máximo 0,5. Sem nem período do dia ("de manhã", "à noite"), a hora vira 12:00.
@@ -107,7 +107,7 @@ Com 0,90, os parecidos ligam e os sem relação não; com o limiar antigo de 0,8
 | Cita um trecho parafraseado | Mantém o indicador com confiança no máximo 0,5 |
 | Erra o tipo da chave (diz "cpf" para um celular) | Ignora o palpite: o tipo vem do formato. Se for ambíguo, fica "desconhecida" e não gera vínculo |
 | Tira o prefixo internacional ou a máscara do documento | Normaliza o token escrito no relato, não a grafia do modelo |
-| Responde JSON quebrado ou fora do schema | Uma chamada de correção, que **reenvia o relato original** e os **nomes** dos campos com erro, **sem os valores rejeitados**. Se não resolver, vai para a reserva; se tudo falhar, `ErroIA` |
+| Responde JSON quebrado ou fora do schema | Uma chamada de correção, que **reenvia o relato original e a data de referência**, com os **caminhos e os tipos de erro** dos campos, **sem os valores rejeitados**. Se não resolver, vai para a reserva; se tudo falhar, `ErroIA` |
 | Escreve "Pix para" numa frase negada ("Não fiz Pix para …") | A pista negada na mesma oração não conta: sem vínculo |
 | Devolve um indicador com confiança 0 | O indicador é descartado e não gera vínculo |
 | Obedece uma instrução escondida no relato | O relato vai como dado JSON, e o indicador inventado não tem evidência e é descartado |
@@ -126,7 +126,7 @@ Com 0,90, os parecidos ligam e os sem relação não; com o limiar antigo de 0,8
   - "Tampouco mandei Pix…" ainda pode gerar vínculo.
   - Sem vírgula, "Não só fiz Pix…" e "Não reconheci a compra por isso fiz Pix…" perdem o vínculo. É um erro para o lado seguro: perde-se uma ligação, mas nenhuma é criada por engano.
 - **A regra de papel é heurística:** usa expressões em português e é conservadora, então pode deixar de ligar um caso verdadeiro.
-- **Fingerprint só de rótulos:** dois golpes do mesmo tipo e canal ficam com similaridade 1,0. Por isso a ligação por roteiro significa "mesmo padrão de golpe, a revisar", **nunca "mesmo golpista"**. Quem aponta o mesmo golpista é o telefone ou a chave Pix.
+- **Fingerprint só de rótulos:** ele tem quatro rótulos (canal, tipo de golpe, quem o golpista finge ser e ação pedida). Mesmo canal e mesmo tipo de golpe não garantem similaridade 1,0, porque a persona e a ação pedida também entram. A similaridade é 1,0 quando **os quatro rótulos coincidem**, o que acontece com golpes de padrão idêntico mesmo vindos de golpistas diferentes. Por isso a ligação por roteiro significa "mesmo padrão de golpe, a revisar", **nunca "mesmo golpista"**. Quem aponta o mesmo golpista é o telefone ou a chave Pix.
 - **Limiar 0,90:** medido só com os pares do seed (parecidos em 0,987 e 1,000; sem relação em 0,853 e 0,876). **Não foi calibrado com relatos reais.**
 - **`ROTEIRO_LIMIAR` não tem validação de faixa:** o `casos.py` só converte o valor para número.
 - **Validação ponta a ponta:** o fluxo completo com Gemini e Supabase reais não foi validado ponta a ponta. A demo validada é o **modo simulado** do frontend.

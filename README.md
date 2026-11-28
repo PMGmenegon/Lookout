@@ -33,7 +33,15 @@ Esta seção é separada do percurso acima e **não é necessária para a demo**
 - uma `GEMINI_API_KEY` válida;
 - um projeto Supabase com pgvector, com `backend/sql/001_schema.sql` e `backend/sql/002_roteiro.sql` aplicados, e as variáveis do Supabase preenchidas no `backend/.env`.
 
-Sem isso, o `POST /casos` responde **503** e o `carregar_demo.py` devolve 503 em todos os relatos.
+**Como o `POST /casos` falha quando algo falta** (a ordem é: extração → gravação do caso → gravação das ligações):
+
+| Situação | Resposta | O caso fica gravado? |
+| :-- | :-- | :-- |
+| A extração falha (Gemini fora do ar, cota, `GEMINI_API_KEY` ausente ou inválida) | **503** | Não |
+| A extração passa, mas falta a configuração do Supabase (ou o banco recusa a gravação do caso) | **500** | Não |
+| O caso é gravado e uma falha acontece depois, na gravação das ligações por telefone ou chave | **500** | **Sim**, já inserido, possivelmente sem as ligações |
+
+Uma falha na ligação por roteiro (embedding) não derruba a requisição: o caso segue sem essa ligação.
 
 ### Rodar o backend
 
