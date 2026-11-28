@@ -20,6 +20,7 @@ from app.ia.normalizacao import (
     conferir,
     limpar_roteiro,
     papel_do_identificador,
+    precisao_da_hora,
     telefone_dos_tokens,
 )
 from app.schemas import (
@@ -346,6 +347,12 @@ def montar_registro(s: SaidaLLM, relato: str) -> RegistroCaso:
         log.warning("IA: chave_pix com ocorrências em conflito no relato; sem vínculo")
     chave, tipo_chave = nc.valor, nc.tipo
     data_hora = _data_hora(s.data_hora)
+    # Data sem hora explícita no relato: confiança <= 0.5; sem nem período do dia, vira meio-dia.
+    teto_data = 1.0
+    if data_hora is not None and (precisao := precisao_da_hora(relato)) != "hora":
+        teto_data = 0.5
+        if precisao == "nenhuma":
+            data_hora = data_hora.replace(hour=12, minute=0, second=0, microsecond=0)
     # Defesa extra (ex.: SaidaLLM criada sem validação): só valor finito e positivo vai para a ficha.
     valor = s.valor if s.valor is not None and math.isfinite(s.valor) and s.valor > 0 else None
     c = s.confianca
@@ -379,7 +386,7 @@ def montar_registro(s: SaidaLLM, relato: str) -> RegistroCaso:
                 c.chave_pix, chave is not None, min(teto_chave, 1.0 if tipo_chave != TipoChave.desconhecida else 0.5)
             ),
             valor=conf(c.valor, valor is not None),
-            data_hora=conf(c.data_hora, data_hora is not None),
+            data_hora=conf(c.data_hora, data_hora is not None, teto_data),
         ),
     )
 

@@ -430,3 +430,26 @@ def papel_do_identificador(valor: str | None, relato: str) -> str | None:
 def e_telefone_da_vitima(valor: str | None, relato: str) -> bool:
     """True se TODA ocorrência do número no relato vem logo após posse da vítima, fora de fala citada."""
     return papel_do_identificador(valor, relato) == "vitima"
+
+
+# ---------------- data/hora: o relato traz hora explícita? ----------------
+_HORA_EXPLICITA = re.compile(
+    r"\b\d{1,2}\s*(?:h|hs|hrs?|horas?)\b"  # 15h, 9 horas
+    r"|\b\d{1,2}h\d{2}\b"  # 14h30
+    r"|\b\d{1,2}:\d{2}\b"  # 14:12
+    r"|\b(?:às|as|pelas|umas|lá\s+pelas)\s+\d{1,2}\b"  # às 9
+    r"|\b\d{1,2}\s+e\s+meia\b"  # 9 e meia
+    r"|\bmei[oa][- ](?:dia|noite)\b"
+    r"|\b\d{1,2}\s*(?:am|pm)\b",
+    re.IGNORECASE,
+)
+_PERIODO_DO_DIA = re.compile(
+    r"\b(?:manhã|manha|tarde|noite|madrugada|cedo|cedinho|morning|afternoon|evening|night)\b", re.IGNORECASE
+)
+
+
+def precisao_da_hora(relato: str) -> str:
+    """'hora' (hora explícita no relato), 'periodo' (só "de manhã", "à noite"...) ou 'nenhuma'."""
+    if _HORA_EXPLICITA.search(relato):
+        return "hora"
+    return "periodo" if _PERIODO_DO_DIA.search(relato) else "nenhuma"

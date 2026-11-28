@@ -1171,3 +1171,53 @@ def test_score_fora_de_0_a_1_aciona_correcao(monkeypatch, score):
 def test_montar_registro_descarta_valor_nao_finito_sem_validacao():
     s = extracao.SaidaLLM.model_construct(**dict(extracao.SAIDA_VAZIA.__dict__, valor=float("inf")))
     assert extracao.montar_registro(s, "relato").dinheiro.valor is None
+
+
+# ---------------- extras: data sem hora -> meio-dia, confiança <= 0.5 ----------------
+def _extrair_data(monkeypatch, relato, data_hora, conf=0.9):
+    responder(monkeypatch, saida(data_hora=data_hora, confianca=dict(SAIDA_MARIA["confianca"], data_hora=conf)))
+    return extracao.extrair(relato, HOJE)
+
+
+@pytest.mark.parametrize(
+    "relato,devolvido",
+    [
+        ("paguei dia 20/11 pro pix dele", "2026-11-20T15:00:00-03:00"),  # o modelo inventou 15h
+        ("foi na segunda passada", "2026-11-23T09:37:00-03:00"),
+        ("ontem fiz o pix", "2026-11-27T12:00:00-03:00"),
+    ],
+)
+def test_data_sem_hora_vira_meio_dia_com_confianca_ate_meio(monkeypatch, relato, devolvido):
+    r = _extrair_data(monkeypatch, relato, devolvido)
+    assert (r.dinheiro.data_hora.hour, r.dinheiro.data_hora.minute) == (12, 0)
+    assert r.dinheiro.data_hora.date().isoformat() == devolvido[:10]
+    assert r.confianca.data_hora == 0.5
+
+
+@pytest.mark.parametrize(
+    "relato,devolvido,hora",
+    [("ontem à noite fiz o pix", "2026-11-27T20:00:00-03:00", 20), ("hoje cedo mandei", "2026-11-28T08:00:00-03:00", 8)],
+)
+def test_so_periodo_do_dia_mantem_hora_do_modelo_com_confianca_ate_meio(monkeypatch, relato, devolvido, hora):
+    r = _extrair_data(monkeypatch, relato, devolvido)
+    assert r.dinheiro.data_hora.hour == hora and r.confianca.data_hora == 0.5
+
+
+@pytest.mark.parametrize(
+    "relato,devolvido",
+    [
+        ("ontem às 15h fiz o pix", "2026-11-27T15:00:00-03:00"),
+        ("paguei dia 20/11 às 14:12", "2026-11-20T14:12:00-03:00"),
+        ("umas 9 e meia da manhã", "2026-11-26T09:30:00-03:00"),
+        ("foi ao meio-dia", "2026-11-27T12:00:00-03:00"),
+        ("yesterday 22h", "2026-11-27T22:00:00-03:00"),
+    ],
+)
+def test_hora_explicita_no_relato_nao_muda(monkeypatch, relato, devolvido):
+    r = _extrair_data(monkeypatch, relato, devolvido)
+    assert r.dinheiro.data_hora.isoformat() == devolvido and r.confianca.data_hora == 0.9
+
+
+def test_confianca_baixa_do_modelo_nao_sobe(monkeypatch):
+    r = _extrair_data(monkeypatch, "paguei dia 20/11", "2026-11-20T12:00:00-03:00", conf=0.3)
+    assert r.confianca.data_hora == 0.3
