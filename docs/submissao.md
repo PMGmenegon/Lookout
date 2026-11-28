@@ -5,7 +5,7 @@
 | Equipe | Lookout |
 | Track | Segurança |
 | Integrantes | Roberto Honorato, Caio Queiroz, Leonardo Alves, Pedro Menegon |
-| Demo | demo local, percurso no [`README.md`](../README.md#percurso-do-jurado-5-minutos) |
+| Demo | demo local, percurso no [`README.md`](../README.md#rodar-localmente-sem-chaves-modo-simulado) |
 | Código | este repositório (veja o [`README.md`](../README.md)) |
 
 ## Proposta
@@ -32,7 +32,7 @@ O público são as equipes de prevenção a fraude de instituições que recebem
 **O que a demo usa:**
 
 - **Tela da demo:** é o modo simulado do frontend. Usa **só dados sintéticos locais**, roda inteira no navegador e **não chama o Gemini, o backend nem o Supabase**.
-- **API real, opcional:** com `VITE_USE_MOCK=false`, o frontend chama a API configurada em `VITE_API_URL` (padrão `http://localhost:8000`). Quem extrai com o Gemini e lê e grava no Supabase é o backend, com as credenciais configuradas conforme o [README](../README.md#opcional-ligar-o-frontend-à-api).
+- **API real, opcional:** com `VITE_USE_MOCK=false`, o frontend chama a API configurada em `VITE_API_URL` (padrão `http://localhost:8000`). Quem extrai com o Gemini e lê e grava no Supabase é o backend, com as credenciais configuradas conforme o [README](../README.md#ligar-o-frontend-à-api).
 
 ## Como funciona a API
 
