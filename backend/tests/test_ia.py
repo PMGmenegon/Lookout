@@ -1647,3 +1647,52 @@ def test_hora_por_extenso_e_preservada(monkeypatch, relato, devolvido):
 def test_controles_data_sem_hora_e_periodo(monkeypatch, relato, devolvido, esperado_hora, teto):
     r = _extrair_data(monkeypatch, relato, devolvido, conf=0.92)
     assert r.dinheiro.data_hora.hour == esperado_hora and r.confianca.data_hora == teto
+
+
+# ---------------- revisão final — 1: negação e confiança 0 não geram vínculo ----------------
+@pytest.mark.parametrize(
+    "relato",
+    [
+        "Não fiz Pix para esse e-mail: golpe@example.com",
+        "Nunca mandei pix pra chave golpe@example.com",
+        "Eu não cheguei a fazer o Pix para golpe@example.com",
+        "Jamais transferi para golpe@example.com",
+    ],
+)
+def test_pista_negada_na_mesma_oracao_nao_gera_vinculo(monkeypatch, relato):
+    r = _extrair_chave(monkeypatch, relato, "golpe@example.com", trecho=relato)
+    assert _vinculos(r)[1] is None and r.confianca.chave_pix == 0
+
+
+@pytest.mark.parametrize(
+    "relato",
+    [
+        "Fiz Pix para golpe@example.com",
+        "Não reconheci a compra e fiz Pix para golpe@example.com",
+        "Não desconfiei, mandei o pix pra chave golpe@example.com",
+    ],
+)
+def test_pista_positiva_continua_gerando_vinculo(monkeypatch, relato):
+    r = _extrair_chave(monkeypatch, relato, "golpe@example.com", trecho=relato)
+    assert _vinculos(r)[1] == "email:golpe@example.com"
+
+
+def test_chave_com_confianca_zero_nao_gera_vinculo(monkeypatch):
+    responder(monkeypatch, saida(chave_pix="golpe@example.com", chave_pix_trecho="Fiz Pix para golpe@example.com",
+                                 confianca=dict(SAIDA_MARIA["confianca"], chave_pix=0.0)))
+    r = extracao.extrair("Fiz Pix para golpe@example.com", HOJE)
+    assert r.dinheiro.chave_pix is None and r.dinheiro.tipo_chave == TipoChave.desconhecida
+    assert _vinculos(r)[1] is None
+
+
+def test_telefone_com_confianca_zero_nao_gera_vinculo(monkeypatch):
+    responder(monkeypatch, saida(telefone_golpista="(83) 99812-0050", telefone_trecho="ele ligou do (83) 99812-0050",
+                                 confianca=dict(SAIDA_MARIA["confianca"], telefone=0.0)))
+    r = extracao.extrair("ele ligou do (83) 99812-0050", HOJE)
+    assert r.contato.telefone is None and _vinculos(r)[0] is None
+
+
+def test_confianca_baixa_mas_positiva_mantem_vinculo(monkeypatch):
+    responder(monkeypatch, saida(chave_pix="golpe@example.com", chave_pix_trecho="Fiz Pix para golpe@example.com",
+                                 confianca=dict(SAIDA_MARIA["confianca"], chave_pix=0.2)))
+    assert _vinculos(extracao.extrair("Fiz Pix para golpe@example.com", HOJE))[1] == "email:golpe@example.com"

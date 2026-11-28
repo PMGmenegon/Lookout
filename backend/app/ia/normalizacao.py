@@ -405,9 +405,27 @@ def _papel_da_ocorrencia(o: Ocorrencia, relato: str) -> str:
         return "outro" if _fala_do_golpista(_FIM_DE_FRASE.split(antes[: posse.start()])[-1]) else "vitima"
     if _POSSE_DEPOIS.match(depois):
         return "outro" if _fala_do_golpista(frase) else "vitima"
-    if _PISTA_ANTES.search(frase) or _PISTA_DEPOIS.match(depois):
+    if _pista_positiva(frase) or _PISTA_DEPOIS.match(depois):
         return "outro"
     return "incerto"
+
+
+# Negação que anula a pista na MESMA oração: "Não fiz Pix para ...", "nunca mandei pro pix ...".
+_NEGACAO = re.compile(r"\b(?:n[ãa]o|nunca|nem|jamais)\b", re.IGNORECASE)
+# Fronteira de oração: vírgula, ponto e vírgula, dois-pontos, ou conectivo que abre outra oração.
+_FRONTEIRA_ORACAO = re.compile(r"[,;:]|\b(?:e|mas|por[ée]m|depois|ent[ãa]o|a[íi]|s[óo] que)\b", re.IGNORECASE)
+
+
+def _pista_positiva(frase: str) -> bool:
+    """Alguma pista de destino/golpista NÃO negada na própria oração. "Não reconheci a compra e fiz Pix
+    para ..." vale (a negação é de outra oração); "Não fiz Pix para ..." não vale."""
+    for m in _PISTA_ANTES.finditer(frase):
+        antes = frase[: m.start()]
+        fronteiras = list(_FRONTEIRA_ORACAO.finditer(antes))
+        oracao = antes[fronteiras[-1].end():] if fronteiras else antes
+        if not _NEGACAO.search(oracao):
+            return True
+    return False
 
 
 def papel_do_identificador(valor: str | None, relato: str) -> str | None:
