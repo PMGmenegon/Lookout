@@ -2,9 +2,9 @@
 
 | | |
 | :-- | :-- |
-| Equipe | [NOME DA EQUIPE — preencher] |
-| Track | [TRACK — preencher] |
-| Integrantes | [INTEGRANTES — preencher] |
+| Equipe | Lookout |
+| Track | Segurança |
+| Integrantes | Roberto Honorato, Caio Queiroz, Leonardo Alves, Pedro Menegon |
 | Demo | demo local, percurso no [`README.md`](../README.md#percurso-do-jurado-5-minutos) |
 | Código | este repositório (veja o [`README.md`](../README.md)) |
 
