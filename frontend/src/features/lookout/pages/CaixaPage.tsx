@@ -7,6 +7,7 @@ import { MAX_PRINTS, urlDoPrint, useLookout, type Rascunho } from '../store'
 import { useTopo } from '../AppShell'
 import { Evento, Selo, Status, STATUS_COR } from '../components/comum'
 import { LegendaCaso, MapaCaso } from '../components/MapaCaso'
+import { AlertaDetalhe, ItemAlerta, useAlertas } from '../components/Alertas'
 
 interface Linha { key: string; nome: string; criado_em: string; rascunho?: Rascunho; item?: ItemCaixa }
 
@@ -191,6 +192,10 @@ export function CaixaPage() {
   const [filtro, setFiltro] = useState<'novos' | 'todos'>('novos')
   const [aba, setAba] = useState<'registro' | 'mapa'>('registro')
   const [ligSel, setLigSel] = useState<string | null>(null)
+  const { alertas, setAlertas, simulando, alternarSimulacao } = useAlertas()
+  const [alertaSel, setAlertaSel] = useState<string | null>(null)
+  const alerta = alertas.find((x) => x.id === alertaSel)
+  const novosAlertas = alertas.filter((x) => x.status === 'novo').length
 
   const linhas: Linha[] = [
     ...rascunhos.map((r) => ({ key: r.key, nome: r.nome, criado_em: r.criado_em, rascunho: r })),
@@ -210,10 +215,10 @@ export function CaixaPage() {
   useEffect(() => { if (l?.item && !detalhes[l.key]) void carregarCaso(l.key) }, [l?.key]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (d?.rede) setRedeAtual(d.rede) }, [d?.rede, setRedeAtual])
   useEffect(() => {
-    setTopo({ trilha: <><span>Caixa de entrada</span><span>›</span><b>{l ? l.nome + (d ? ' · #' + d.caso_id_curto : '') : '—'}</b></> })
-  }, [l?.nome, d?.caso_id_curto, setTopo]) // eslint-disable-line react-hooks/exhaustive-deps
+    setTopo({ trilha: <><span>Caixa de entrada</span><span>›</span><b>{alerta ? 'Detectado · ' + (alerta.cliente_nome ?? 'cliente') : l ? l.nome + (d ? ' · #' + d.caso_id_curto : '') : '—'}</b></> })
+  }, [l?.nome, d?.caso_id_curto, alerta?.id, setTopo]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const escolher = (k: string) => { setSel(k); setAba('registro'); setLigSel(null) }
+  const escolher = (k: string) => { setAlertaSel(null); setSel(k); setAba('registro'); setLigSel(null) }
   const n = d?.ligacoes.length ?? 0
   const sub = d
     ? [d.idade_vitima ? d.idade_vitima + ' anos' : null, d.registro.dinheiro.valor ? 'Pix de ' + brl(d.registro.dinheiro.valor) : null, TIPO[d.registro.contato.tipologia]].filter(Boolean).join(' · ')
@@ -228,11 +233,21 @@ export function CaixaPage() {
           <button role="tab" aria-selected={filtro === 'todos'} className={filtro === 'todos' ? 'on' : ''} onClick={() => setFiltro('todos')}>Todos · {rascunhos.length + itens.length}</button>
         </div>
         <div className="ql">
+          <div className="lh" style={{ padding: '10px 16px 4px' }}>
+            <b style={{ fontSize: 13 }}>Detectados pelo Lookout{novosAlertas ? ` · ${novosAlertas}` : ''}</b>
+            <button className="b" style={{ height: 26 }} onClick={alternarSimulacao}>{simulando ? '❚❚ Pausar' : '▶ Simular Pix'}</button>
+          </div>
+          {alertas.length
+            ? alertas.map((x) => <ItemAlerta key={x.id} a={x} on={x.id === alertaSel} onClick={() => setAlertaSel(x.id)} />)
+            : <div className="lbl" style={{ padding: '0 16px 10px' }}>Nenhum Pix suspeito agora. O agente vigia os Pix dos clientes.</div>}
+          <div className="lh" style={{ padding: '10px 16px 4px' }}><b style={{ fontSize: 13 }}>Relatos</b></div>
           {linhas.length ? linhas.map((x) => <ItemFila key={x.key} l={x} on={x.key === sel} onClick={() => escolher(x.key)} />) : <div className="lbl" style={{ padding: 16 }}>Nenhum relato novo. Veja em Todos.</div>}
         </div>
       </div>
       <div className="ctr">
-        {!l ? (
+        {alerta ? (
+          <AlertaDetalhe a={alerta} onDecidido={(n) => { setAlertas((xs) => xs.map((x) => (x.id === n.id ? n : x))); if (n.caso_id) { setAlertaSel(null); setSel(n.caso_id) } }} />
+        ) : !l ? (
           <div className="vazio"><b>Nenhum relato selecionado</b>Escolha um relato na caixa de entrada ou cole um novo.</div>
         ) : (
           <>
@@ -255,7 +270,7 @@ export function CaixaPage() {
           </>
         )}
       </div>
-      <aside className="ins">{l && <PainelCaso l={l} d={d} ligSel={ligSel} setLigSel={setLigSel} />}</aside>
+      <aside className="ins">{!alerta && l && <PainelCaso l={l} d={d} ligSel={ligSel} setLigSel={setLigSel} />}</aside>
     </section>
   )
 }

@@ -44,4 +44,7 @@ export const apiHttp: Api = {
   obterAcoes: (c) => chamar(`/redes/${encodeURIComponent(c)}/acoes?${q}`),
   executarAcao: (id, e) => chamar(`/acoes/${id}/execucoes`, post(e)),
   resetDemo: () => chamar('/demo/reset', { method: 'POST' }),
+  listarAlertas: () => chamar(`/alertas?${q}`),
+  decidirAlerta: (id, e) => chamar(`/alertas/${id}/decisao`, post(e)),
+  simularDemo: () => chamar('/demo/simular', { method: 'POST' }),
 }
