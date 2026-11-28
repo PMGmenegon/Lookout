@@ -15,13 +15,15 @@ O que a IA faz de verdade no Lookout, onde ela para e o que acontece quando erra
 - **Data sem hora.** Se o relato não traz hora explícita ("15h", "14:12", "às nove", "nove e meia", "meio-dia"), a confiança da data fica em no máximo 0,5. Sem nem período do dia ("de manhã", "à noite"), a hora vira 12:00.
 - **Valores.** `inf`, `nan` e scores fora de 0 a 1 são recusados. Valor só entra na ficha se for finito e positivo.
 
-### Experimento: transcrição de print de conversa
+### Experimento: relato com prints de conversa
 
-`app/ia/imagem.py` aceita PNG, JPEG ou WebP de até 4 MiB. Faz uma tentativa de transcrição em texto puro com Gemini, depois passa o texto pelo mesmo `extrair()`. As duas etapas compartilham o limite de chamadas e o prazo da extração (padrão: três chamadas e 30 s). Uma transcrição vazia é recusada.
+`app/ia/imagem.py` oferece `extrair_relato_com_prints(texto, prints)` para relatos já recebidos. Cada anexo é um par `(bytes, mime)`: PNG, JPEG ou WebP de até 4 MiB. O Gemini faz uma tentativa de transcrição por print; a função junta o texto da vítima e as transcrições em seções numeradas e passa tudo pelo mesmo `extrair()`. Sem prints, usa o fluxo de texto sem alterações. `extrair_de_imagem()` continua aceitando um print isolado.
 
-O fluxo confere telefone e chave contra a transcrição, **não contra os pixels**. Um erro de leitura pode persistir; a ficha deve ser revisada. O experimento usa apenas dados sintéticos e não foi adicionado ao frontend, à API nem à gravação de casos.
+As transcrições e a extração compartilham `LLM_MAX_CHAMADAS` e `LLM_ORCAMENTO_S` (padrão: três chamadas e 30 s). O limite padrão é de dois prints, deixando pelo menos uma chamada para extração, sem garantir espaço para correção. O fluxo rejeita, antes de chamar o Gemini, anexos inválidos ou em número maior que `LLM_MAX_CHAMADAS - 1`. Também rejeita transcrição vazia ou relato combinado acima de 8.000 caracteres, para não extrair de um relato truncado.
 
-Com as dependências do backend instaladas e `GEMINI_API_KEY` configurada, rode `python -m scripts.demo_imagem` a partir de `backend/`. O script imprime a ficha do print sintético incluído e não usa Supabase. O teste automatizado simula o SDK; o experimento depende da disponibilidade e da cota do Gemini para rodar no terminal.
+O fluxo confere telefone e chave contra o texto e as transcrições, **não contra os pixels**. Um erro de leitura pode persistir; a ficha deve ser revisada. O experimento usa apenas dados sintéticos e não adiciona upload, busca no banco, gravação de casos, rota nem tela nova.
+
+Com as dependências do backend instaladas e `GEMINI_API_KEY` configurada, rode `python -m scripts.demo_imagem` a partir de `backend/`. O script imprime a ficha do relato acompanhado do print sintético e não usa Supabase. O teste automatizado simula o SDK; o experimento depende da disponibilidade e da cota do Gemini para rodar no terminal.
 
 ## 2. Evidência obrigatória no relato
 

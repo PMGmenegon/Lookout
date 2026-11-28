@@ -135,3 +135,77 @@ def test_transcricao_consumiu_tempo_do_orcamento(sdk, monkeypatch):
     chamadas, _ = sdk(transcrever, extracao.SAIDA_VAZIA.model_dump_json())
     imagem.extrair_de_imagem(PNG, "image/png")
     assert [cfg.http_options.timeout for _, _, cfg in chamadas] == [3000, 1000]
+
+
+def test_relato_sem_prints_usa_fluxo_textual_sem_mudar_o_relato(sdk):
+    chamadas, _ = sdk(extracao.SAIDA_VAZIA.model_dump_json())
+    imagem.extrair_relato_com_prints(TRANSCRICAO, [])
+    assert len(chamadas) == 1
+    assert json.loads(chamadas[0][1])["relato"] == TRANSCRICAO
+
+
+@pytest.mark.parametrize("chave_no_print", [True, False])
+def test_extracao_confere_indicadores_no_relato_e_no_print(sdk, chave_no_print):
+    texto = "O golpista ligou do número (11) 91234-5678."
+    transcricao = "Fiz Pix para: suporte@exemplo.invalid." if chave_no_print else "Fiz a transferência."
+    saida = extracao.SAIDA_VAZIA.model_dump(mode="json")
+    saida.update(
+        telefone_golpista="(11) 91234-5678", telefone_trecho=texto,
+        chave_pix="suporte@exemplo.invalid", chave_pix_trecho="Fiz Pix para: suporte@exemplo.invalid.",
+    )
+    saida["confianca"].update(telefone=0.9, chave_pix=0.9)
+    chamadas, fechamentos = sdk(transcricao, json.dumps(saida))
+
+    registro = imagem.extrair_relato_com_prints(texto, [(PNG, "image/png")])
+
+    assert registro.contato.telefone == "+5511912345678"
+    assert registro.dinheiro.chave_pix == ("suporte@exemplo.invalid" if chave_no_print else None)
+    assert len(chamadas) == 2
+    assert json.loads(chamadas[1][1])["relato"] == f"Relato da vítima:\n{texto}\n\nPrint 1:\n{transcricao}"
+    assert fechamentos == [True]
+
+
+def test_dois_prints_preservam_a_ordem_e_deixam_uma_chamada_para_extracao(sdk):
+    chamadas, fechamentos = sdk("Primeira conversa.", "Segunda conversa.", extracao.SAIDA_VAZIA.model_dump_json())
+    imagem.extrair_relato_com_prints(TRANSCRICAO, [(PNG, "image/png"), (PNG, "image/png")])
+    assert len(chamadas) == 3
+    assert json.loads(chamadas[2][1])["relato"].endswith("Print 1:\nPrimeira conversa.\n\nPrint 2:\nSegunda conversa.")
+    assert fechamentos == [True]
+
+
+@pytest.mark.parametrize("limite,quantidade", [(3, 3), (2, 2), (1, 1)])
+def test_prints_acima_do_orcamento_nao_chamam_provedor(sdk, monkeypatch, limite, quantidade):
+    monkeypatch.setenv("LLM_MAX_CHAMADAS", str(limite))
+    chamadas, _ = sdk()
+    with pytest.raises(extracao.ErroIA) as erro:
+        imagem.extrair_relato_com_prints(TRANSCRICAO, [(PNG, "image/png")] * quantidade)
+    assert erro.value.motivo == "validacao"
+    assert chamadas == []
+
+
+def test_todos_os_prints_sao_validados_antes_da_primeira_chamada(sdk):
+    chamadas, _ = sdk()
+    with pytest.raises(extracao.ErroIA) as erro:
+        imagem.extrair_relato_com_prints(TRANSCRICAO, [(PNG, "image/png"), (PNG, "image/jpeg")])
+    assert erro.value.motivo == "validacao"
+    assert chamadas == []
+
+
+def test_relato_combinado_nao_e_truncado(sdk):
+    chamadas, _ = sdk("Texto do print.")
+    with pytest.raises(extracao.ErroIA) as erro:
+        imagem.extrair_relato_com_prints("x" * extracao.MAX_RELATO_CARACTERES, [(PNG, "image/png")])
+    assert erro.value.motivo == "validacao"
+    assert len(chamadas) == 1
+
+
+def test_falha_no_segundo_print_nao_expoe_relato_nem_resposta(sdk, caplog):
+    sigilo = "TEXTO-SINTETICO-SIGILOSO"
+    chamadas, fechamentos = sdk(sigilo, RuntimeError(sigilo))
+    with pytest.raises(extracao.ErroIA) as erro:
+        imagem.extrair_relato_com_prints(sigilo, [(PNG, "image/png"), (PNG, "image/png")])
+    assert erro.value.motivo == "provedor"
+    assert sigilo not in caplog.text
+    assert sigilo not in "".join(traceback.format_exception(erro.value))
+    assert len(chamadas) == 2
+    assert fechamentos == [True]

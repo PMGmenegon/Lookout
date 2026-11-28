@@ -5,6 +5,7 @@ import logging
 from google.genai import types
 
 from app.ia.extracao import (
+    MAX_RELATO_CARACTERES,
     ErroIA,
     _descrever_erro,
     _enviar,
@@ -75,3 +76,22 @@ def extrair_de_imagem(dados: bytes, mime: str) -> RegistroCaso:
     _validar_imagem(dados, mime)
     with _usar_orcamento():
         return extrair(_transcrever(dados, mime))
+
+
+def extrair_relato_com_prints(texto: str, prints: list[tuple[bytes, str]]) -> RegistroCaso:
+    """Estrutura o texto da vítima e as transcrições como um único relato."""
+    if not prints:
+        return extrair(texto)
+    for dados, mime in prints:
+        _validar_imagem(dados, mime)
+
+    with _usar_orcamento() as orc:
+        if len(prints) >= orc.vagas():
+            raise ErroIA("validacao")
+        partes = [f"Relato da vítima:\n{texto.strip()}"] if texto.strip() else []
+        for indice, (dados, mime) in enumerate(prints, start=1):
+            partes.append(f"Print {indice}:\n{_transcrever(dados, mime)}")
+        relato = "\n\n".join(partes)
+        if len(relato) > MAX_RELATO_CARACTERES:
+            raise ErroIA("validacao")
+        return extrair(relato)

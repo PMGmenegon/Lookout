@@ -41,6 +41,7 @@ from app.schemas import (
 
 log = logging.getLogger(__name__)
 FUSO = ZoneInfo("America/Fortaleza")
+MAX_RELATO_CARACTERES = 8000
 
 
 class ErroIA(Exception):
@@ -592,5 +593,5 @@ def extrair(relato: str | None, hoje: datetime | None = None) -> RegistroCaso:
     if not any(ch.isalnum() for ch in relato):
         return registro_vazio()
     hoje = (hoje or datetime.now(FUSO)).astimezone(FUSO)
-    relato = relato[:8000]
+    relato = relato[:MAX_RELATO_CARACTERES]
     return montar_registro(_obter_saida(relato, hoje), relato)

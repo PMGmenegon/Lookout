@@ -1,4 +1,4 @@
-"""Demonstra a extração do print sintético: python -m scripts.demo_imagem."""
+"""Demonstra a extração de relato com print: python -m scripts.demo_imagem."""
 
 import os
 import sys
@@ -6,9 +6,10 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from app.ia.imagem import ErroIA, extrair_de_imagem
+from app.ia.imagem import ErroIA, extrair_relato_com_prints
 
 PRINT_DEMO = Path(__file__).with_name("print_demo.png")
+RELATO_DEMO = "Recebi uma ligação de uma suposta central do banco. O print anexo é da conversa em que contei o ocorrido."
 
 
 def main() -> int:
@@ -18,7 +19,7 @@ def main() -> int:
         return 1
 
     try:
-        registro = extrair_de_imagem(PRINT_DEMO.read_bytes(), "image/png")
+        registro = extrair_relato_com_prints(RELATO_DEMO, [(PRINT_DEMO.read_bytes(), "image/png")])
     except OSError:
         print("Não foi possível ler o print sintético da demo.", file=sys.stderr)
         return 1
@@ -26,7 +27,7 @@ def main() -> int:
         mensagens = {
             "config": "Verifique a chave e a configuração do Gemini.",
             "provedor": "Gemini indisponível, sem cota ou fora do prazo; use a demo simulada do navegador.",
-            "validacao": "O print ou a resposta do Gemini não pôde ser validado.",
+            "validacao": "O relato, os anexos ou a resposta do Gemini não passaram na validação.",
         }
         print(mensagens.get(erro.motivo, ErroIA.MENSAGEM), file=sys.stderr)
         return 1

@@ -43,7 +43,7 @@ Esta seção é separada do percurso acima e **não é necessária para a demo**
 
 Uma falha na ligação por roteiro (embedding) não derruba a requisição: o caso segue sem essa ligação.
 
-**Experimento de imagem (terminal):** com as dependências do backend instaladas e `GEMINI_API_KEY` no `backend/.env`, rode `python -m scripts.demo_imagem` em `backend/`. Ele usa apenas o print sintético incluído, sem servidor ou Supabase, e não altera o percurso do jurado.
+**Experimento de relato com print (terminal):** com as dependências do backend instaladas e `GEMINI_API_KEY` no `backend/.env`, rode `python -m scripts.demo_imagem` em `backend/`. Ele usa um relato e um print sintéticos incluídos, sem servidor ou Supabase, e não altera o percurso do jurado.
 
 ### Rodar o backend
 
