@@ -414,3 +414,15 @@ Mais detalhes: [`docs/ia.md`](docs/ia.md) (o que a IA faz e quando ela erra) e [
 - Pedro Menegon
 
 <!-- PAPÉIS: preencher -->
+
+---
+
+## Envio de casos pelos jurados
+
+Para testar a chegada de novos casos em tempo real, acesse a interface de submissão:
+
+**https://lookout-drab.vercel.app/enviar**
+
+Cole um relato fictício de vítima de golpe de Pix, preencha os campos opcionais (nome, idade, canal) e clique em "Estruturar com IA". O caso vai aparecer na caixa de entrada da demo e, se compartilhar telefone ou chave Pix com casos já existentes, as ligações aparecem na hora.
+
+> Essa interface é intencionalmente simples: ela existe só para que os jurados possam injetar casos de teste durante a apresentação. Na prática, quem envia os relatos é o próprio sistema do banco — pelo chat do app, agência ou central de atendimento —, com uma integração direta à API do Lookout.
