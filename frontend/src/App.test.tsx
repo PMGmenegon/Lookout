@@ -1,17 +1,20 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { App as RoutedApp } from "./App";
 import { MemoryRouter } from "react-router-dom";
+import type { AuthChangeEvent, Session, SupabaseClient } from "@supabase/supabase-js";
 import { AuthServiceProvider } from "./features/auth/services/AuthServiceContext";
 import { notConfiguredAuthService } from "./features/auth/services/notConfiguredAuthService";
+import { createSupabaseAuthService } from "./features/auth/services/supabaseAuthService";
+import type { AuthService } from "./features/auth/services/types";
 
-function App({ path = "/" }: { path?: string }) {
+function App({ path = "/", service = notConfiguredAuthService }: { path?: string; service?: AuthService }) {
   return (
     <MemoryRouter initialEntries={[path]}>
-      <AuthServiceProvider service={notConfiguredAuthService}>
+      <AuthServiceProvider service={service}>
         <RoutedApp />
       </AuthServiceProvider>
     </MemoryRouter>
@@ -29,6 +32,84 @@ beforeEach(() => {
       removeEventListener: vi.fn(),
     })),
   );
+});
+
+describe("autenticação configurada", () => {
+  const session = { user: { id: "analyst" } } as Session;
+
+  function setup(initialSession: Session | null) {
+    let notify!: (event: AuthChangeEvent, session: Session | null) => void;
+    const auth = {
+      getSession: vi.fn().mockResolvedValue({ data: { session: initialSession }, error: null }),
+      onAuthStateChange: vi.fn((callback: typeof notify) => { notify = callback; }),
+      signOut: vi.fn(async () => {
+        notify("SIGNED_OUT", null);
+        return { error: null };
+      }),
+      signInWithPassword: vi.fn(async () => {
+        notify("SIGNED_IN", session);
+        return { data: { session }, error: null };
+      }),
+      signUp: vi.fn(async () => {
+        notify("SIGNED_IN", session);
+        return { data: { session }, error: null };
+      }),
+      updateUser: vi.fn(async () => {
+        notify("USER_UPDATED", session);
+        return { error: null };
+      }),
+    };
+    const service = createSupabaseAuthService({ auth } as unknown as Pick<SupabaseClient, "auth">);
+    return { auth, service, notify };
+  }
+
+  it.each(["/app", "/app/rede/123", "/app/acoes/123"])("redireciona %s para o login sem sessão", async (path) => {
+    const { service } = setup(null);
+    render(<App path={path} service={service} />);
+    expect(screen.getByRole("status").textContent).toBe("Verificando sessão…");
+    expect(await screen.findByRole("heading", { name: "Bem-vindo de volta." })).toBeTruthy();
+  });
+
+  it("abre /app com sessão e volta ao login ao sair", async () => {
+    const { service, auth } = setup(session);
+    render(<App path="/app" service={service} />);
+    expect(await screen.findByRole("heading", { name: "Maria S." })).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Sair" }));
+    expect(auth.signOut).toHaveBeenCalledOnce();
+    expect(await screen.findByRole("heading", { name: "Bem-vindo de volta." })).toBeTruthy();
+  });
+
+  it.each([
+    { path: "/login", submit: "Entrar na plataforma" },
+    { path: "/cadastro", submit: "Criar minha conta" },
+  ])("abre /app após enviar $path com sessão", async ({ path, submit }) => {
+    const { service } = setup(null);
+    const user = userEvent.setup();
+    render(<App path={path} service={service} />);
+    if (path === "/cadastro") {
+      await user.type(screen.getByLabelText("Nome completo"), "Ana Ribeiro");
+      await user.type(screen.getByLabelText("Nome da organização"), "Lookout");
+      await user.type(screen.getByLabelText("Confirmar senha"), "SenhaForte1!");
+    }
+    await user.type(screen.getByRole("textbox", { name: /e-mail/i }), "analista@example.com");
+    await user.type(screen.getByLabelText("Senha", { exact: true }), "SenhaForte1!");
+    await user.click(screen.getByRole("button", { name: submit }));
+    expect(await screen.findByRole("heading", { name: "Maria S." })).toBeTruthy();
+  });
+
+  it("permite redefinir a senha apenas com sessão de recuperação", async () => {
+    const { auth, service, notify } = setup(session);
+    const user = userEvent.setup();
+    render(<App path="/redefinir-senha" service={service} />);
+    expect(await screen.findByText(/link de recuperação inválido/i)).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Salvar nova senha" })).toBeNull();
+    act(() => notify("PASSWORD_RECOVERY", session));
+    await user.type(screen.getByLabelText("Nova senha"), "SenhaForte1!");
+    await user.type(screen.getByLabelText("Confirmar senha"), "SenhaForte1!");
+    await user.click(screen.getByRole("button", { name: "Salvar nova senha" }));
+    expect(auth.updateUser).toHaveBeenCalledWith({ password: "SenhaForte1!" });
+    expect(await screen.findByText("Sua senha foi alterada.")).toBeTruthy();
+  });
 });
 
 afterEach(() => {

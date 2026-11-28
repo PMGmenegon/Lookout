@@ -1,6 +1,6 @@
 import type { AuthErrorCode } from './types';
 
-export type AuthAction = 'signIn' | 'signUp' | 'reset';
+export type AuthAction = 'signIn' | 'signUp' | 'reset' | 'signOut';
 
 const NOT_CONFIGURED =
   'A autenticação ainda não está configurada neste ambiente. Nenhum dado foi enviado.';

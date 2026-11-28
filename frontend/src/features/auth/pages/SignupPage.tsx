@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { FormMessage } from '../../../components/ui/FormMessage';
 import { PasswordField } from '../../../components/ui/PasswordField';
@@ -41,6 +41,8 @@ export function SignupPage() {
     </p>
   );
 
+  if (result && !result.data.needsEmailConfirmation) return <Navigate to="/app" replace />;
+
   if (result) {
     return (
       <AuthLayout
@@ -50,14 +52,8 @@ export function SignupPage() {
         width="wide"
       >
         <FormMessage variant="success" focusOnMount>
-          {result.data.needsEmailConfirmation ? (
-            <>
-              Enviamos um link de confirmação para <strong>{result.email}</strong>. Confirme o e-mail para
-              acessar a plataforma.
-            </>
-          ) : (
-            'Conta criada. Você já pode acessar a plataforma.'
-          )}
+          Enviamos um link de confirmação para <strong>{result.email}</strong>. Confirme o e-mail para
+          acessar a plataforma.
         </FormMessage>
         <Link className="btn btn--primary" to="/login">
           Ir para o login

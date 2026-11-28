@@ -33,6 +33,11 @@ export interface SignUpData {
   needsEmailConfirmation: boolean;
 }
 
+export interface AuthSession {
+  userId: string;
+  isPasswordRecovery: boolean;
+}
+
 /**
  * Contrato único da autenticação. As telas dependem só desta interface;
  * para integrar um provedor real (ex.: Supabase Auth), crie uma implementação
@@ -46,13 +51,14 @@ export interface SignUpData {
  *   `email_in_use` existe só para provedores que não permitem esse comportamento.
  * - Supabase: `needsEmailConfirmation = !data.session` no signUp; o erro
  *   "Email not confirmed" do signIn vira `email_not_confirmed`.
- *
- * Ainda não coberto (depende do provedor): sessão (getSession/signOut),
- * tela de definir nova senha após o link de recuperação e rota de callback.
  */
 export interface AuthService {
   readonly isConfigured: boolean;
   signIn(input: SignInInput): Promise<AuthResult>;
   signUp(input: SignUpInput): Promise<AuthResult<SignUpData>>;
   requestPasswordReset(email: string): Promise<AuthResult>;
+  updatePassword(password: string): Promise<AuthResult>;
+  getSession(): Promise<AuthResult<AuthSession | null>>;
+  onAuthStateChange(listener: (session: AuthSession | null) => void): () => void;
+  signOut(): Promise<AuthResult>;
 }

@@ -65,12 +65,15 @@ export function validateLogin(values: LoginValues): FieldErrors<keyof LoginValue
   return errors;
 }
 
-export interface SignupValues {
+interface NewPasswordValues {
+  password: string;
+  confirmPassword: string;
+}
+
+export interface SignupValues extends NewPasswordValues {
   fullName: string;
   email: string;
   organization: string;
-  password: string;
-  confirmPassword: string;
 }
 
 export function validateSignup(values: SignupValues): FieldErrors<keyof SignupValues> {
@@ -84,6 +87,12 @@ export function validateSignup(values: SignupValues): FieldErrors<keyof SignupVa
   if (email) errors.email = email;
 
   if (!values.organization.trim()) errors.organization = 'Informe o nome da organização.';
+
+  return { ...errors, ...validateNewPassword(values) };
+}
+
+export function validateNewPassword(values: NewPasswordValues): FieldErrors<keyof NewPasswordValues> {
+  const errors: FieldErrors<keyof NewPasswordValues> = {};
 
   if (!values.password) errors.password = 'Crie uma senha.';
   else if (values.password.length < MIN_PASSWORD_LENGTH)

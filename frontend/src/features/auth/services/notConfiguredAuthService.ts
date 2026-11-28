@@ -15,4 +15,8 @@ export const notConfiguredAuthService: AuthService = {
   signIn: notConfigured,
   signUp: notConfigured,
   requestPasswordReset: notConfigured,
+  updatePassword: notConfigured,
+  getSession: notConfigured,
+  onAuthStateChange: () => () => {},
+  signOut: notConfigured,
 };
