@@ -1,6 +1,7 @@
 """Cliente Supabase (Pessoa 2). Só o backend usa a SUPABASE_SERVICE_KEY."""
 
 import os
+import uuid
 
 _cliente = None
 
@@ -93,6 +94,44 @@ class Repo:
             return []
         return [i for lote in lotes(valores) for i in
                 get_db().table("indicadores").select("tipo,valor,conta_cliente_id").in_("valor", lote).execute().data]
+
+    def indicador_com_casos(self, tipo: str, valor: str) -> dict | None:
+        linhas = (get_db().table("indicadores").select("id,conta_cliente_id")
+                  .eq("tipo", tipo).eq("valor", valor).limit(1).execute().data)
+        if not linhas:
+            return None
+        indicador = linhas[0]
+        ids = self.casos_do_indicador(indicador["id"])
+        indicador["casos"] = [c for lote in lotes(ids) for c in
+                              get_db().table("casos").select("id,rede_codigo").in_("id", lote).execute().data]
+        return indicador
+
+    def inserir_alerta(self, linha: dict) -> dict:
+        return get_db().table("alertas").insert(linha).execute().data[0]
+
+    def listar_alertas(self, cliente_id: str) -> list[dict]:
+        tabela = get_db().table("alertas")
+        novos = (tabela.select("*").eq("cliente_id", cliente_id).eq("status", "novo")
+                 .order("criado_em", desc=True).limit(100).execute().data)
+        if len(novos) == 100:
+            return novos
+        demais = (get_db().table("alertas").select("*").eq("cliente_id", cliente_id).neq("status", "novo")
+                  .order("criado_em", desc=True).limit(100 - len(novos)).execute().data)
+        return novos + demais
+
+    def obter_alerta(self, alerta_id: str) -> dict | None:
+        try:
+            uuid.UUID(alerta_id)
+        except (ValueError, TypeError):
+            return None
+        linhas = get_db().table("alertas").select("*").eq("id", alerta_id).limit(1).execute().data
+        return linhas[0] if linhas else None
+
+    def atualizar_alerta(self, alerta_id: str, campos: dict) -> dict:
+        return get_db().table("alertas").update(campos).eq("id", alerta_id).execute().data[0]
+
+    def apagar_alertas(self) -> None:
+        get_db().table("alertas").delete().not_.is_("id", "null").execute()
 
     def execucoes_da_rede(self, codigo: str, cliente_id: str) -> list[dict]:
         return (get_db().table("execucoes").select("*").eq("rede_codigo", codigo)
