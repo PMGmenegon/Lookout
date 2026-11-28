@@ -30,26 +30,26 @@ CENARIOS = [
          seed=7, telefone="+5584998770055", chave="contato.seguranca@exemplo.com", tipo_chave="email",
          ddds=["83", "83", "83", "84", "81", "84", "83", "82"], prefixos=["suporte", "pagto", "atend"],
          horas=(9, 12), idades=(56, 75), valor_base=1900, cresc=1.4, apresentou="central de segurança do banco",
-         roteiro="Golpista diz ser da segurança do banco, cita compra suspeita no cartão em outro estado, mostra "
-                 "dados reais da vítima e pede que ela mova o saldo para uma “conta segura”."),
+         roteiro="O golpista liga fingindo ser do setor de segurança do banco, informa uma compra suspeita no cartão "
+                 "e orienta a vítima a transferir o saldo para uma “conta segura”."),
     dict(codigo="LK-11", titulo="falso filho com “número novo”", tipologia="falso_parente", canal="whatsapp",
          seed=11, telefone="+5581987650055", chave="pagamentos.rapidos@exemplo.com", tipo_chave="email",
          ddds=["81", "81", "82", "81", "83", "81", "81", "84"], prefixos=["cobranca", "recebe", "financ"],
          horas=(13, 19), idades=(49, 70), valor_base=1500, cresc=0.9, apresentou="filho com número novo",
-         roteiro="Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento "
-                 "urgente de uma conta “dele” para outra pessoa."),
+         roteiro="O golpista finge ser um familiar que trocou de número, alega problema no celular ou no aplicativo "
+                 "do banco e pede o pagamento urgente de uma conta por Pix."),
     dict(codigo="LK-15", titulo="tarefas pagas com “taxa de saque”", tipologia="falso_emprego", canal="whatsapp",
          seed=15, telefone="+5583996540055", chave="4f2a9c1e-0000-4c7b-8e21-000000000055", tipo_chave="aleatoria",
          ddds=["83", "11", "83", "21", "83", "83", "81", "11"], prefixos=["tarefa", "bonus", "premio"],
          horas=(18, 23), idades=(19, 34), valor_base=1300, cresc=1.8, apresentou="recrutadora de empresa de avaliação",
-         roteiro="Golpista oferece renda extra por tarefas simples, paga valores pequenos para ganhar confiança e "
-                 "depois cobra depósitos crescentes para “liberar” os ganhos."),
+         roteiro="Criminosos oferecem falso emprego de tarefas simples, pagam pequenas quantias no início e depois "
+                 "exigem depósitos sob o pretexto de liberar saques maiores."),
     dict(codigo="LK-19", titulo="loja falsa de eletrônicos", tipologia="falsa_venda", canal="rede_social",
          seed=19, telefone="+5581991230055", chave="vendas.imports@exemplo.com", tipo_chave="email",
          ddds=["81", "81", "11", "81", "81", "81", "82", "83"], prefixos=["loja", "store", "oferta"],
          horas=(12, 22), idades=(21, 45), valor_base=1800, cresc=1.1, apresentou="vendedor de loja de importados",
-         roteiro="Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix "
-                 "e manda um rastreio falso antes de sumir."),
+         roteiro="Anúncio de produto em rede social com preço abaixo do mercado, negociação por aplicativo de "
+                 "mensagens e pagamento via Pix por um produto que não é entregue."),
 ]
 
 
@@ -106,7 +106,7 @@ def gerar(sc: dict) -> dict:
 
     # Dois casos com telefone e chave próprios, que só entram na rede pelo roteiro parecido (nível 4).
     ligacoes = []
-    for i, (dia, cliente, t, k, sim) in enumerate([(11, "fintech_c", 6, 9, 0.86), (14, "fintech_d", 7, 10, 0.84)], 22):
+    for i, (dia, cliente, t, k, sim) in enumerate([(11, "fintech_c", 6, 9, 0.93), (14, "fintech_d", 7, 10, 0.91)], 22):
         alvo = min(casos[:22], key=lambda c: abs(c["_dia"] - dia))
         caso(i, cliente, dia, sc["horas"][0] + 1, valor_do_dia(dia), telefones[t], chaves[k], None)
         ligacoes.append({"caso_origem": casos[-1]["id"], "caso_destino": alvo["id"], "motivo": "roteiro", "score": sim})
@@ -153,11 +153,24 @@ def main() -> None:
         if orfaos:
             banco.table("indicadores").delete().in_("id", orfaos).execute()
         print("Casos da carga anterior apagados.")
+    from app.ia.embeddings import gerar_embedding
+
+    sem_vetor = []
     for sc in CENARIOS:
         rede = gerar(sc)
+        # O roteiro é o mesmo em toda a rede: um embedding por cenário. Sem ele (LLM_EMBEDDINGS_ATIVO
+        # desligado ou Gemini fora), a rede carrega igual, mas relato novo não se liga a ela pelo roteiro.
+        vetor = gerar_embedding(sc["roteiro"])
+        if vetor:
+            for c in rede["casos"]:
+                c["roteiro_embedding"] = str(vetor)
+        else:
+            sem_vetor.append(sc["codigo"])
         gravar(banco, rede)
         print(f"{sc['codigo']} · {sc['titulo']}: {len(rede['casos'])} casos, {len(rede['ligacoes'])} ligações. "
               f"Relato da demo: telefone {sc['telefone']}, chave {sc['chave']}")
+    if sem_vetor:
+        print(f"AVISO: sem embedding do roteiro em {', '.join(sem_vetor)}. Ligue LLM_EMBEDDINGS_ATIVO=1 no .env e rode de novo.")
 
 
 if __name__ == "__main__":

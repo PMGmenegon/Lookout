@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 
 CLIENTES = {"fintech_a": "Fintech A", "fintech_b": "Fintech B"}
 RELATO_MINIMO = 20
+MAX_ROTEIRO = 5  # ligações por roteiro por caso: basta para entrar na rede sem poluir a ficha
 LIMIAR_PADRAO = "0.90"  # com 0.80, falso parente ligava com falsa central no teste real da Pessoa 1
 
 
@@ -102,9 +103,14 @@ def _ligar_por_roteiro(caso_id: str, registro: RegistroCaso) -> None:
             return
         db.repo.salvar_embedding(caso_id, embedding)
         limiar = float(os.getenv("ROTEIRO_LIMIAR") or LIMIAR_PADRAO)
-        parecidos = db.repo.roteiros_parecidos(embedding, limiar, caso_id)
+        # Quem já está ligado por telefone ou chave não ganha uma segunda ligação por roteiro.
+        ja_ligados = {l["caso_destino"] for l in db.repo.ligacoes_do_caso(caso_id) if l["caso_origem"] == caso_id}
+        parecidos = [p for p in db.repo.roteiros_parecidos(embedding, limiar, caso_id) if p["id"] not in ja_ligados]
         db.repo.inserir_ligacoes(
-            [{"caso_origem": caso_id, "caso_destino": p["id"], "motivo": "roteiro", "score": p["similaridade"]} for p in parecidos]
+            [
+                {"caso_origem": caso_id, "caso_destino": p["id"], "motivo": "roteiro", "score": p["similaridade"]}
+                for p in parecidos[:MAX_ROTEIRO]
+            ]
         )
     except Exception as e:
         log.warning("Ligação por roteiro falhou no caso %s: %s", caso_id, type(e).__name__)

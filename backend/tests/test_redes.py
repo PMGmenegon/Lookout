@@ -90,3 +90,23 @@ def test_rede_de_outro_cliente_e_404(cadeia):
     assert rede(cadeia["origem"], "fintech_b").status_code == 404
     assert rede("nao-e-uuid").status_code == 404
     assert rede(cadeia["origem"], "banco_x").status_code == 422
+
+
+def test_caso_so_por_roteiro_traz_a_rede_do_parecido(extrator, repo, monkeypatch):  # noqa: F811
+    """Telefone e chave novos, roteiro conhecido: o parecido e os casos dos indicadores dele entram no nível 4."""
+    extrator += [
+        registro(telefone="+5583998120051", chave="b@exemplo.com"),  # vizinho do parecido
+        registro(telefone="+5583998120051", chave="c@exemplo.com"),  # parecido
+        registro(telefone="+5583998120057", chave="novo@exemplo.com"),  # origem
+    ]
+    vizinho = criar("fintech_b", RELATO_JOAO).json()["caso_id"]
+    parecido = criar("fintech_b", RELATO_JOAO).json()["caso_id"]
+    monkeypatch.setattr(casos, "_gerar_embedding", lambda texto: [0.1] * 768)
+    repo.parecidos = [{"id": parecido, "cliente_id": "fintech_b", "similaridade": 0.94}]
+    origem = criar("fintech_a", RELATO_MARIA).json()["caso_id"]
+    corpo = rede(origem).json()
+    por_id = {c["id"]: c for c in corpo["casos"]}
+    assert {i: c["nivel"] for i, c in por_id.items()} == {origem: 1, parecido: 4, vizinho: 4}
+    assert por_id[parecido]["roteiro_similar_a"] == origem and por_id[vizinho]["roteiro_similar_a"] is None
+    assert all(c["valor"] is None for i, c in por_id.items() if i != origem)
+    assert len([i for i in corpo["indicadores"] if i["tipo"] == "telefone"]) == 2
