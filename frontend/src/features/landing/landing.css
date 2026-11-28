@@ -295,6 +295,7 @@ html:has(.landing-page) {
     transform 0.2s;
 }
 .landing-page .button:hover {
+  color: #061324;
   background: #81efff;
   box-shadow: 0 0 30px #38e1ff30;
   transform: translateY(-2px);
@@ -1325,9 +1326,6 @@ body.motion-ready .landing-page .reveal.is-visible {
   }
 }
 @media (max-width: 1190px) {
-  .landing-page .nav-links {
-    gap: 14px;
-  }
   .landing-page .container {
     width: calc(100% - 72px);
   }
@@ -1343,7 +1341,7 @@ body.motion-ready .landing-page .reveal.is-visible {
     font-size: 14px;
   }
   .landing-page .nav-links {
-    gap: 18px;
+    gap: 14px;
   }
   .landing-page .hero-buttons {
     gap: 18px;
