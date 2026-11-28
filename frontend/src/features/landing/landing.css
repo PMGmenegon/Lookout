@@ -210,8 +210,6 @@ html:has(.landing-page) {
   transform: none;
 }
 .landing-page .site-header {
-  width: 100%;
-  max-width: 100vw;
   position: fixed;
   top: 24px;
   left: 0;
@@ -2128,6 +2126,9 @@ body.motion-ready .landing-page .reveal.is-visible {
   }
   .landing-page .product-window {
     transform: none;
+  }
+  .landing-page .product-figure::before {
+    inset-inline: 0;
   }
 }
 .landing-page { min-height: 100vh; isolation: isolate; }
