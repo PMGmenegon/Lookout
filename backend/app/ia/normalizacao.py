@@ -37,6 +37,8 @@ def normalizar_telefone(bruto: str | None) -> str | None:
     token = str(bruto).strip()
     if not _TOKEN_TELEFONE.fullmatch(token):
         return None
+    if _MASCARA_CPF.fullmatch(token) or _MASCARA_CNPJ.fullmatch(token):
+        return None  # máscara de documento nunca é telefone
     digitos = re.sub(r"\D", "", token)
     if token.startswith("+") or digitos.startswith("00"):
         texto = "+" + (digitos[2:] if not token.startswith("+") else digitos)
@@ -338,9 +340,13 @@ def telefone_dos_tokens(achados: list[Ocorrencia]) -> tuple[str | None, str | No
     Ocorrências válidas que normalizam para números diferentes = conflito -> sem telefone."""
     if not achados:
         return None, None, False
-    validos = {t for o in achados if (t := normalizar_telefone(o.texto))}
-    conflito = len(validos) > 1
-    return (validos.pop() if len(validos) == 1 else None), achados[0].texto, conflito
+    normalizados = [(o, normalizar_telefone(o.texto)) for o in achados]
+    validos = {t for _, t in normalizados if t}
+    if len(validos) == 1:
+        e164 = validos.pop()
+        # bruto = a ocorrência que gerou o E.164, não a primeira do relato.
+        return e164, next(o.texto for o, t in normalizados if t == e164), False
+    return None, achados[0].texto, len(validos) > 1
 
 
 def _contexto(relato: str, o: Ocorrencia) -> str:

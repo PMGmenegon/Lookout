@@ -973,3 +973,24 @@ def test_uuid_dentro_de_token_maior_e_descartado(monkeypatch, relato):
 def test_uuid_isolado_continua_aceito(monkeypatch, relato):
     r = _extrair_chave(monkeypatch, relato, UUID_RELATO, trecho=relato)
     assert _vinculos(r)[1] == f"aleatoria:{UUID_RELATO}"
+
+
+# ---------------- 2ª revisão PR #8 — opcional: telefone_bruto da ocorrência que gerou o E.164 ----------------
+def test_telefone_bruto_vem_da_ocorrencia_valida(monkeypatch):
+    # Os mesmos dígitos aparecem 1º com máscara de CPF (não é telefone) e depois como telefone.
+    relato = "ele mandou o CPF 839.981.200-00 e depois ligou do (83) 99812-0000, o número dele"
+    r = _extrair_telefone(monkeypatch, relato, "83998120000")
+    assert r.contato.telefone == "+5583998120000"
+    assert r.contato.telefone_bruto == "(83) 99812-0000"
+
+
+def test_mascara_de_documento_nunca_e_telefone():
+    assert normalizar_telefone("839.981.200-00") is None
+    assert normalizar_telefone("11.222.333/0001-81") is None
+
+
+def test_telefone_bruto_nao_e_a_primeira_ocorrencia_invalida(monkeypatch):
+    from app.ia.normalizacao import Ocorrencia, telefone_dos_tokens
+
+    achados = [Ocorrencia("0 83 99812", 0, 10), Ocorrencia("(83) 99812-0000", 20, 35)]
+    assert telefone_dos_tokens(achados) == ("+5583998120000", "(83) 99812-0000", False)
