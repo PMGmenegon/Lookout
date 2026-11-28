@@ -1,3 +1,6 @@
+import type { PrintEntrada } from '../types/contrato'
+import printDemo from './print_demo.png?inline'
+
 /* Relatos do palco (espelho de dados/relatos_demo.json). Todos do cliente logado.
    Entram na caixa de entrada como relatos novos; só viram caso ao clicar em "Estruturar com IA". */
 export interface RelatoDemo {
@@ -25,3 +28,12 @@ export const RELATOS_DEMO: RelatoDemo[] = [
       'uma moça ligou do (83) 98877-0051 falando q era do antifraude do banco. disse q clonaram meu cartao e q tinha uma compra la em sao paulo. pra proteger meu dinheiro eu tinha q passar tudo pra uma conta temporaria q ela mesma me passou, chave aleatoria 7f3c9a2e-0000-4b1d-9e55-000000000051. mandei mil e duzentos reais. agora ninguem atende',
   },
 ]
+
+export const RELATO_COM_PRINT = {
+  id: 'central-com-print',
+  nome: 'Relato com print',
+  canal: 'Chat do app',
+  idade: null,
+  relato: 'Ontem, uma falsa central me ligou dizendo que meu cartão tinha sido clonado. Fiz um Pix e deixei os detalhes no print da conversa.',
+  prints: [{ mime: 'image/png', dados: printDemo.split(',')[1] }] satisfies PrintEntrada[],
+}
