@@ -16,7 +16,9 @@ function readTheme(): Theme {
 /** Public theme only: the password recovery and analyst area retain their own styles. */
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
-  const enabled = ['/', '/login', '/cadastro'].includes(pathname);
+  // React Router accepts trailing slashes and case-insensitive page URLs.
+  const pagePath = pathname.replace(/\/+$/, '').toLowerCase() || '/';
+  const enabled = ['/', '/login', '/cadastro'].includes(pagePath);
   const [theme, setTheme] = useState<Theme>(readTheme);
 
   useLayoutEffect(() => {

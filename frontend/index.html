@@ -4,7 +4,8 @@
     <meta charset="UTF-8" />
     <script>
       // Bootstrap only the three public pages, before React and the first paint.
-      if (['/', '/login', '/cadastro'].includes(location.pathname)) {
+      const pagePath = location.pathname.replace(/\/+$/, '').toLowerCase() || '/';
+      if (['/', '/login', '/cadastro'].includes(pagePath)) {
         let theme = 'dark';
         try { if (localStorage.getItem('lookout-tema') === 'light') theme = 'light'; } catch {}
         document.documentElement.dataset.theme = theme;

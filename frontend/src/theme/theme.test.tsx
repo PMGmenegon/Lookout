@@ -19,7 +19,7 @@ beforeEach(() => {
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
 describe('tema público', () => {
-  it.each(['/', '/login', '/cadastro'])('inicia escuro sem preferência em %s', (path) => {
+  it.each(['/', '/login', '/cadastro', '/login/', '/cadastro/', '/LOGIN/', '/CADASTRO/'])('inicia escuro sem preferência em %s', (path) => {
     mount(path);
     expect(document.documentElement.dataset.theme).toBe('dark');
     expect(screen.getByRole('button', { name: 'Ativar modo claro' }).getAttribute('aria-pressed')).toBe('false');
@@ -58,7 +58,7 @@ describe('tema público', () => {
     expect(document.documentElement.dataset.theme).toBe('light');
   });
 
-  it.each(['/recuperar-senha', '/app'])('não aplica o tema salvo nem mostra alternância em %s', (path) => {
+  it.each(['/recuperar-senha', '/recuperar-senha/', '/RECUPERAR-SENHA/', '/app'])('não aplica o tema salvo nem mostra alternância em %s', (path) => {
     localStorage.setItem('lookout-tema', 'light');
     mount(path);
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
@@ -80,7 +80,7 @@ describe('bootstrap antes do React', () => {
   const script = html.match(/<script>([\s\S]*?)<\/script>/)![1];
   const bootstrap = (path: string) => new Function('location', script)({ pathname: path });
 
-  it.each(['/', '/login', '/cadastro'])('aplica a preferência antes da montagem em %s', (path) => {
+  it.each(['/', '/login', '/cadastro', '/login/', '/cadastro/', '/LOGIN/', '/CADASTRO/'])('aplica a preferência antes da montagem em %s', (path) => {
     localStorage.setItem('lookout-tema', 'light');
     bootstrap(path);
     expect(document.documentElement.dataset.theme).toBe('light');
@@ -93,7 +93,7 @@ describe('bootstrap antes do React', () => {
     bootstrap('/login');
     expect(document.documentElement.dataset.theme).toBe('dark');
   });
-  it.each(['/recuperar-senha', '/app', '/app/rede/123'])('não interfere em %s', (path) => {
+  it.each(['/recuperar-senha', '/recuperar-senha/', '/app', '/app/rede/123', '/cadastro/extra'])('não interfere em %s', (path) => {
     localStorage.setItem('lookout-tema', 'light');
     bootstrap(path);
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
