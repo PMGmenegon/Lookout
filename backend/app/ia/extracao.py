@@ -13,7 +13,15 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, Field, ValidationError
 
 from app.ia.normalizacao import limpar_roteiro, normalizar_chave, normalizar_telefone
-from app.schemas import Canal, Confianca, Contato, Dinheiro, RegistroCaso, Tipologia, TipoChave
+from app.schemas import (
+    Canal,
+    Confianca,
+    Contato,
+    Dinheiro,
+    RegistroCaso,
+    TipoChave,
+    Tipologia,
+)
 
 log = logging.getLogger(__name__)
 FUSO = ZoneInfo("America/Fortaleza")
@@ -211,7 +219,7 @@ def _obter_saida(relato: str, hoje: datetime) -> SaidaLLM:
                 corrigiu = True
                 pedido_correcao = _pedido_correcao(campos)
                 continue
-        except Exception as e:  # timeout, 429, 5xx, rede
+        except Exception as e:  # noqa: BLE001 - timeout, 429, 5xx, rede (qualquer erro do SDK)
             motivo = "provedor"
             log.warning("IA: falha no %s (tentativa %d): %s", modelo, i + 1, _descrever_erro(e))
             if _cota_estourada(e):
@@ -227,7 +235,7 @@ def _data_hora(valor: str | None) -> datetime | None:
     if not valor:
         return None
     try:
-        dt = datetime.fromisoformat(valor.replace("Z", "+00:00"))
+        dt = datetime.fromisoformat(valor)
     except ValueError:
         return None
     return dt.replace(tzinfo=FUSO) if dt.tzinfo is None else dt

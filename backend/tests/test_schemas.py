@@ -5,7 +5,7 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(BACKEND))
 
-from app.schemas import CasoDetalhe, RegistroCaso  # noqa: E402
+from app.schemas import CasoDetalhe, RegistroCaso
 
 EXEMPLO = BACKEND.parent / "docs" / "caso_exemplo.json"
 

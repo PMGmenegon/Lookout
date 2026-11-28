@@ -9,14 +9,14 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app.ia import extracao  # noqa: E402
-from app.ia.normalizacao import (  # noqa: E402
+from app.ia import extracao
+from app.ia.normalizacao import (
     limpar_roteiro,
     mascarar_telefone,
     normalizar_chave,
     normalizar_telefone,
 )
-from app.schemas import TipoChave  # noqa: E402
+from app.schemas import TipoChave
 
 HOJE = datetime(2026, 11, 28, 10, 0, tzinfo=extracao.FUSO)
 
