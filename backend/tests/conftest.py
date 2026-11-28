@@ -16,6 +16,7 @@ class RepoFalso:
     def __init__(self):
         self.casos, self.indicadores, self.vinculos, self.ligacoes = {}, {}, set(), []
         self.embeddings, self.parecidos, self.contas = {}, [], {}
+        self.execucoes = []
 
     def inserir_caso(self, cliente_id, relato, registro, roteiro_resumo):
         criado = datetime(2026, 11, 28, 10, 0, tzinfo=timezone.utc) + timedelta(minutes=len(self.casos))
@@ -48,6 +49,10 @@ class RepoFalso:
     def indicadores_por_valor(self, valores):
         return [{"tipo": t, "valor": v, "conta_cliente_id": self.contas.get(v)}
                 for t, v in self.indicadores if v in valores]
+
+    def inserir_execucao(self, linha):
+        self.execucoes.append({**linha, "executada_em": "2026-11-28T15:00:00+00:00"})
+        return self.execucoes[-1]
 
     def salvar_embedding(self, caso_id, embedding):
         self.embeddings[caso_id] = embedding

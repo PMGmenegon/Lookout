@@ -8,13 +8,13 @@ from fastapi import FastAPI, HTTPException
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 load_dotenv()
 
-from app import casos, redes  # noqa: E402  (depois do load_dotenv)
+from app import acoes, casos, redes  # noqa: E402  (depois do load_dotenv)
 from app.ia.extracao import ErroIA  # noqa: E402
-from app.schemas import CasoDetalhe, Rede  # noqa: E402
+from app.schemas import Acao, CasoDetalhe, Execucao, Rede  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -94,3 +94,32 @@ def obter_rede(caso_id: str, cliente_id: str):
         return redes.montar_rede(caso_id, cliente_id)
     except casos.CasoNaoEncontrado:
         raise HTTPException(404, "Caso não encontrado.") from None
+
+
+class NovaExecucao(BaseModel):
+    caso_id: str
+    cliente_id: str
+    analista: str = Field(min_length=1, max_length=80)
+    passos_marcados: list[bool]
+
+
+@app.get("/redes/{caso_id}/acoes", response_model=list[Acao])
+def obter_acoes(caso_id: str, cliente_id: str):
+    _validar_cliente(cliente_id)
+    try:
+        return acoes.montar_acoes(caso_id, cliente_id)
+    except casos.CasoNaoEncontrado:
+        raise HTTPException(404, "Caso não encontrado.") from None
+
+
+@app.post("/acoes/{acao_id}/execucoes", status_code=201, response_model=Execucao)
+def executar_acao(acao_id: str, entrada: NovaExecucao):
+    _validar_cliente(entrada.cliente_id)
+    try:
+        return acoes.registrar_execucao(
+            acao_id, entrada.caso_id, entrada.cliente_id, entrada.analista.strip(), entrada.passos_marcados
+        )
+    except casos.CasoNaoEncontrado:
+        raise HTTPException(404, "Caso não encontrado.") from None
+    except acoes.AcaoInvalida:
+        raise HTTPException(422, "Ação inválida para esta rede. Confira a ação e os passos marcados.") from None

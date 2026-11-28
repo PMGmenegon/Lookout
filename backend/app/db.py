@@ -71,6 +71,9 @@ class Repo:
             return []
         return get_db().table("indicadores").select("tipo,valor,conta_cliente_id").in_("valor", valores).execute().data
 
+    def inserir_execucao(self, linha: dict) -> dict:
+        return get_db().table("execucoes").insert(linha).execute().data[0]
+
     def salvar_embedding(self, caso_id: str, embedding: list[float]) -> None:
         get_db().table("casos").update({"roteiro_embedding": embedding}).eq("id", caso_id).execute()
 
