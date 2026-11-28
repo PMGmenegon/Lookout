@@ -1,5 +1,7 @@
 """Criar caso, indicadores, ligações e privacidade entre clientes (Pessoa 2)."""
 
+import base64
+import binascii
 import hashlib
 import logging
 import os
@@ -12,15 +14,65 @@ import networkx as nx
 from app import db
 from app.ia.extracao import FUSO, extrair
 from app.ia.normalizacao import chave_de_vinculo, mascarar_telefone, telefone_de_vinculo
-from app.schemas import CasoDetalhe, ItemCaixa, LigacaoResumo, RegistroCaso
+from app.schemas import Anexo, CasoDetalhe, ItemCaixa, LigacaoResumo, RegistroCaso
 
 log = logging.getLogger(__name__)
 
 CLIENTES = {"citibank": "Citibank", "inst_b": "Instituição B", "inst_c": "Instituição C",
             "inst_d": "Instituição D", "inst_e": "Instituição E"}
 RELATO_MINIMO = 20
+MAX_PRINTS = 2  # 2 transcrições + 1 extração cabem no orçamento padrão da IA (LLM_MAX_CHAMADAS=3)
+MAX_BYTES_PRINT = 4 * 1024 * 1024  # mesmo limite de app/ia/imagem.py
+_ASSINATURAS = {
+    "image/png": lambda d: d.startswith(b"\x89PNG\r\n\x1a\n"),
+    "image/jpeg": lambda d: d.startswith(b"\xff\xd8\xff"),
+    "image/webp": lambda d: d.startswith(b"RIFF") and d[8:12] == b"WEBP",
+}
 MAX_ROTEIRO = 5  # ligações por roteiro por caso: basta para entrar na rede sem poluir a ficha
 LIMIAR_PADRAO = "0.90"  # com 0.80, falso parente ligava com falsa central no teste real da Pessoa 1
+
+
+class PrintInvalido(Exception):
+    """A mensagem pode ir para o usuário (422)."""
+
+
+def ler_prints(prints: list[dict]) -> list[tuple[bytes, str]]:
+    """[{mime, dados em base64}] -> [(bytes, mime)]. Confere quantidade, tipo, tamanho e assinatura do arquivo."""
+    if len(prints) > MAX_PRINTS:
+        raise PrintInvalido(f"Envie no máximo {MAX_PRINTS} imagens por relato.")
+    lidos = []
+    for p in prints:
+        mime, dados = (p.get("mime") or "").strip().lower(), p.get("dados") or ""
+        if dados.startswith("data:") and "," in dados:  # aceita o formato que o navegador gera (data URL)
+            dados = dados.split(",", 1)[1]
+        try:
+            conteudo = base64.b64decode(dados, validate=True)
+        except (binascii.Error, ValueError):
+            conteudo = b""
+        if not conteudo or mime not in _ASSINATURAS or not _ASSINATURAS[mime](conteudo):
+            raise PrintInvalido("Imagem inválida. Envie um print em PNG, JPEG ou WebP.")
+        if len(conteudo) > MAX_BYTES_PRINT:
+            raise PrintInvalido("Imagem grande demais. O limite é 4 MB por print.")
+        lidos.append((conteudo, mime))
+    return lidos
+
+
+def _extrair_com_prints(relato: str, prints: list[tuple[bytes, str]]) -> RegistroCaso:
+    """Separado para os testes trocarem; a IA transcreve os prints e extrai tudo como um relato só."""
+    from app.ia.imagem import extrair_relato_com_prints
+
+    return extrair_relato_com_prints(relato, prints)
+
+
+def _guardar_prints(caso_id: str, prints: list[tuple[bytes, str]]) -> None:
+    """Falha aqui não derruba o caso: a ficha já foi extraída e gravada."""
+    try:
+        db.repo.inserir_anexos(caso_id, [
+            {"ordem": i, "mime": mime, "dados": base64.b64encode(dados).decode()}
+            for i, (dados, mime) in enumerate(prints, start=1)
+        ])
+    except Exception as e:
+        log.warning("Print do caso %s não foi guardado: %s", caso_id, type(e).__name__)
 
 
 class CasoNaoEncontrado(Exception):
@@ -165,11 +217,14 @@ def _montar_detalhe(caso: dict) -> CasoDetalhe:
     )
 
 
-def criar_caso(cliente_id: str, relato: str, nome_vitima=None, idade_vitima=None, canal_entrada=None) -> CasoDetalhe:
+def criar_caso(cliente_id: str, relato: str, nome_vitima=None, idade_vitima=None, canal_entrada=None,
+               prints: list[tuple[bytes, str]] | None = None) -> CasoDetalhe:
     """Fluxo do POST /casos (passos 2 a 7). Lança ErroIA se a IA falhar em todas as tentativas."""
-    registro = extrair(relato, datetime.now(FUSO))
+    registro = _extrair_com_prints(relato, prints) if prints else extrair(relato, datetime.now(FUSO))
     caso = db.repo.inserir_caso(cliente_id, relato, registro.model_dump(mode="json"), registro.contato.roteiro_resumo,
                                 nome_vitima=nome_vitima, idade_vitima=idade_vitima, canal_entrada=canal_entrada)
+    if prints:
+        _guardar_prints(caso["id"], prints)
     _ligar_por_indicadores(caso["id"], registro)
     _ligar_por_roteiro(caso["id"], registro)
     detalhe = _montar_detalhe(caso)
@@ -215,6 +270,12 @@ def conferir_dono(caso_id: str, cliente_id: str) -> dict:
 
 def obter_caso(caso_id: str, cliente_id: str) -> CasoDetalhe:
     return _montar_detalhe(conferir_dono(caso_id, cliente_id))
+
+
+def obter_anexos(caso_id: str, cliente_id: str) -> list[Anexo]:
+    """Prints do caso, só para o dono. Caso de outro cliente responde igual a caso inexistente."""
+    conferir_dono(caso_id, cliente_id)
+    return [Anexo(**a) for a in db.repo.anexos_do_caso(caso_id)]
 
 
 def _no_indicador(tipo: str, valor: str) -> dict:

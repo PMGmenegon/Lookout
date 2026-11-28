@@ -203,3 +203,9 @@ class Execucao(BaseModel):
     acao_id: Literal["bloqueio", "med", "pix", "push", "dict", "rc6", "coaf", "policia", "tels"]
     analista: str
     executada_em: datetime
+
+
+class Anexo(BaseModel):  # print enviado com o relato; só o próprio cliente recebe
+    ordem: int
+    mime: Literal["image/png", "image/jpeg", "image/webp"]
+    dados: str  # base64
