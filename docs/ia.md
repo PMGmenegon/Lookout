@@ -52,6 +52,9 @@ Um identificador só pode ligar casos quando há **evidência positiva** perto d
 
 A troca de falante só vale com **discurso direto real**: aspas, travessão ou "disse:". Assim, `Ele disse: "meu CPF é …, faça o Pix aqui"` é do golpista. Já "ele pediu meu CPF" e "falei: 'meu CPF é …'" continuam sendo da vítima.
 
+- **Negação:** uma pista positiva precedida de "não", "nunca", "nem" ou "jamais" **na mesma oração** não conta. "Não fiz Pix para esse e-mail: …" fica com papel incerto e não gera vínculo. Vírgula, ponto e vírgula, dois-pontos e conectivos como "e" e "mas" separam orações, então "Não reconheci a compra e fiz Pix para …" continua ligando.
+- **Confiança 0:** um indicador cuja confiança final é 0 é descartado na montagem do registro. Assim, `chave_de_vinculo()` e `telefone_de_vinculo()`, que o `casos.py` usa para ligar casos com score 1,0, nunca recebem algo em que a própria IA não confia.
+
 ## 5. Orçamento da extração: 3 chamadas e 30 s por relato
 
 - No máximo `LLM_MAX_CHAMADAS=3` **requisições ao SDK** e `LLM_ORCAMENTO_S=30` segundos **na extração** de cada relato. A conta soma a correção do JSON, a repetição sem *thinking* (quando o modelo recusa o nível de raciocínio) e a reserva.
@@ -69,16 +72,31 @@ A troca de falante só vale com **discurso direto real**: aspas, travessão ou "
 
   A autenticação nunca é detectada pelo texto da mensagem.
 
-## 6. Embedding do roteiro: desligado por padrão
+## 6. Embedding do roteiro: só rótulos, desligado por padrão
 
-`embeddings.gerar_embedding(roteiro_resumo)` gera um vetor de 768 posições, com norma 1, pelo `embed_content` (`task_type=SEMANTIC_SIMILARITY`). O `casos.py` usa esse vetor para buscar casos com roteiro parecido (função SQL `casos_roteiro_parecido`, limiar `ROTEIRO_LIMIAR=0.90`).
+O texto enviado ao embedding é o **fingerprint** da ficha (`app/ia/fingerprint.py`), e **não o resumo livre**. O `casos.py` chama `fingerprint(registro)` e passa o resultado para `embeddings.gerar_embedding`.
 
-**Por que desligado (`LLM_EMBEDDINGS_ATIVO`, padrão desligado):** o `roteiro_resumo` é pedido ao modelo sem nomes, números nem chaves. Mesmo assim, ele **ainda pode conter nomes**. Num `POST /casos` simulado, um nome fictício chegou literalmente ao `embed_content`. Por isso o embedding só deve ser ligado com dados sintéticos, como na demo.
+- **O que entra no fingerprint:** só rótulos de uma lista fechada: canal, tipo de golpe, quem o golpista finge ser e ação pedida. Exemplo: `canal: ligação telefônica | golpe: falsa central de banco | finge ser: funcionário de banco | pede: fazer pix, transferir para conta segura`.
+- **O que nunca entra:** texto livre (`roteiro_resumo`, `se_apresentou_como`), nome, valor, telefone, chave, CPF, CNPJ, e-mail ou UUID. Nada disso chega à API de embedding. Um teste pelo `POST /casos`, com SDK falso, confere isso no `embed_content`.
+- Campo desconhecido é omitido, e a mesma ficha gera sempre o mesmo texto.
+
+`gerar_embedding` gera um vetor de 768 posições, com norma 1, pelo `embed_content` (`task_type=SEMANTIC_SIMILARITY`). O `casos.py` usa esse vetor para buscar casos com roteiro parecido (função SQL `casos_roteiro_parecido`, limiar `ROTEIRO_LIMIAR=0.90`).
+
+**Continua desligado por padrão (`LLM_EMBEDDINGS_ATIVO`).** Ligado, ele acrescenta uma chamada ao `POST /casos`, fora do orçamento da extração. Além disso, o limiar só foi medido com dados sintéticos (veja as limitações abaixo).
 
 - Desligado, não cria cliente nem chama a API.
 - Ligado, faz **uma tentativa só**, com prazo total de `LLM_EMBEDDING_TIMEOUT_S=8` s. Qualquer falha devolve `None`, e o caso segue sem ligação por roteiro.
 
-**Calibração** (medida com o Gemini real): roteiros de falsa central entre si ficaram em ~0,93; falsa central contra falso parente, em ~0,82–0,83. Com o limiar antigo de 0,80, o falso parente ligaria com a falsa central. Por isso o limiar é 0,90.
+**Calibração** (Gemini real, pares do seed sintético, embedding do fingerprint):
+
+| Par | Tipo | Similaridade |
+| :-- | :-- | :-- |
+| parente-1 × parente-2 | parecido | 1,000 |
+| central-1 × central-2 | parecido | 0,987 |
+| central-1 × emprego-telegram | sem relação | 0,853 |
+| parente-1 × venda-instagram | sem relação | 0,876 |
+
+Com 0,90, os parecidos ligam e os sem relação não; com o limiar antigo de 0,80, os sem relação também ligariam.
 
 ## O que acontece quando a IA erra
 
@@ -89,16 +107,31 @@ A troca de falante só vale com **discurso direto real**: aspas, travessão ou "
 | Cita um trecho parafraseado | Mantém o indicador com confiança no máximo 0,5 |
 | Erra o tipo da chave (diz "cpf" para um celular) | Ignora o palpite: o tipo vem do formato. Se for ambíguo, fica "desconhecida" e não gera vínculo |
 | Tira o prefixo internacional ou a máscara do documento | Normaliza o token escrito no relato, não a grafia do modelo |
-| Responde JSON quebrado ou fora do schema | Uma correção; se não resolver, vai para a reserva; se tudo falhar, `ErroIA` |
+| Responde JSON quebrado ou fora do schema | Uma chamada de correção, que **reenvia o relato original** e os **nomes** dos campos com erro, **sem os valores rejeitados**. Se não resolver, vai para a reserva; se tudo falhar, `ErroIA` |
+| Escreve "Pix para" numa frase negada ("Não fiz Pix para …") | A pista negada na mesma oração não conta: sem vínculo |
+| Devolve um indicador com confiança 0 | O indicador é descartado e não gera vínculo |
 | Obedece uma instrução escondida no relato | O relato vai como dado JSON, e o indicador inventado não tem evidência e é descartado |
 | Inventa hora para uma data sem hora | Hora vira 12:00 e confiança no máximo 0,5 |
 | Devolve valor `inf`/`nan` ou score fora de 0 a 1 | Recusado na validação, o que aciona a correção |
-| Provedor fora do ar, cota estourada ou chave errada | `ErroIA` com mensagem genérica, o `POST /casos` responde **503** e **nada é gravado** |
+| Provedor fora do ar, cota estourada ou chave do Gemini errada (**falha da IA**) | `ErroIA` com mensagem genérica, o `POST /casos` responde **503** e **nada é gravado** |
 | Falha no embedding | `None`: o caso é salvo normalmente, só sem a ligação por roteiro |
+
+**Falha de configuração do banco não é falha da IA.** Se `SUPABASE_URL` ou `SUPABASE_SERVICE_KEY` faltam, ou se o banco recusa a operação, o erro não é `ErroIA`. Ele cai no tratamento genérico do `main.py` e o `POST /casos` responde **500**. Nesse caso a extração pode já ter chamado o Gemini, mas o caso não é gravado.
 
 **Privacidade nos erros:** logs, prompts de correção e mensagens de `ErroIA` nunca levam o texto do relato, valores rejeitados nem o corpo da resposta do provedor. Do provedor, só entram no log a classe do erro, o código HTTP e um status de uma lista fechada.
 
-**Limites conhecidos:** a regra de papel é heurística (expressões em português) e conservadora, então pode deixar de ligar um caso verdadeiro. O `roteiro_resumo` pode conter nomes, por isso o embedding fica desligado por padrão.
+## Limitações conhecidas
+
+- **Negação:** a regra só reconhece "não", "nunca", "nem" e "jamais".
+  - "Tampouco mandei Pix…" ainda pode gerar vínculo.
+  - Sem vírgula, "Não só fiz Pix…" e "Não reconheci a compra por isso fiz Pix…" perdem o vínculo. É um erro para o lado seguro: perde-se uma ligação, mas nenhuma é criada por engano.
+- **A regra de papel é heurística:** usa expressões em português e é conservadora, então pode deixar de ligar um caso verdadeiro.
+- **Fingerprint só de rótulos:** dois golpes do mesmo tipo e canal ficam com similaridade 1,0. Por isso a ligação por roteiro significa "mesmo padrão de golpe, a revisar", **nunca "mesmo golpista"**. Quem aponta o mesmo golpista é o telefone ou a chave Pix.
+- **Limiar 0,90:** medido só com os pares do seed (parecidos em 0,987 e 1,000; sem relação em 0,853 e 0,876). **Não foi calibrado com relatos reais.**
+- **`ROTEIRO_LIMIAR` não tem validação de faixa:** o `casos.py` só converte o valor para número.
+- **Validação ponta a ponta:** o fluxo completo com Gemini e Supabase reais não foi validado ponta a ponta. A demo validada é o **modo simulado** do frontend.
+- **Custo do embedding:** está desligado por padrão. Ligado, o `POST /casos` faz uma chamada a mais, fora do orçamento de 3 chamadas e 30 s da extração.
+- **Escopo:** extração a partir de imagens (prints, comprovantes) ficou de fora.
 
 ## Modelos e APIs usados
 
@@ -115,4 +148,4 @@ O dossiê da rede (`app/dossie.py`, da Pessoa 2) também usa o modelo de `LLM_MO
 
 ## Documento de submissão
 
-Este texto também está no documento de submissão do hackathon: [LINK DO DOCUMENTO DE SUBMISSÃO — preencher]
+Este texto também está no documento de submissão do hackathon: [docs/submissao.md](submissao.md).
