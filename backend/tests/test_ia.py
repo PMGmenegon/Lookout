@@ -694,3 +694,74 @@ def test_fala_citada_do_golpista_gera_vinculo_de_chave(monkeypatch):
     relato = 'ele disse "minha chave pix é golpe@exemplo.com" e eu mandei 500'
     r = _extrair_chave(monkeypatch, relato, "golpe@exemplo.com", trecho="minha chave pix é golpe@exemplo.com")
     assert _vinculos(r)[1] == "email:golpe@exemplo.com"
+
+
+# ---------------- revisão PR #8 — 3: normaliza o token do relato, não a grafia do modelo ----------------
+def test_cpf_invalido_mascarado_no_relato_nao_vira_telefone(monkeypatch):
+    r = _extrair_chave(monkeypatch, "mandei pro pix 839.981.200-00", "83998120000", trecho="pix 839.981.200-00")
+    assert r.dinheiro.tipo_chave == TipoChave.desconhecida and _vinculos(r)[1] is None
+    assert r.confianca.chave_pix <= 0.5
+
+
+def test_cpf_valido_mascarado_no_relato_devolvido_sem_mascara(monkeypatch):
+    r = _extrair_chave(monkeypatch, "mandei pro pix 839.981.200-50", "83998120050", trecho="pix 839.981.200-50")
+    assert (r.dinheiro.chave_pix, r.dinheiro.tipo_chave) == ("83998120050", TipoChave.cpf)
+    assert _vinculos(r)[1] == "cpf:83998120050"
+
+
+def test_cnpj_mascarado_no_relato_devolvido_sem_mascara(monkeypatch):
+    r = _extrair_chave(monkeypatch, "pix pra 11.222.333/0001-81 da empresa", "11222333000181", trecho="pix pra 11.222.333/0001-81")
+    assert _vinculos(r)[1] == "cnpj:11222333000181"
+
+
+@pytest.mark.parametrize(
+    "relato,devolvido",
+    [
+        ("ele ligou do +1 83 99812-0000 ontem", "83 99812-0000"),  # nacional x prefixo +1 escrito
+        ("ele ligou do +1 83 99812-0000 ontem", "+55 83 99812-0000"),
+        ("ele ligou do +351 83 99812 0000", "(83) 99812-0000"),
+    ],
+)
+def test_telefone_nacional_nao_confere_com_outro_prefixo_internacional(monkeypatch, relato, devolvido):
+    responder(monkeypatch, saida(telefone_golpista=devolvido, telefone_trecho=relato, canal="ligacao",
+                                 confianca=dict(SAIDA_MARIA["confianca"])))
+    r = extracao.extrair(relato, HOJE)
+    assert r.contato.telefone is None and _vinculos(r)[0] is None and r.confianca.telefone == 0
+
+
+def test_prefixo_55_escrito_continua_conferindo(monkeypatch):
+    relato = "ele ligou do +55 (83) 9 9812-0000 ontem"
+    responder(monkeypatch, saida(telefone_golpista="83998120000", telefone_trecho="ligou do +55 (83) 9 9812-0000",
+                                 canal="ligacao", confianca=dict(SAIDA_MARIA["confianca"])))
+    r = extracao.extrair(relato, HOJE)
+    assert r.contato.telefone == "+5583998120000"
+    assert r.contato.telefone_bruto == "+55 (83) 9 9812-0000"  # bruto = como está escrito no relato
+    assert r.confianca.telefone == 0.97
+
+
+def test_chave_telefone_com_prefixo_internacional_escrito_no_relato(monkeypatch):
+    relato = "a chave pix era o número +1 650 253 0000 que ele passou"
+    r = _extrair_chave(monkeypatch, relato, "650 253 0000", trecho=relato)
+    assert _vinculos(r)[1] is None  # o modelo tirou o +1: não confere com o token escrito
+    r = _extrair_chave(monkeypatch, relato, "+1 650 253 0000", trecho=relato)
+    assert _vinculos(r)[1] == "telefone:+16502530000"
+
+
+def test_ocorrencias_validas_em_conflito_nao_geram_vinculo(monkeypatch):
+    # "83998120050" aparece como CPF válido mascarado e como celular válido mascarado.
+    relato = "o pix foi pro CPF 839.981.200-50 e depois ele pediu de novo pro (83) 99812-0050"
+    r = _extrair_chave(monkeypatch, relato, "83998120050", trecho=relato)
+    assert r.dinheiro.tipo_chave == TipoChave.desconhecida and _vinculos(r)[1] is None
+
+
+def test_mesma_chave_escrita_de_jeitos_diferentes_nao_e_conflito(monkeypatch):
+    relato = "mandei pro (83) 99812-0050, isso, 83 9 9812 0050, o celular dele"
+    r = _extrair_chave(monkeypatch, relato, "83998120050", trecho=relato)
+    assert _vinculos(r)[1] == "telefone:+5583998120050"
+
+
+def test_contexto_do_relato_desempata_cpf_x_celular(monkeypatch):
+    r = _extrair_chave(monkeypatch, "mandei o pix pro cpf 83998120050", "83998120050", trecho="pix pro cpf 83998120050")
+    assert _vinculos(r)[1] == "cpf:83998120050"
+    r = _extrair_chave(monkeypatch, "mandei pro celular dele 83998120050", "83998120050", trecho="celular dele 83998120050")
+    assert _vinculos(r)[1] == "telefone:+5583998120050"

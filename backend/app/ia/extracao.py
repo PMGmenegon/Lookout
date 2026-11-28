@@ -14,11 +14,12 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.ia.normalizacao import (
-    evidencia,
+    Ocorrencia,
+    chave_dos_tokens,
+    conferir,
     limpar_roteiro,
-    normalizar_chave,
-    normalizar_telefone,
     papel_do_identificador,
+    telefone_dos_tokens,
 )
 from app.schemas import (
     Canal,
@@ -280,28 +281,34 @@ def _data_hora(valor: str | None) -> datetime | None:
     return dt.replace(tzinfo=FUSO) if dt.tzinfo is None else dt
 
 
-def _com_evidencia(campo: str, valor: str | None, trecho: str | None, relato: str) -> tuple[str | None, float]:
-    """Descarta o indicador que não está escrito no relato ou que não é (com certeza) do golpista;
-    devolve (valor, teto de confiança)."""
-    teto = evidencia(valor, trecho, relato)
-    if valor and teto == 0:
+def _conferir(campo: str, valor: str | None, trecho: str | None, relato: str) -> tuple[list[Ocorrencia], float]:
+    """Tokens do relato que sustentam o indicador, ou [] se ele não está escrito no relato
+    ou não é (com certeza) do golpista; devolve (tokens, teto de confiança)."""
+    if not valor:
+        return [], 0.0
+    ev = conferir(valor, trecho, relato)
+    if ev.teto == 0:
         log.warning("IA: %s sem evidência no relato; descartado", campo)  # só o nome do campo
-        return None, 0.0
+        return [], 0.0
     papel = papel_do_identificador(valor, relato)
-    if valor and papel != "outro":
+    if papel != "outro":
         log.warning("IA: %s com papel %s no relato; descartado", campo, papel)  # papel é categoria fixa
-        return None, 0.0
-    return valor, teto
+        return [], 0.0
+    return ev.ocorrencias, ev.teto
 
 
 def montar_registro(s: SaidaLLM, relato: str) -> RegistroCaso:
-    """Normalização determinística da saída do LLM -> contrato. Pública para testes."""
-    tel_bruto, teto_tel = _com_evidencia("telefone", s.telefone_golpista, s.telefone_trecho, relato)
-    chave_bruta, teto_chave = _com_evidencia("chave_pix", s.chave_pix, s.chave_pix_trecho, relato)
-    telefone = normalizar_telefone(tel_bruto)
-    # Contexto para desempatar CPF x telefone: só o trecho que conferiu literalmente com o relato.
-    contexto = s.chave_pix_trecho if teto_chave == 1.0 else None
-    nc = normalizar_chave(chave_bruta, contexto)
+    """Normalização determinística da saída do LLM -> contrato. Pública para testes.
+
+    O que se normaliza é o token escrito no relato, nunca a grafia devolvida pelo modelo."""
+    tel_tokens, teto_tel = _conferir("telefone", s.telefone_golpista, s.telefone_trecho, relato)
+    telefone, tel_bruto, conflito = telefone_dos_tokens(tel_tokens)
+    if conflito:
+        log.warning("IA: telefone com ocorrências em conflito no relato; sem telefone")
+    chave_tokens, teto_chave = _conferir("chave_pix", s.chave_pix, s.chave_pix_trecho, relato)
+    nc, conflito = chave_dos_tokens(chave_tokens, relato)
+    if conflito:
+        log.warning("IA: chave_pix com ocorrências em conflito no relato; sem vínculo")
     chave, tipo_chave = nc.valor, nc.tipo
     data_hora = _data_hora(s.data_hora)
     valor = s.valor if s.valor is not None and s.valor > 0 else None

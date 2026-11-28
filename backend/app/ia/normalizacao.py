@@ -164,7 +164,7 @@ def limpar_roteiro(texto: str | None) -> str:
 
 
 # ---------------- evidência: o indicador que o LLM devolveu está mesmo no relato? ----------------
-_SEQ_NUMERICA = re.compile(r"\+?\d[\d\s().\-/]*\d")
+_SEQ_NUMERICA = re.compile(r"\+?\(?\d[\d\s().\-/]*\d")
 _SO_MASCARA = re.compile(r"[\d\s().+/-]+")
 _PEDACO_TELEFONE = re.compile(r"\+?\(?\d{1,5}\)?(?:-\d{4})?")  # "+55", "(83)", "9", "9812", "99812-0000"
 _MAX_GRUPOS = 6  # "+55 83 9 9812 0000" = 5 grupos separados por espaço
@@ -203,6 +203,9 @@ def _numeros_escritos(texto: str):
     for seq in _SEQ_NUMERICA.finditer(texto):
         grupos = list(re.finditer(r"\S+", seq.group()))
         for i in range(len(grupos)):
+            # "+1 83 99812-0000": o prefixo internacional pertence ao número; nada começa depois dele.
+            if i > 0 and grupos[i - 1].group().startswith("+"):
+                continue
             for j in range(i, min(i + _MAX_GRUPOS, len(grupos))):
                 # CPF, CNPJ, data ("20/11"), valor ("1.500") são atômicos: nunca se emendam ao vizinho.
                 if j > i and any(not _PEDACO_TELEFONE.fullmatch(g.group()) for g in grupos[i : j + 1]):
@@ -271,15 +274,53 @@ def _spans_do_trecho(trecho: str | None, relato: str) -> list[tuple[int, int]]:
     return [m.span() for m in re.finditer(padrao, relato, re.IGNORECASE)]
 
 
-def evidencia(valor: str | None, trecho: str | None, relato: str) -> float:
-    """Teto de confiança pela evidência: 1.0 o token está dentro de um trecho literal do relato;
-    0.5 o token está no relato mas o trecho citado não confere; 0.0 sem evidência (descartar)."""
+class Evidencia(NamedTuple):
+    teto: float  # 1.0 dentro de trecho literal; 0.5 só no relato; 0.0 sem evidência (descartar)
+    ocorrencias: list[Ocorrencia]  # tokens do relato que conferem: são ELES que se normalizam
+
+
+def conferir(valor: str | None, trecho: str | None, relato: str) -> Evidencia:
+    """Procura o valor do modelo no relato e devolve os tokens originais (com máscara/prefixo)."""
     achados = ocorrencias(valor, relato)
     if not achados:
-        return 0.0
+        return Evidencia(0.0, [])
     spans = _spans_do_trecho(trecho, relato)
     dentro = any(a <= o.inicio and o.fim <= b for o in achados for a, b in spans)
-    return 1.0 if dentro else 0.5
+    return Evidencia(1.0 if dentro else 0.5, achados)
+
+
+def evidencia(valor: str | None, trecho: str | None, relato: str) -> float:
+    """Só o teto de confiança de conferir()."""
+    return conferir(valor, trecho, relato).teto
+
+
+def telefone_dos_tokens(achados: list[Ocorrencia]) -> tuple[str | None, str | None, bool]:
+    """Normaliza os tokens do relato (não a grafia do modelo) -> (E.164, bruto, conflito).
+    Ocorrências válidas que normalizam para números diferentes = conflito -> sem telefone."""
+    if not achados:
+        return None, None, False
+    validos = {t for o in achados if (t := normalizar_telefone(o.texto))}
+    conflito = len(validos) > 1
+    return (validos.pop() if len(validos) == 1 else None), achados[0].texto, conflito
+
+
+def _contexto(relato: str, o: Ocorrencia) -> str:
+    """A frase do relato até o token (no máximo 60 caracteres antes), para desempatar CPF x celular."""
+    antes = re.split(r"[.!?\n]", relato[max(0, o.inicio - 60) : o.inicio])[-1]
+    return antes + o.texto
+
+
+def chave_dos_tokens(achados: list[Ocorrencia], relato: str) -> tuple[ChaveNormalizada, bool]:
+    """Normaliza os tokens do relato -> (chave, conflito). Máscara de documento e prefixo internacional
+    escritos no relato valem; tipos/valores válidos diferentes entre ocorrências = conflito -> sem vínculo."""
+    if not achados:
+        return ChaveNormalizada(None, None, TipoChave.desconhecida, None), False
+    resultados = [normalizar_chave(o.texto, _contexto(relato, o)) for o in achados]
+    validos = [r for r in resultados if r.tipo != TipoChave.desconhecida]
+    if len({(r.tipo, r.valor) for r in validos}) == 1:
+        return validos[0], False
+    r = resultados[0]
+    return ChaveNormalizada(r.bruto, r.valor, TipoChave.desconhecida, None), len(validos) > 1
 
 
 def _posse_da_vitima(antes: str) -> bool:
