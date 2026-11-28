@@ -21,7 +21,7 @@ export function AcoesPage() {
   const [busca] = useSearchParams()
   const nav = useNavigate()
   const setTopo = useTopo()
-  const { marcados, marcar, aposExecucao, avisar, setRedeAtual } = useLookout()
+  const { marcados, aposExecucao, avisar, setRedeAtual } = useLookout()
   const { dado: acoes, erro } = useAcoes(codigo)
   const { dado: rede } = useRede(codigo)
   const [grupo, setGrupo] = useState<'micro' | 'macro'>('micro')
@@ -44,7 +44,7 @@ export function AcoesPage() {
   useEffect(() => {
     setTopo({
       trilha: <><span>Ações</span><span>›</span><span>{codigo}</span><span>›</span><b>{a?.titulo ?? ''}</b></>,
-      direita: <div className="seg"><button onClick={() => nav(`/app/rede/${codigo}`)}>Mapa 3D</button><button className="on">Ações · {nExec} de {acoes?.length ?? 9}</button></div>,
+      direita: <div className="seg"><button onClick={() => nav(`/app/rede/${codigo}`)}>Mapa</button><button className="on">Ações · {nExec} de {acoes?.length ?? 9}</button></div>,
     })
   }, [codigo, a?.titulo, nExec, acoes?.length, setTopo, nav])
 
@@ -52,13 +52,12 @@ export function AcoesPage() {
   if (!acoes || !a) return <section className="view"><div className="vazio"><span className="spin" />Carregando as ações…</div></section>
 
   const [st, cor, ink] = estado(a, marc)
-  const tudo = marc.length === a.passos.length && marc.every(Boolean)
   const registrar = async () => {
     setEnviando(true)
     try {
-      await api.executarAcao(a.id, { cliente_id: CLIENTE.id, rede: codigo, analista: ANALISTA, passos: marc })
+      await api.executarAcao(a.id, { cliente_id: CLIENTE.id, rede: codigo, analista: ANALISTA, passos: a.passos.map(() => true) })
       await aposExecucao()
-      avisar('Execução registrada · o mapa da rede foi atualizado')
+      avisar('Decisão registrada · o mapa da rede foi atualizado')
     } catch (e) {
       avisar(e instanceof ErroApi ? e.message : 'Não foi possível registrar. Tente de novo.', true)
     } finally {
@@ -112,40 +111,35 @@ export function AcoesPage() {
       <div className="doc">
         <div className="st" style={{ color: ink }}>
           <span className="dot" style={{ background: cor }} />{st}
-          <span style={{ color: 'var(--mut2)', fontWeight: 400 }}>· preparado pelo Lookout · {marc.filter(Boolean).length} de {a.passos.length} passos · {a.disponibilidade === 'hoje' ? 'dá para fazer hoje' : 'roadmap'}</span>
+          <span style={{ color: 'var(--mut2)', fontWeight: 400 }}> · {a.prazo}</span>
         </div>
         <h1>{a.titulo}</h1>
         <p className="why">{a.porque}</p>
-        <div className="meta">
-          <div><span className="lbl">Quem executa</span><b>{a.quem}</b></div>
-          <div><span className="lbl">Prazo</span><b>{a.prazo}</b></div>
-          <div><span className="lbl">Base</span><b>{a.base}</b></div>
-        </div>
-        <p className="sec">Como executar</p>
-        {a.passos.map((p, i) => (
-          <label key={i} className={`ps ${marc[i] ? 'ok' : ''}`}>
-            <input type="checkbox" checked={!!marc[i]} disabled={!!a.executada_em} onChange={(e) => marcar(chave, i, e.target.checked, a.passos.length)} />
-            <div><div className="pt">{p.texto}</div><div className="lbl">{p.sistema}{marc[i] && !a.executada_em ? ' · marcado agora' : ''}</div></div>
-          </label>
-        ))}
-        {a.tela ? (
-          <><p className="sec" style={{ marginTop: 20 }}>O que o cliente vê</p><Celular acao={a} cliente={CLIENTE.nome} /></>
-        ) : (
-          <div className="dp">
-            <div className="dph"><span>{a.documento_titulo} · rascunho</span><button className="b" style={{ height: 28 }} onClick={copiar}>Copiar</button></div>
-            <pre>{a.documento}</pre>
-          </div>
-        )}
-        <div className="ft">
-          <span className="lbl">O Lookout não executa nada sozinho. Cada passo é feito no sistema do {CLIENTE.nome} e entra no registro.</span>
+        <div className="ft" style={{ marginTop: 16 }}>
+          <span className="lbl">{a.quem}</span>
           {a.executada_em ? (
-            <span className="st" style={{ color: 'var(--okInk)' }}><span className="dot" style={{ background: 'var(--ok)' }} />Executada às {hora(a.executada_em)}</span>
+            <span className="st" style={{ color: 'var(--okInk)' }}><span className="dot" style={{ background: 'var(--ok)' }} />Decidido às {hora(a.executada_em)}</span>
           ) : (
-            <button className="b p" style={{ height: 38 }} disabled={!tudo || enviando} onClick={registrar}>
-              {enviando ? 'Registrando…' : tudo ? 'Registrar execução' : `Marque os ${a.passos.length} passos`}
+            <button className="b p" style={{ height: 38 }} disabled={enviando} onClick={registrar}>
+              {enviando ? 'Registrando…' : a.disponibilidade === 'hoje' ? 'Decidir: executar agora' : 'Decidir: executar (roadmap)'}
             </button>
           )}
         </div>
+        <details className="mais" style={{ marginTop: 18 }}>
+          <summary className="sec" style={{ cursor: 'pointer' }}>Como executar · base legal · documento</summary>
+          <div className="meta"><div><span className="lbl">Base</span><b>{a.base}</b></div></div>
+          <ol style={{ margin: '8px 0 0 18px', padding: 0 }}>
+            {a.passos.map((p, i) => <li key={i} className="pt" style={{ marginBottom: 4 }}>{p.texto} <span className="lbl">· {p.sistema}</span></li>)}
+          </ol>
+          {a.tela ? (
+            <div style={{ marginTop: 12 }}><Celular acao={a} cliente={CLIENTE.nome} /></div>
+          ) : (
+            <div className="dp">
+              <div className="dph"><span>{a.documento_titulo} · rascunho</span><button className="b" style={{ height: 28 }} onClick={copiar}>Copiar</button></div>
+              <pre>{a.documento}</pre>
+            </div>
+          )}
+        </details>
       </div>
 
       <aside className="ins">
@@ -161,10 +155,10 @@ export function AcoesPage() {
         <div className="au">
           <h3 style={{ marginBottom: 6 }}>Registro</h3>
           {registro.length
-            ? registro.map((x) => <div key={x.id}><span className="mono">{hora(x.executada_em!)}</span><span>{ANALISTA} executou: {x.titulo}</span></div>)
-            : <div><span className="mono">—</span><span className="lbl">Cada execução entra aqui com nome e horário.</span></div>}
+            ? registro.map((x) => <div key={x.id}><span className="mono">{hora(x.executada_em!)}</span><span>{x.titulo}</span></div>)
+            : <div><span className="mono">—</span><span className="lbl">Cada decisão entra aqui com horário.</span></div>}
         </div>
-        <div className="cta"><button className="b" onClick={() => nav(`/app/rede/${codigo}`)}>Ver a rede em 3D</button></div>
+        <div className="cta"><button className="b" onClick={() => nav(`/app/rede/${codigo}`)}>Ver a rede</button></div>
       </aside>
     </section>
   )

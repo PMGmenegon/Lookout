@@ -2,11 +2,12 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { CasoDetalhe, ItemCaixa, RegistroCaso } from '../../../types/contrato'
-import { brl, CANAL, CLIENTE, dataHora, fone, hora, MOTIVO, quando, TCHAVE, TIPO } from '../../../lib/formatos'
+import { brl, CLIENTE, dataHora, fone, hora, MOTIVO, quando, TIPO } from '../../../lib/formatos'
 import { abrirPrint, MAX_PRINTS, urlDoPrint, useLookout, type Rascunho } from '../store'
 import { useTopo } from '../AppShell'
 import { Evento, Selo, Status, STATUS_COR } from '../components/comum'
 import { LegendaCaso, MapaCaso } from '../components/MapaCaso'
+import { AlertaDetalhe, ItemAlerta, useAlertas } from '../components/Alertas'
 
 interface Linha { key: string; nome: string; criado_em: string; rascunho?: Rascunho; item?: ItemCaixa }
 
@@ -32,13 +33,10 @@ function Ficha({ r }: { r: RegistroCaso }) {
   const c = r.contato, d = r.dinheiro, k = r.confianca
   const campos: [string, string | null, number | undefined, boolean?][] = [
     ['Telefone do golpista', fone(c.telefone), k.telefone, true],
-    ['Canal', c.canal === 'desconhecido' ? null : CANAL[c.canal], k.canal],
     ['Tipo de golpe', c.tipologia === 'outro' ? null : TIPO[c.tipologia], k.tipologia],
     ['Chave Pix', d.chave_pix, k.chave_pix, true],
     ['Valor', brl(d.valor), k.valor],
     ['Data e hora', dataHora(d.data_hora), k.data_hora],
-    ['Apresentou-se como', c.se_apresentou_como, undefined],
-    ['Tipo da chave', d.tipo_chave === 'desconhecida' ? null : TCHAVE[d.tipo_chave], undefined],
   ]
   return (
     <>
@@ -50,7 +48,6 @@ function Ficha({ r }: { r: RegistroCaso }) {
           </div>
         ))}
       </div>
-      {c.roteiro_resumo && <div className="rot">Roteiro: {c.roteiro_resumo}</div>}
     </>
   )
 }
@@ -134,8 +131,9 @@ function Registro({ l, d }: { l: Linha; d?: CasoDetalhe }) {
       ev.push(
         <Evento key="rede" h={t} cor="var(--red)" titulo={<span style={{ color: 'var(--redInk)' }}>Faz parte da rede {d.rede}{R ? ` · ${R.n_casos} vítimas em 19 dias` : ''}</span>} sub={R ? `${R.nome} · ${R.status}` : undefined}>
           <div className="acts">
-            <button className="b p" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Abrir a rede em 3D</button>
-            <button className="b" onClick={() => nav(`/app/acoes/${d.rede}`)}>Ver ações</button>
+            <button className="b p" onClick={() => nav(`/app/acoes/${d.rede}?acao=bloqueio`)}>Bloquear contas laranja</button>
+            <button className="b" onClick={() => nav(`/app/acoes/${d.rede}?acao=med`)}>Abrir MED</button>
+            <button className="b" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Ver a rede</button>
           </div>
         </Evento>,
       )
@@ -183,7 +181,7 @@ function PainelCaso({ l, d, ligSel, setLigSel }: { l: Linha; d?: CasoDetalhe; li
           {det.outro_cliente && <div className="lock">Relato e dados da vítima ficam com a outra instituição. Você vê só o que liga os casos.</div>}
         </div>
       )}
-      {d.rede && <div className="cta"><button className="b p" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Abrir rede {d.rede} em 3D</button></div>}
+      {d.rede && <div className="cta"><button className="b p" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Abrir rede {d.rede}</button></div>}
     </>
   )
 }
@@ -194,6 +192,10 @@ export function CaixaPage() {
   const [filtro, setFiltro] = useState<'novos' | 'todos'>('novos')
   const [aba, setAba] = useState<'registro' | 'mapa'>('registro')
   const [ligSel, setLigSel] = useState<string | null>(null)
+  const { alertas, setAlertas, simulando, alternarSimulacao } = useAlertas()
+  const [alertaSel, setAlertaSel] = useState<string | null>(null)
+  const alerta = alertas.find((x) => x.id === alertaSel)
+  const novosAlertas = alertas.filter((x) => x.status === 'novo').length
 
   const linhas: Linha[] = [
     ...rascunhos.map((r) => ({ key: r.key, nome: r.nome, criado_em: r.criado_em, rascunho: r })),
@@ -213,10 +215,10 @@ export function CaixaPage() {
   useEffect(() => { if (l?.item && !detalhes[l.key]) void carregarCaso(l.key) }, [l?.key]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (d?.rede) setRedeAtual(d.rede) }, [d?.rede, setRedeAtual])
   useEffect(() => {
-    setTopo({ trilha: <><span>Caixa de entrada</span><span>›</span><b>{l ? l.nome + (d ? ' · #' + d.caso_id_curto : '') : '—'}</b></> })
-  }, [l?.nome, d?.caso_id_curto, setTopo]) // eslint-disable-line react-hooks/exhaustive-deps
+    setTopo({ trilha: <><span>Caixa de entrada</span><span>›</span><b>{alerta ? 'Detectado · ' + (alerta.cliente_nome ?? 'cliente') : l ? l.nome + (d ? ' · #' + d.caso_id_curto : '') : '—'}</b></> })
+  }, [l?.nome, d?.caso_id_curto, alerta?.id, setTopo]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const escolher = (k: string) => { setSel(k); setAba('registro'); setLigSel(null) }
+  const escolher = (k: string) => { setAlertaSel(null); setSel(k); setAba('registro'); setLigSel(null) }
   const n = d?.ligacoes.length ?? 0
   const sub = d
     ? [d.idade_vitima ? d.idade_vitima + ' anos' : null, d.registro.dinheiro.valor ? 'Pix de ' + brl(d.registro.dinheiro.valor) : null, TIPO[d.registro.contato.tipologia]].filter(Boolean).join(' · ')
@@ -231,11 +233,21 @@ export function CaixaPage() {
           <button role="tab" aria-selected={filtro === 'todos'} className={filtro === 'todos' ? 'on' : ''} onClick={() => setFiltro('todos')}>Todos · {rascunhos.length + itens.length}</button>
         </div>
         <div className="ql">
+          <div className="lh" style={{ padding: '10px 16px 4px' }}>
+            <b style={{ fontSize: 13 }}>Detectados pelo Lookout{novosAlertas ? ` · ${novosAlertas}` : ''}</b>
+            <button className="b" style={{ height: 26 }} onClick={alternarSimulacao}>{simulando ? '❚❚ Pausar' : '▶ Simular Pix'}</button>
+          </div>
+          {alertas.length
+            ? alertas.map((x) => <ItemAlerta key={x.id} a={x} on={x.id === alertaSel} onClick={() => setAlertaSel(x.id)} />)
+            : <div className="lbl" style={{ padding: '0 16px 10px' }}>Nenhum Pix suspeito agora. O agente vigia os Pix dos clientes.</div>}
+          <div className="lh" style={{ padding: '10px 16px 4px' }}><b style={{ fontSize: 13 }}>Relatos</b></div>
           {linhas.length ? linhas.map((x) => <ItemFila key={x.key} l={x} on={x.key === sel} onClick={() => escolher(x.key)} />) : <div className="lbl" style={{ padding: 16 }}>Nenhum relato novo. Veja em Todos.</div>}
         </div>
       </div>
       <div className="ctr">
-        {!l ? (
+        {alerta ? (
+          <AlertaDetalhe a={alerta} onDecidido={(n) => { setAlertas((xs) => xs.map((x) => (x.id === n.id ? n : x))); if (n.caso_id) { setAlertaSel(null); setSel(n.caso_id) } }} />
+        ) : !l ? (
           <div className="vazio"><b>Nenhum relato selecionado</b>Escolha um relato na caixa de entrada ou cole um novo.</div>
         ) : (
           <>
@@ -258,7 +270,7 @@ export function CaixaPage() {
           </>
         )}
       </div>
-      <aside className="ins">{l && <PainelCaso l={l} d={d} ligSel={ligSel} setLigSel={setLigSel} />}</aside>
+      <aside className="ins">{!alerta && l && <PainelCaso l={l} d={d} ligSel={ligSel} setLigSel={setLigSel} />}</aside>
     </section>
   )
 }
