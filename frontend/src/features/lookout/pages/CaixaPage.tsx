@@ -4,10 +4,10 @@ import { useNavigate } from 'react-router-dom'
 import type { CasoDetalhe, ItemCaixa, PrintEntrada, RegistroCaso } from '../../../types/contrato'
 import { casosEmMock } from '../../../api'
 import { RELATO_COM_PRINT } from '../../../dados/relatosDemo'
-import { brl, CLIENTE, dataHora, fone, hora, MOTIVO, quando, TIPO } from '../../../lib/formatos'
+import { brl, CLIENTE, dataHora, fone, quando, TIPO } from '../../../lib/formatos'
 import { urlDoPrint, useLookout, type Rascunho } from '../store'
 import { useTopo } from '../AppShell'
-import { Evento, Selo, Status, STATUS_COR } from '../components/comum'
+import { Selo, Status, STATUS_COR } from '../components/comum'
 import { LegendaCaso, MapaCaso } from '../components/MapaCaso'
 import { AlertaDetalhe, ItemAlerta, useAlertas } from '../components/Alertas'
 
@@ -35,22 +35,20 @@ function Ficha({ r }: { r: RegistroCaso }) {
   const c = r.contato, d = r.dinheiro, k = r.confianca
   const campos: [string, string | null, number | undefined, boolean?][] = [
     ['Telefone do golpista', fone(c.telefone), k.telefone, true],
-    ['Tipo de golpe', c.tipologia === 'outro' ? null : TIPO[c.tipologia], k.tipologia],
     ['Chave Pix', d.chave_pix, k.chave_pix, true],
     ['Valor', brl(d.valor), k.valor],
+    ['Tipo de golpe', c.tipologia === 'outro' ? null : TIPO[c.tipologia], k.tipologia],
     ['Data e hora', dataHora(d.data_hora), k.data_hora],
   ]
   return (
-    <>
-      <div className="kv">
-        {campos.map(([a, v, cf, m]) => (
-          <div key={a}>
-            <span className="lbl">{a}<Selo c={cf} /></span>
-            <b className={`${m ? 'mono' : ''} ${v ? '' : 'vz'}`}>{v ?? 'não encontrado'}</b>
-          </div>
-        ))}
-      </div>
-    </>
+    <div className="kv">
+      {campos.map(([a, v, cf, m]) => (
+        <div key={a}>
+          <span className="lbl">{a}<Selo c={cf} /></span>
+          <b className={`${m ? 'mono' : ''} ${v ? '' : 'vz'}`}>{v ?? 'não encontrado'}</b>
+        </div>
+      ))}
+    </div>
   )
 }
 
@@ -85,105 +83,78 @@ function Registro({ l, d }: { l: Linha; d?: CasoDetalhe }) {
   const { estruturar, redes, anexos } = useLookout()
   const nav = useNavigate()
   const r = l.rascunho
-  const relato = d?.relato ?? r?.relato ?? ''
-  const quote = d && relato.length > 220 ? relato.slice(0, 220) + '…' : relato
-  const prints = d ? anexos[d.caso_id] ?? [] : r?.prints ?? []
-  const nPrints = prints.length ? ` · ${prints.length} ${prints.length > 1 ? 'prints' : 'print'}` : ''
-  const ev = [
-    <Evento key="rec" h={hora(l.criado_em)} cor="var(--mut2)" titulo="Relato recebido" sub={`${r?.canal ?? d?.canal_entrada ?? 'Atendimento'} · ${relato.length} caracteres${nPrints}`}>
-      {quote && <div className="quote">“{quote}”</div>}
-      {prints.length > 0 && <Prints key={l.key} prints={prints} />}
-      {r && !r.proc && (
-        <div className="rel">
-          <div className="rf">
-            <span className="err" role={r.erro ? 'alert' : undefined}>{r.erro ?? ''}</span>
-            <button className="b p" onClick={() => estruturar(r.key)}>Estruturar com IA</button>
-          </div>
+  if (r?.proc) return <p className="lbl" style={{ marginTop: 16 }}><span className="spin" />{r.proc === 1 ? 'Lendo o relato e montando a ficha…' : 'Procurando o mesmo golpista na base compartilhada…'}{r.lento && ' A IA está demorando, aguarde…'}</p>
+  if (r) return (
+    <>
+      {r.relato && <div className="quote">“{r.relato}”</div>}
+      {r.prints.length > 0 && <Prints key={l.key} prints={r.prints} />}
+      <div className="rel">
+        <div className="rf">
+          <span className="err" role={r.erro ? 'alert' : undefined}>{r.erro ?? ''}</span>
+          <button className="b p" onClick={() => estruturar(r.key)}>Estruturar com IA</button>
         </div>
-      )}
-    </Evento>,
-  ]
-  if (r?.proc) {
-    ev.push(<Evento key="proc" h="agora" cor="var(--amber)" titulo={<><span className="spin" />{r.proc === 1 ? 'Lendo o relato e montando a ficha…' : 'Procurando o mesmo golpista na base compartilhada…'}</>} sub={r.lento ? 'A IA está demorando, aguarde…' : undefined} />)
-  }
-  if (d) {
-    const reg = d.registro, t = hora(d.criado_em), conf = Object.values(reg.confianca)
-    const nb = conf.filter((x) => x < 0.5).length
-    const ex = d.ligacoes.filter((x) => x.motivo !== 'roteiro'), ro = d.ligacoes.filter((x) => x.motivo === 'roteiro')
-    const printDemo = casosEmMock && relato === RELATO_COM_PRINT.relato && prints.length > 0
-    ev.push(<Evento key="ficha" h={t} cor="var(--blue)" titulo="Ficha estruturada" sub={`${conf.filter((x) => x > 0).length} campos extraídos${nb ? ` · ${nb} com confiança baixa, confira com a vítima` : ''}`}>
-      {printDemo && <p className="ts">Análise simulada do texto e do print: telefone, chave Pix, valor e horário vieram do print.</p>}
-      <Ficha r={reg} />
-    </Evento>)
-    if (!d.ligacoes.length) {
-      ev.push(<Evento key="nada" h={t} cor="var(--grey)" titulo="Nenhum caso ligado por enquanto" sub={reg.contato.telefone || reg.dinheiro.chave_pix ? 'O telefone e a chave ficam na base. O próximo relato com o mesmo contato chega ligado a este.' : 'Sem telefone nem chave no relato. Só o roteiro pode ligar este caso a outros.'} />)
-    }
-    if (ex.length) {
-      const o = ex.filter((x) => x.outro_cliente).length
-      const como = [...new Set(ex.map((x) => (x.motivo === 'telefone' ? 'pelo telefone' : 'pela chave Pix')))].join(' e ')
-      ev.push(<Evento key="ex" h={t} cor="var(--amber)" titulo={`Ligado a ${ex.length} ${ex.length > 1 ? 'casos' : 'caso'} ${como}`}
-        sub={[o ? `${o} em outras instituições` : '', ex.length - o ? `${ex.length - o} no ${CLIENTE.nome}` : ''].filter(Boolean).join(' · ') + ` · indicador ${ex[0].indicador_mascarado ?? ''}`} />)
-    }
-    if (ro.length) {
-      ev.push(<Evento key="ro" h={t} cor="var(--blue)" titulo={`A IA reconheceu o mesmo roteiro em ${ro.length} ${ro.length > 1 ? 'casos' : 'caso'}`}
-        sub={`Telefone e chave diferentes · similaridade de ${Math.round(ro[ro.length - 1].score * 100)}% a ${Math.round(ro[0].score * 100)}%`} />)
-    }
-    if (d.rede) {
-      const R = redes.find((x) => x.codigo === d.rede)
-      ev.push(
-        <Evento key="rede" h={t} cor="var(--red)" titulo={<span style={{ color: 'var(--redInk)' }}>Faz parte da rede {d.rede}{R ? ` · ${R.n_casos} vítimas em 19 dias` : ''}</span>} sub={R ? `${R.nome} · ${R.status}` : undefined}>
-          <div className="acts">
-            <button className="b p" onClick={() => nav(`/app/acoes/${d.rede}?acao=bloqueio`)}>Bloquear contas laranja</button>
-            <button className="b" onClick={() => nav(`/app/acoes/${d.rede}?acao=med`)}>Abrir MED</button>
-            <button className="b" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Ver a rede</button>
-          </div>
-        </Evento>,
-      )
-    }
-  }
-  return <>{ev}</>
-}
-
-function PainelCaso({ l, d, ligSel, setLigSel }: { l: Linha; d?: CasoDetalhe; ligSel: string | null; setLigSel: (x: string | null) => void }) {
-  const { grafos } = useLookout()
-  const nav = useNavigate()
-  if (!d) {
-    return (
-      <>
-        <h3>Casos ligados</h3>
-        <div className="empty">{l.rascunho?.proc ? <><span className="spin" />Procurando na base compartilhada…</> : l.rascunho ? `Estruture o relato para procurar o mesmo golpista na base do ${CLIENTE.nome} e das outras instituições.` : <><span className="spin" />Carregando…</>}</div>
-      </>
-    )
-  }
-  const lig = d.ligacoes
-  if (!lig.length) {
-    return <><h3>Casos ligados</h3><div className="big">Nenhum ainda</div><div className="empty">Quando outro relato trouxer o mesmo telefone, chave ou roteiro, ele aparece aqui.</div></>
-  }
-  const o = lig.filter((x) => x.outro_cliente).length, det = lig.find((x) => x.caso_id === ligSel)
+      </div>
+    </>
+  )
+  if (!d) return null
+  const prints = anexos[d.caso_id] ?? []
+  const printDemo = casosEmMock && d.relato === RELATO_COM_PRINT.relato && prints.length > 0
+  const R = redes.find((x) => x.codigo === d.rede)
+  const grupos = ([['telefone', 'pelo telefone'], ['chave_pix', 'pela chave Pix'], ['roteiro', 'pelo roteiro (IA)']] as const)
+    .map(([motivo, texto]) => ({ n: d.ligacoes.filter((x) => x.motivo === motivo).length, texto }))
+    .filter((x) => x.n)
+  const resumo = grupos.map((g, i) => `${g.n} ${i === 0 ? g.n === 1 ? 'caso ' : 'casos ' : ''}${g.texto}`).join(' e ')
   return (
     <>
-      <div><h3>Casos ligados diretamente</h3><div className="big">{lig.length} {lig.length > 1 ? 'casos' : 'caso'}</div><span className="lbl">{o ? `${o} em outras instituições · ` : ''}{lig.length - o} no {CLIENTE.nome}</span></div>
+      {d.rede || d.ligacoes.length ? (
+        <div className={`dec ${d.rede ? '' : 'neutra'}`}>
+          {d.rede && <div><b>Rede {d.rede}{R ? ` · ${R.n_casos} vítimas` : ''}</b></div>}
+          {resumo && <div className="lbl">Ligado a {resumo}</div>}
+          {d.rede && <div className="acts">
+            <button className="b p" onClick={() => nav(`/app/acoes/${d.rede}?acao=bloqueio`)}>Bloquear contas laranja</button>
+            <button className="b" onClick={() => nav(`/app/acoes/${d.rede}?acao=med`)}>Abrir MED</button>
+            <button className="b" onClick={() => nav(`/app/rede/${d.rede}`)}>Ver a rede</button>
+          </div>}
+        </div>
+      ) : <p className="lbl" style={{ marginTop: 16 }}>Nenhum caso ligado ainda.</p>}
+      <p className="sec" style={{ marginTop: 16 }}>Ficha estruturada</p>
+      {printDemo && <p className="ts">Análise simulada do texto e do print: telefone, chave Pix, valor e horário vieram do print.</p>}
+      <Ficha r={d.registro} />
+      {prints.length > 0 && <Prints key={l.key} prints={prints} />}
+      <details className="mais" style={{ marginTop: 16 }}>
+        <summary className="sec">Relato original</summary>
+        {d.relato && <div className="quote">“{d.relato}”</div>}
+      </details>
+    </>
+  )
+}
+
+function PainelCaso({ l, d }: { l: Linha; d?: CasoDetalhe }) {
+  const { grafos } = useLookout()
+  const nav = useNavigate()
+  if (!d) return (
+    <>
+      <h3>Casos ligados</h3>
+      <div className="empty">{l.rascunho?.proc ? <><span className="spin" />Procurando…</> : l.rascunho ? 'Estruture o relato para buscar ligações.' : <><span className="spin" />Carregando…</>}</div>
+    </>
+  )
+  const lig = d.ligacoes
+  if (!lig.length) return <><h3>Casos ligados</h3><div className="big">Nenhum ainda</div></>
+  const o = lig.filter((x) => x.outro_cliente).length
+  return (
+    <>
+      <div><h3>Casos ligados</h3><div className="big">{lig.length}</div>{o > 0 && <span className="lbl">{o} em outras instituições</span>}</div>
       {grafos[d.caso_id] && <div className="mbox"><MapaCaso g={grafos[d.caso_id]} raiz={d.caso_id} W={300} H={170} mini /></div>}
       <div>
-        {lig.slice(0, 8).map((x) => (
-          <button key={x.caso_id} className="lk-lig" onClick={() => setLigSel(ligSel === x.caso_id ? null : x.caso_id)} aria-expanded={ligSel === x.caso_id}>
+        {lig.slice(0, 5).map((x) => (
+          <div key={`${x.caso_id}-${x.motivo}`} className="lk-lig">
             <span className="lt"><span className="mono">#{x.caso_id_curto}</span> · {x.outro_cliente ? 'Outra instituição' : x.nome_vitima ?? CLIENTE.nome}</span>
-            <span className="st" style={{ color: x.motivo === 'roteiro' ? 'var(--blue)' : 'var(--amberInk)' }}>{x.motivo === 'roteiro' ? Math.round(x.score * 100) + '%' : 'exato'}</span>
-            <span className="ls">{MOTIVO[x.motivo]}{x.indicador_mascarado && <> · <span className="mono">{x.indicador_mascarado}</span></>} · {quando(x.criado_em)}</span>
-          </button>
+            <span className="lbl">{x.motivo === 'roteiro' ? `roteiro ${Math.round(x.score * 100)}%` : x.motivo === 'telefone' ? 'telefone' : 'chave'}</span>
+          </div>
         ))}
-        {lig.length > 8 && <div className="lbl" style={{ paddingTop: 8 }}>+{lig.length - 8} na rede</div>}
+        {lig.length > 5 && <div className="lbl" style={{ paddingTop: 8 }}>+{lig.length - 5} na rede</div>}
       </div>
-      {det && (
-        <div className="det">
-          <div className="r"><span>Caso</span><b className="mono">#{det.caso_id_curto}</b></div>
-          <div className="r"><span>Instituição</span><span>{det.outro_cliente ? 'Outra instituição' : CLIENTE.nome}</span></div>
-          <div className="r"><span>Golpe</span><span>{TIPO[det.tipologia]}</span></div>
-          <div className="r"><span>Ligação</span><span>{MOTIVO[det.motivo]}</span></div>
-          {det.outro_cliente && <div className="lock">Relato e dados da vítima ficam com a outra instituição. Você vê só o que liga os casos.</div>}
-        </div>
-      )}
-      {d.rede && <div className="cta"><button className="b p" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Abrir rede {d.rede}</button></div>}
+      {d.rede && <div className="cta"><button className="b p" onClick={() => nav(`/app/rede/${d.rede}`)}>Abrir rede {d.rede}</button></div>}
     </>
   )
 }
@@ -193,12 +164,10 @@ export function CaixaPage() {
   const setTopo = useTopo()
   const [filtro, setFiltro] = useState<'novos' | 'todos'>(casosEmMock ? 'novos' : 'todos')
   const [aba, setAba] = useState<'registro' | 'mapa'>('registro')
-  const [ligSel, setLigSel] = useState<string | null>(null)
   const { alertas, setAlertas, simulando, alternarSimulacao } = useAlertas()
   const [alertaSel, setAlertaSel] = useState<string | null>(null)
   const alerta = alertas.find((x) => x.id === alertaSel)
   const novosAlertas = alertas.filter((x) => x.status === 'novo').length
-
   const linhas: Linha[] = [
     ...rascunhos.map((r) => ({ key: r.key, nome: r.nome, criado_em: r.criado_em, rascunho: r })),
     ...(filtro === 'todos' ? itens.map((i) => ({ key: i.caso_id, nome: i.nome_vitima ?? 'Sem identificação', criado_em: i.criado_em, item: i })) : []),
@@ -220,7 +189,7 @@ export function CaixaPage() {
     setTopo({ trilha: <><span>Caixa de entrada</span><span>›</span><b>{alerta ? 'Detectado · ' + (alerta.cliente_nome ?? 'cliente') : l ? l.nome + (d ? ' · #' + d.caso_id_curto : '') : '—'}</b></> })
   }, [l?.nome, d?.caso_id_curto, alerta?.id, setTopo]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const escolher = (k: string) => { setAlertaSel(null); setSel(k); setAba('registro'); setLigSel(null) }
+  const escolher = (k: string) => { setAlertaSel(null); setSel(k); setAba('registro') }
   const n = d?.ligacoes.length ?? 0
   const sub = d
     ? [d.idade_vitima ? d.idade_vitima + ' anos' : null, d.registro.dinheiro.valor ? 'Pix de ' + brl(d.registro.dinheiro.valor) : null, TIPO[d.registro.contato.tipologia]].filter(Boolean).join(' · ')
@@ -241,7 +210,7 @@ export function CaixaPage() {
           </div>
           {alertas.length
             ? alertas.map((x) => <ItemAlerta key={x.id} a={x} on={x.id === alertaSel} onClick={() => setAlertaSel(x.id)} />)
-            : <div className="lbl" style={{ padding: '0 16px 10px' }}>Nenhum Pix suspeito agora. O agente vigia os Pix dos clientes.</div>}
+            : <div className="lbl" style={{ padding: '0 16px 10px' }}>Nenhum Pix suspeito agora.</div>}
           <div className="lh" style={{ padding: '10px 16px 4px' }}><b style={{ fontSize: 13 }}>Relatos</b></div>
           {linhas.length ? linhas.map((x) => <ItemFila key={x.key} l={x} on={x.key === sel} onClick={() => escolher(x.key)} />) : <div className="lbl" style={{ padding: 16 }}>Nenhum relato novo. Veja em Todos.</div>}
         </div>
@@ -266,13 +235,11 @@ export function CaixaPage() {
                 {grafos[d.caso_id] ? <MapaCaso g={grafos[d.caso_id]} raiz={d.caso_id} W={760} H={440} /> : <div className="empty" style={{ margin: 20 }}><span className="spin" />Montando o mapa…</div>}
                 <LegendaCaso />
               </div>
-            ) : (
-              <Registro l={l} d={d} />
-            )}
+            ) : <Registro l={l} d={d} />}
           </>
         )}
       </div>
-      <aside className="ins">{!alerta && l && <PainelCaso l={l} d={d} ligSel={ligSel} setLigSel={setLigSel} />}</aside>
+      <aside className="ins">{!alerta && l && <PainelCaso l={l} d={d} />}</aside>
     </section>
   )
 }

@@ -82,8 +82,6 @@ export function AcoesPage() {
     ['Números derrubados', ef.has('tels') ? nT : 0, nT],
     ['Clientes protegidos', (ef.has('pix') ? 1 : 0) + (ef.has('push') ? 1 : 0), 2],
   ]
-  const registro = acoes.filter((x) => x.executada_em).sort((x, y) => y.executada_em!.localeCompare(x.executada_em!))
-
   return (
     <section className="view v-acoes">
       <div className="list">
@@ -97,11 +95,14 @@ export function AcoesPage() {
         </div>
         <div className="ql">
           {doGrupo.map((x) => {
-            const [s, c, k] = estado(x, marcados[`${codigo}:${x.id}`] ?? [])
+            const [, c] = estado(x, marcados[`${codigo}:${x.id}`] ?? [])
             return (
               <button key={x.id} className={`qi ${x.id === a.id ? 'on' : ''}`} aria-current={x.id === a.id || undefined} onClick={() => setAtiva(x.id)}>
-                <div className="q1"><b style={{ fontSize: 13.5 }}>{x.titulo}</b></div>
-                <div className="q2"><span>{x.quem}</span><span className="st" style={{ color: k }}><span className="dot" style={{ background: c }} />{s}</span></div>
+                <div className="q1"><b style={{ fontSize: 13.5 }}>{x.titulo}</b>
+                  {x.executada_em ? <span className="lbl" style={{ color: 'var(--okInk)' }}>✓ {hora(x.executada_em)}</span>
+                    : x.disponibilidade === 'roadmap' ? <span className="lbl">em breve</span>
+                      : <span className="dot" style={{ background: c }} />}
+                </div>
               </button>
             )
           })}
@@ -116,7 +117,6 @@ export function AcoesPage() {
         <h1>{a.titulo}</h1>
         <p className="why">{a.porque}</p>
         <div className="ft" style={{ marginTop: 16 }}>
-          <span className="lbl">{a.quem}</span>
           {a.executada_em ? (
             <span className="st" style={{ color: 'var(--okInk)' }}><span className="dot" style={{ background: 'var(--ok)' }} />Decidido às {hora(a.executada_em)}</span>
           ) : (
@@ -126,8 +126,11 @@ export function AcoesPage() {
           )}
         </div>
         <details className="mais" style={{ marginTop: 18 }}>
-          <summary className="sec" style={{ cursor: 'pointer' }}>Como executar · base legal · documento</summary>
-          <div className="meta"><div><span className="lbl">Base</span><b>{a.base}</b></div></div>
+          <summary className="sec" style={{ cursor: 'pointer' }}>Detalhes</summary>
+          <div className="meta">
+            <div><span className="lbl">Quem executa</span><b>{a.quem}</b></div>
+            <div><span className="lbl">Base</span><b>{a.base}</b></div>
+          </div>
           <ol style={{ margin: '8px 0 0 18px', padding: 0 }}>
             {a.passos.map((p, i) => <li key={i} className="pt" style={{ marginBottom: 4 }}>{p.texto} <span className="lbl">· {p.sistema}</span></li>)}
           </ol>
@@ -143,7 +146,7 @@ export function AcoesPage() {
       </div>
 
       <aside className="ins">
-        <div><h3>Contenção da rede {codigo}</h3><div className="big">{nExec} de {acoes.length} frentes</div></div>
+        <div><h3>Contenção</h3><div className="big">{nExec} de {acoes.length}</div></div>
         <div>
           {frentes.map(([t, x, y]) => (
             <div key={t} className="fr">
@@ -151,12 +154,6 @@ export function AcoesPage() {
               <div className="tr"><i style={{ width: `${y ? (x / y) * 100 : 0}%` }} /></div>
             </div>
           ))}
-        </div>
-        <div className="au">
-          <h3 style={{ marginBottom: 6 }}>Registro</h3>
-          {registro.length
-            ? registro.map((x) => <div key={x.id}><span className="mono">{hora(x.executada_em!)}</span><span>{x.titulo}</span></div>)
-            : <div><span className="mono">—</span><span className="lbl">Cada decisão entra aqui com horário.</span></div>}
         </div>
         <div className="cta"><button className="b" onClick={() => nav(`/app/rede/${codigo}`)}>Ver a rede</button></div>
       </aside>

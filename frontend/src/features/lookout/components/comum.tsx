@@ -4,9 +4,9 @@ import { api, ErroApi } from '../../../api'
 import type { Acao, Rede, StatusRede } from '../../../types/contrato'
 import { useLookout } from '../store'
 
-/** Selo de confiança: verde ≥ 0,8 · âmbar 0,5–0,8 · cinza < 0,5 */
+/** Selo para campos com confiança baixa. */
 export const Selo = ({ c }: { c: number | null | undefined }) =>
-  c == null ? null : <span className={`cf ${c >= 0.8 ? 'a' : c >= 0.5 ? 'm' : 'z'}`} title="Confiança da IA">{Math.round(c * 100)}%</span>
+  c == null || c >= 0.5 ? null : <span className="cf z" title={`Confiança da IA: ${Math.round(c * 100)}%`}>conferir</span>
 
 export const STATUS_COR: Record<StatusRede, [string, string]> = {
   contida: ['var(--ok)', 'var(--okInk)'],
@@ -17,21 +17,6 @@ export const STATUS_COR: Record<StatusRede, [string, string]> = {
 
 export function Status({ cor, ink, children }: { cor: string; ink?: string; children: ReactNode }) {
   return <span className="st" style={{ color: ink }}><span className="dot" style={{ background: cor }} />{children}</span>
-}
-
-/** Item do registro do caso (linha do tempo com horário). */
-export function Evento({ h, cor, titulo, sub, children }: { h: string; cor: string; titulo: ReactNode; sub?: ReactNode; children?: ReactNode }) {
-  return (
-    <div className="ev">
-      <span className="et mono">{h}</span>
-      <span className="ed" style={{ background: cor }} />
-      <div>
-        <div className="tt">{titulo}</div>
-        {sub && <div className="ts">{sub}</div>}
-        {children}
-      </div>
-    </div>
-  )
 }
 
 function useCarregar<T>(fn: () => Promise<T>, deps: unknown[]) {

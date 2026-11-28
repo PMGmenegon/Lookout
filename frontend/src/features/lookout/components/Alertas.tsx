@@ -85,14 +85,13 @@ export function AlertaDetalhe({ a, onDecidido }: { a: Alerta; onDecidido: (a: Al
           <h1>{a.cliente_nome ?? 'Cliente'}{a.cliente_idade ? `, ${a.cliente_idade} anos` : ''}</h1>
           <p>Pix de {brl(a.valor)} para <span className="mono">{a.chave_mascarada}</span> · {quando(a.quando)}</p>
         </div>
-        <span style={{ marginTop: 8 }}><Status cor={cor} ink={ink}>detectado pelo Lookout · risco {a.risco === 'alto' ? 'alto' : 'médio'}</Status></span>
+        <span style={{ marginTop: 8 }}><Status cor={cor} ink={ink}>risco {a.risco === 'alto' ? 'alto' : 'médio'}</Status></span>
       </div>
       <div style={{ padding: '4px 0 0' }}>
-        <p className="sec">Por que o Lookout desconfiou</p>
+        <p className="sec">Sinais de golpe</p>
         <ul style={{ margin: '6px 0 16px 18px', padding: 0, lineHeight: 1.7 }}>
           {a.motivos.map((m) => <li key={m}>{m}</li>)}
         </ul>
-        <p className="lbl" style={{ marginBottom: 12 }}>Ninguém relatou este Pix. A cliente pode ainda não ter percebido o golpe.</p>
         {a.status === 'novo' ? (
           <div className="acts">
             <button className="b p" disabled={enviando} onClick={() => decidir('confirmar')}>Confirmar golpe e segurar o Pix</button>
