@@ -35,11 +35,13 @@ def _sem_rede_de_embedding(request, monkeypatch):
     if request.node.get_closest_marker("integracao"):
         return
     try:
-        from app.ia import embeddings
+        from app.ia import embeddings, extracao
     except ImportError:
         return
 
     def bloqueado(cfg):
-        raise ConnectionError("rede de embedding bloqueada em teste unitário")
+        raise ConnectionError("rede do Gemini bloqueada em teste unitário")
 
     monkeypatch.setattr(embeddings, "_novo_cliente", bloqueado)
+    # Extração e transcrição de print também: teste que precisa do SDK instala um cliente falso.
+    monkeypatch.setattr(extracao, "_novo_cliente", bloqueado)
