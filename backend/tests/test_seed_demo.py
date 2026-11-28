@@ -46,7 +46,7 @@ def test_estrutura():
     assert 8 <= len(RELATOS) <= 12
     assert sorted(r["ordem"] for r in RELATOS) == list(range(1, len(RELATOS) + 1))
     assert len(POR_ID) == len(RELATOS)
-    assert {r["cliente_id"] for r in RELATOS} == {"fintech_a", "fintech_b"}
+    assert {r["cliente_id"] for r in RELATOS} == {"citibank", "inst_b"}
     assert all(len(r["relato"]) >= 20 for r in RELATOS)  # RELATO_MINIMO do casos.py
 
 

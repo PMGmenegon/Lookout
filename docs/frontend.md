@@ -31,7 +31,7 @@ Em dev, a barra lateral mostra qual grupo está em mock e qual em http. Mock e b
 
 ## A combinar com P1/P2 (contrato)
 
-1. **Back ainda usa `fintech_a`/`fintech_b`**, e `docs/api.md` traz `/redes/{caso_id}`. A spec define `citibank`/`inst_*` e `/redes/{codigo}`. O front segue a spec (fase 0 da P2).
+1. **Resolvido:** o back usa `citibank`/`inst_*` e `/redes/{codigo}`.
 2. **Celular das ações `pix` e `push`:** o contrato não tem campo para o texto do aviso. O front usa `documento_titulo` (título do push ou valor do Pix) e `documento` (texto do aviso) quando `tela` não é nulo.
 3. **Instituições:** `CasoRede` não diz a instituição do caso, então o front não consegue contar instituições. O painel mostra "casos em outras instituições", e o medidor "Instituições avisadas" lê o número no título da ação `rc6`. Sugestão: acrescentar `n_instituicoes` em `Rede`.
 4. **Valor perdido:** como `valor` vem `null` para outras instituições (regra 3), o painel da rede mostra "perdidos no Citibank". O total da rede aparece só nos textos das ações, montados no back.

@@ -1,6 +1,6 @@
 """Contrato da ficha (Pessoa 1). Mudou algo aqui? Avise o time antes do merge."""
 
-from datetime import date, datetime
+from datetime import datetime
 from enum import Enum
 from typing import Literal
 
@@ -79,16 +79,34 @@ class LigacaoResumo(BaseModel):
     tipologia: Tipologia
     criado_em: datetime
     indicador_mascarado: str | None  # "+55 83 9****-0000"; None para roteiro
+    nome_vitima: str | None = None
+    rede: str | None = None
 
 
 class CasoDetalhe(BaseModel):
     caso_id: str
     caso_id_curto: str
-    cliente_id: str  # "fintech_a" | "fintech_b"
+    cliente_id: str  # "citibank" | "inst_b" | "inst_c" | "inst_d" | "inst_e"
     criado_em: datetime
     relato: str  # só do próprio cliente
+    nome_vitima: str | None = None
+    idade_vitima: int | None = None
+    canal_entrada: str | None = None
     registro: RegistroCaso
     ligacoes: list[LigacaoResumo]
+    rede: str | None = None
+
+
+class ItemCaixa(BaseModel):
+    caso_id: str
+    caso_id_curto: str
+    nome_vitima: str | None
+    canal_entrada: str | None
+    criado_em: datetime
+    tipologia: Tipologia
+    valor: float | None
+    n_ligacoes: int
+    rede: str | None
 
 
 # --- Rede, dossiê e ações (handoff do protótipo v2). Espelho de frontend/src/types/contrato.ts ---
@@ -97,33 +115,49 @@ class CasoDetalhe(BaseModel):
 class Indicador(BaseModel):
     id: str
     tipo: Literal["telefone", "chave_pix"]
-    label: str  # sempre mascarado
+    rotulo: str
     conta_propria: bool  # chave que é conta de um cliente de quem consulta (conta laranja interna)
+    contido: bool
 
 
 class CasoRede(BaseModel):
     id: str
     proprio: bool
-    dia: date
-    hora: int
+    dia: int
+    criado_em: datetime
     tipologia: Tipologia
     valor: float | None  # None se for de outro cliente
+    nome_vitima: str | None
     idade_vitima: int | None  # None se for de outro cliente
     telefone_id: str | None  # None quando o relato não trouxe telefone
     chave_id: str | None  # None quando o relato não trouxe chave
     nivel: Literal[1, 2, 3, 4]  # 1 caso atual · 2 indicador direto · 3 cadeia · 4 só roteiro
-    roteiro_similar_a: str | None = None  # id do caso, quando nivel = 4
-    similaridade: float | None = None
-    instituicao: str  # nome do próprio cliente ou "Outra instituição"
+
+
+class LigacaoRoteiro(BaseModel):
+    a: str
+    b: str
+    score: float
 
 
 class Rede(BaseModel):
-    id: str  # ex.: "LK-07"
+    codigo: str
+    nome: str
     titulo: str
-    caso_origem: str
+    status: Literal["crescendo", "ativa", "em contenção", "contida"]
+    caso_raiz: str
+    roteiro: str
     casos: list[CasoRede]
     indicadores: list[Indicador]
-    roteiro_resumo: str
+    roteiros: list[LigacaoRoteiro]
+
+
+class RedeResumo(BaseModel):
+    codigo: str
+    nome: str
+    titulo: str
+    status: Literal["crescendo", "ativa", "em contenção", "contida"]
+    n_casos: int
 
 
 class Insight(BaseModel):
@@ -146,17 +180,8 @@ class PassoAcao(BaseModel):
     sistema: str
 
 
-class Documento(BaseModel):
-    titulo: str
-    corpo: str
-
-
-class Tela(BaseModel):
-    tela: Literal["pix", "push"]
-
-
 class Acao(BaseModel):
-    id: str
+    id: Literal["bloqueio", "med", "pix", "push", "dict", "rc6", "coaf", "policia", "tels"]
     grupo: Literal["micro", "macro"]  # "Proteger agora" | "Desmontar a rede"
     titulo: str
     porque: str
@@ -165,12 +190,16 @@ class Acao(BaseModel):
     base: str  # referência regulatória para o jurídico conferir
     disponibilidade: Literal["hoje", "roadmap"]
     passos: list[PassoAcao]
-    documento: Documento | Tela
+    documento_titulo: str | None
+    documento: str | None
+    tela: Literal["pix", "push"] | None
     efeito: Literal["contas", "med", "pix", "push", "chaves", "inst", "coaf", "policia", "tels"]
+    executada_em: datetime | None
 
 
 class Execucao(BaseModel):
-    acao_id: str
+    id: str
+    rede: str
+    acao_id: Literal["bloqueio", "med", "pix", "push", "dict", "rc6", "coaf", "policia", "tels"]
     analista: str
     executada_em: datetime
-    passos_marcados: list[bool]

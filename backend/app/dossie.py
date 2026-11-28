@@ -43,7 +43,9 @@ def _insights(rede, f) -> list[Insight]:
             f"por {_n(len(f['telefones']), 'número', 'números')} e {_n(len(f['chaves']), 'chave', 'chaves')} em comum"
         )
         if so_roteiro:
-            sims = ", ".join(f"{round((c.similaridade or 0) * 100)}%" for c in so_roteiro)
+            ids_roteiro = {c.id for c in so_roteiro}
+            sims = ", ".join(f"{round(r.score * 100)}%" for r in rede.roteiros
+                             if r.a in ids_roteiro or r.b in ids_roteiro)
             texto += f"; {_n(len(so_roteiro), 'outro entra', 'outros entram')} só pelo roteiro ({sims} de similaridade)"
         lista.append(Insight(texto=texto + ".", confianca="alta", evidencias=[c.id for c in exatos]))
     if f["contas"]:
@@ -56,7 +58,7 @@ def _insights(rede, f) -> list[Insight]:
             ),
             confianca="media", rotulo="Confiança média: confirmar com PLD", evidencias=[c.id for c in f["laranja"]],
         ))
-    com_valor = sorted((c for c in f["proprios"] if c.valor), key=lambda c: (c.dia, c.hora))
+    com_valor = sorted((c for c in f["proprios"] if c.valor), key=lambda c: c.criado_em)
     if len(com_valor) >= 4:
         meio = len(com_valor) // 2
         antes, depois = _media(com_valor[:meio]), _media(com_valor[meio:])
@@ -70,7 +72,7 @@ def _insights(rede, f) -> list[Insight]:
             ))
     idades = [c.idade_vitima for c in f["proprios"] if c.idade_vitima]
     if len(idades) >= 2:
-        horas = [c.hora for c in rede.casos]
+        horas = [c.criado_em.hour for c in rede.casos]
         lista.append(Insight(
             texto=(
                 f"O alvo tem perfil claro: nas {len(idades)} vítimas da {cli} com idade informada, de {min(idades)} "
@@ -79,8 +81,8 @@ def _insights(rede, f) -> list[Insight]:
             confianca="media", rotulo="Confiança média: base pequena", evidencias=[c.id for c in f["proprios"]],
         ))
     if len(f["proprios"]) >= 2:
-        primeiro = min(c.dia for c in f["proprios"])
-        depois = [c for c in f["proprios"] if c.dia > primeiro]
+        primeiro = min(c.criado_em.date() for c in f["proprios"])
+        depois = [c for c in f["proprios"] if c.criado_em.date() > primeiro]
         if depois:
             lista.append(Insight(
                 texto=(
@@ -97,7 +99,7 @@ def _conclusao(rede, f) -> str:
     if len(rede.casos) == 1:
         return "Este caso ainda não está ligado a nenhum outro. Não há rede para analisar."
     return (
-        f"A rede {rede.id} reúne {len(rede.casos)} casos: {len(f['proprios'])} da {f['cliente']}, que somam "
+        f"A rede {rede.codigo} reúne {len(rede.casos)} casos: {len(f['proprios'])} da {f['cliente']}, que somam "
         f"{reais(f['total_proprio'])}, e {f['outros']} de outras instituições."
     )
 
@@ -146,13 +148,13 @@ def _redigir(conclusao: str, textos: list[str]) -> tuple[str, list[str]]:
     return conclusao, textos
 
 
-def montar_dossie(caso_id: str, cliente_id: str) -> Dossie:
-    """Fluxo do GET /redes/{caso_id}/dossie."""
-    rede = redes.montar_rede(caso_id, cliente_id)
+def montar_dossie(codigo: str, cliente_id: str) -> Dossie:
+    """Fluxo do GET /redes/{codigo}/dossie."""
+    rede = redes.montar_rede(codigo, cliente_id)
     f = fatos(rede, cliente_id)
     insights, conclusao = _insights(rede, f), _conclusao(rede, f)
     if insights:
         conclusao, textos = _redigir(conclusao, [i.texto for i in insights])
         insights = [i.model_copy(update={"texto": t}) for i, t in zip(insights, textos)]
-    etapas = [e.strip() for e in re.split(r"(?<=[.!?])\s+", rede.roteiro_resumo) if e.strip()]
-    return Dossie(rede_id=rede.id, conclusao=conclusao, insights=insights, modus_operandi=etapas, limites=LIMITES)
+    etapas = [e.strip() for e in re.split(r"(?<=[.!?])\s+", rede.roteiro) if e.strip()]
+    return Dossie(rede_id=rede.codigo, conclusao=conclusao, insights=insights, modus_operandi=etapas, limites=LIMITES)

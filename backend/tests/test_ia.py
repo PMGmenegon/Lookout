@@ -1609,7 +1609,7 @@ def test_config_invalida_da_503_no_post_casos(monkeypatch, repo, var, valor):
     monkeypatch.setenv(var, valor)
     monkeypatch.setattr(extracao, "_novo_cliente", lambda cfg: pytest.fail("não devia criar cliente"))
     resposta = TestClient(app, raise_server_exceptions=False).post(
-        "/casos", json={"cliente_id": "fintech_a", "relato": RELATO_MARIA}
+        "/casos", json={"cliente_id": "citibank", "relato": RELATO_MARIA}
     )
     assert resposta.status_code == 503
     assert repo.casos == {}  # nada foi gravado
