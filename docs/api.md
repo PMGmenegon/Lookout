@@ -15,7 +15,7 @@ Mudou algo aqui? Avise o time antes do merge. Os modelos citados estão em `back
 | POST | `/casos` | `{"cliente_id": "...", "relato": "..."}` | `201` + `CasoDetalhe` | pronta |
 | GET | `/casos/{id}?cliente_id=` | — | `CasoDetalhe` | pronta |
 | GET | `/casos/{id}/grafo?cliente_id=` | — | `{"nodes": [...], "edges": [...]}` | pronta |
-| GET | `/redes/{caso_id}?cliente_id=` | — | `Rede` | a fazer |
+| GET | `/redes/{caso_id}?cliente_id=` | — | `Rede` | pronta |
 | GET | `/redes/{caso_id}/dossie?cliente_id=` | — | `Dossie` | a fazer |
 | GET | `/redes/{caso_id}/acoes?cliente_id=` | — | `Acao[]` | a fazer |
 | POST | `/acoes/{acao_id}/execucoes` | `{"cliente_id", "caso_id", "analista", "passos_marcados": [bool]}` | `201` + `Execucao` | a fazer |
@@ -63,7 +63,9 @@ Busca em largura nas ligações a partir do caso. `nivel` de cada `CasoRede`:
 | 3 | Cadeia de indicadores (ligado a um caso de nível 2 ou 3) |
 | 4 | Só pelo roteiro (`roteiro_similar_a` e `similaridade` preenchidos) |
 
-Caso de outro cliente: `valor` e `idade_vitima` vêm `null`.
+Caso de outro cliente: `valor` e `idade_vitima` vêm `null` e `instituicao` vem "Outra instituição".
+
+`telefone_id` e `chave_id` vêm `null` quando o relato não trouxe o dado. `dia` e `hora` saem da data do Pix; sem ela, da criação do caso. Sem `rede_codigo` no caso, o `id` da rede é `LK-` mais 4 caracteres do id do caso.
 
 ## `GET /redes/{caso_id}/dossie`
 

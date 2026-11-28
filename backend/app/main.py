@@ -12,9 +12,9 @@ from pydantic import BaseModel
 
 load_dotenv()
 
-from app import casos  # noqa: E402  (depois do load_dotenv)
+from app import casos, redes  # noqa: E402  (depois do load_dotenv)
 from app.ia.extracao import ErroIA  # noqa: E402
-from app.schemas import CasoDetalhe  # noqa: E402
+from app.schemas import CasoDetalhe, Rede  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
@@ -83,5 +83,14 @@ def obter_grafo(caso_id: str, cliente_id: str):
     _validar_cliente(cliente_id)
     try:
         return casos.montar_grafo(caso_id, cliente_id)
+    except casos.CasoNaoEncontrado:
+        raise HTTPException(404, "Caso não encontrado.") from None
+
+
+@app.get("/redes/{caso_id}", response_model=Rede)
+def obter_rede(caso_id: str, cliente_id: str):
+    _validar_cliente(cliente_id)
+    try:
+        return redes.montar_rede(caso_id, cliente_id)
     except casos.CasoNaoEncontrado:
         raise HTTPException(404, "Caso não encontrado.") from None
