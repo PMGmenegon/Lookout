@@ -1,9 +1,11 @@
 /* Caixa de entrada (ESPECIFICACAO §9.1): FilaCasos | TelaCaso (Registro / Mapa do caso) | PainelCaso. */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { CasoDetalhe, ItemCaixa, RegistroCaso } from '../../../types/contrato'
+import type { CasoDetalhe, ItemCaixa, PrintEntrada, RegistroCaso } from '../../../types/contrato'
+import { casosEmMock } from '../../../api'
+import { RELATO_COM_PRINT } from '../../../dados/relatosDemo'
 import { brl, CANAL, CLIENTE, dataHora, fone, hora, MOTIVO, quando, TCHAVE, TIPO } from '../../../lib/formatos'
-import { abrirPrint, MAX_PRINTS, urlDoPrint, useLookout, type Rascunho } from '../store'
+import { urlDoPrint, useLookout, type Rascunho } from '../store'
 import { useTopo } from '../AppShell'
 import { Evento, Selo, Status, STATUS_COR } from '../components/comum'
 import { LegendaCaso, MapaCaso } from '../components/MapaCaso'
@@ -55,56 +57,52 @@ function Ficha({ r }: { r: RegistroCaso }) {
   )
 }
 
+function Prints({ prints }: { prints: PrintEntrada[] }) {
+  const [aberto, setAberto] = useState<number | null>(null)
+  const modal = useRef<HTMLDialogElement>(null)
+  const print = aberto === null ? undefined : prints[aberto]
+  useEffect(() => {
+    if (print && !modal.current?.open) modal.current?.showModal()
+  }, [print])
+  return (
+    <div className="prints">
+      {prints.map((p, i) => (
+        <button key={i} type="button" aria-label={`Ampliar print ${i + 1}`} onClick={() => setAberto(i)}>
+          <img src={urlDoPrint(p)} alt={`Print ${i + 1} enviado pela vítima`} />
+        </button>
+      ))}
+      {print && (
+        <dialog ref={modal} className="print-modal" aria-label="Print do relato"
+          onClose={() => setAberto(null)}
+          onCancel={(e) => { e.preventDefault(); e.currentTarget.close() }}
+          onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
+          <button type="button" className="b" onClick={() => modal.current?.close()}>Fechar print</button>
+          <img src={urlDoPrint(print)} alt="Print ampliado" />
+        </dialog>
+      )}
+    </div>
+  )
+}
+
 function Registro({ l, d }: { l: Linha; d?: CasoDetalhe }) {
-  const { editarRascunho, estruturar, redes, anexos, anexarPrints, removerPrint } = useLookout()
+  const { estruturar, redes, anexos } = useLookout()
   const nav = useNavigate()
   const r = l.rascunho
   const relato = d?.relato ?? r?.relato ?? ''
-  const quote = relato.length > 220 ? relato.slice(0, 220) + '…' : relato
+  const quote = d && relato.length > 220 ? relato.slice(0, 220) + '…' : relato
   const prints = d ? anexos[d.caso_id] ?? [] : r?.prints ?? []
   const nPrints = prints.length ? ` · ${prints.length} ${prints.length > 1 ? 'prints' : 'print'}` : ''
   const ev = [
     <Evento key="rec" h={hora(l.criado_em)} cor="var(--mut2)" titulo="Relato recebido" sub={`${r?.canal ?? d?.canal_entrada ?? 'Atendimento'} · ${relato.length} caracteres${nPrints}`}>
-      {r && !r.proc ? (
+      {quote && <div className="quote">“{quote}”</div>}
+      {prints.length > 0 && <Prints key={l.key} prints={prints} />}
+      {r && !r.proc && (
         <div className="rel">
-          <textarea aria-label="Relato da vítima" placeholder="Cole aqui o relato: texto do chat, e-mail ou transcrição de áudio" value={r.relato}
-            onChange={(e) => editarRascunho(r.key, e.target.value)}
-            onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void estruturar(r.key, r.relato) }} />
-          {r.prints.length > 0 && (
-            <div className="prints">
-              {r.prints.map((p, i) => (
-                <figure key={i}>
-                  <img src={urlDoPrint(p)} alt={`Print ${i + 1} anexado ao relato`} />
-                  <button type="button" aria-label={`Remover print ${i + 1}`} onClick={() => removerPrint(r.key, i)}>×</button>
-                </figure>
-              ))}
-            </div>
-          )}
           <div className="rf">
             <span className="err" role={r.erro ? 'alert' : undefined}>{r.erro ?? ''}</span>
-            {r.prints.length < MAX_PRINTS && (
-              <label className="b anexar">
-                Anexar print
-                <input type="file" accept="image/png,image/jpeg,image/webp" multiple aria-label="Anexar print da conversa"
-                  onChange={(e) => { void anexarPrints(r.key, [...(e.target.files ?? [])]); e.target.value = '' }} />
-              </label>
-            )}
-            <button className="b p" onClick={() => estruturar(r.key, r.relato)}>Estruturar com IA</button>
+            <button className="b p" onClick={() => estruturar(r.key)}>Estruturar com IA</button>
           </div>
         </div>
-      ) : (
-        <>
-          {quote && <div className="quote">“{quote}”</div>}
-          {prints.length > 0 && (
-            <div className="prints lidos">
-              {prints.map((p, i) => (
-                <button key={i} type="button" title="Abrir o print em outra aba" onClick={() => abrirPrint(p)}>
-                  <img src={urlDoPrint(p)} alt={`Print ${i + 1} enviado pela vítima`} />
-                </button>
-              ))}
-            </div>
-          )}
-        </>
       )}
     </Evento>,
   ]
@@ -115,7 +113,11 @@ function Registro({ l, d }: { l: Linha; d?: CasoDetalhe }) {
     const reg = d.registro, t = hora(d.criado_em), conf = Object.values(reg.confianca)
     const nb = conf.filter((x) => x < 0.5).length
     const ex = d.ligacoes.filter((x) => x.motivo !== 'roteiro'), ro = d.ligacoes.filter((x) => x.motivo === 'roteiro')
-    ev.push(<Evento key="ficha" h={t} cor="var(--blue)" titulo="Ficha estruturada" sub={`${conf.filter((x) => x > 0).length} campos extraídos${nb ? ` · ${nb} com confiança baixa, confira com a vítima` : ''}`}><Ficha r={reg} /></Evento>)
+    const printDemo = casosEmMock && relato === RELATO_COM_PRINT.relato && prints.length > 0
+    ev.push(<Evento key="ficha" h={t} cor="var(--blue)" titulo="Ficha estruturada" sub={`${conf.filter((x) => x > 0).length} campos extraídos${nb ? ` · ${nb} com confiança baixa, confira com a vítima` : ''}`}>
+      {printDemo && <p className="ts">Análise simulada do texto e do print: telefone, chave Pix, valor e horário vieram do print.</p>}
+      <Ficha r={reg} />
+    </Evento>)
     if (!d.ligacoes.length) {
       ev.push(<Evento key="nada" h={t} cor="var(--grey)" titulo="Nenhum caso ligado por enquanto" sub={reg.contato.telefone || reg.dinheiro.chave_pix ? 'O telefone e a chave ficam na base. O próximo relato com o mesmo contato chega ligado a este.' : 'Sem telefone nem chave no relato. Só o roteiro pode ligar este caso a outros.'} />)
     }
@@ -189,9 +191,9 @@ function PainelCaso({ l, d, ligSel, setLigSel }: { l: Linha; d?: CasoDetalhe; li
 }
 
 export function CaixaPage() {
-  const { rascunhos, itens, detalhes, grafos, sel, setSel, carregarCaso, novoRelato, setRedeAtual } = useLookout()
+  const { rascunhos, itens, detalhes, grafos, sel, setSel, carregarCaso, setRedeAtual } = useLookout()
   const setTopo = useTopo()
-  const [filtro, setFiltro] = useState<'novos' | 'todos'>('novos')
+  const [filtro, setFiltro] = useState<'novos' | 'todos'>(casosEmMock ? 'novos' : 'todos')
   const [aba, setAba] = useState<'registro' | 'mapa'>('registro')
   const [ligSel, setLigSel] = useState<string | null>(null)
 
@@ -225,7 +227,7 @@ export function CaixaPage() {
   return (
     <section className="view v-inbox">
       <div className="list">
-        <div className="lh"><b>Caixa de entrada</b><button className="b" onClick={() => { novoRelato(); setFiltro('novos'); setAba('registro') }}>+ Novo relato</button></div>
+        <div className="lh"><b>Caixa de entrada</b></div>
         <div className="seg" role="tablist">
           <button role="tab" aria-selected={filtro === 'novos'} className={filtro === 'novos' ? 'on' : ''} onClick={() => setFiltro('novos')}>Novos · {rascunhos.length}</button>
           <button role="tab" aria-selected={filtro === 'todos'} className={filtro === 'todos' ? 'on' : ''} onClick={() => setFiltro('todos')}>Todos · {rascunhos.length + itens.length}</button>
@@ -236,7 +238,7 @@ export function CaixaPage() {
       </div>
       <div className="ctr">
         {!l ? (
-          <div className="vazio"><b>Nenhum relato selecionado</b>Escolha um relato na caixa de entrada ou cole um novo.</div>
+          <div className="vazio"><b>Nenhum relato selecionado</b>Escolha um relato na caixa de entrada.</div>
         ) : (
           <>
             <div className="ch">

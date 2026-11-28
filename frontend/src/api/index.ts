@@ -11,6 +11,7 @@ type Grupo = 'casos' | 'redes' | 'acoes' | 'demo'
 const tudoMock = import.meta.env.VITE_USE_MOCK !== 'false'
 const http = new Set(String(import.meta.env.VITE_API_HTTP ?? '').split(',').map((s) => s.trim()).filter(Boolean))
 const usa = (g: Grupo): Api => (!tudoMock || http.has(g) ? apiHttp : apiMock)
+export const casosEmMock = usa('casos') === apiMock
 
 export const api: Api = {
   listarCasos: () => usa('casos').listarCasos(),

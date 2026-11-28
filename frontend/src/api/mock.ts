@@ -4,6 +4,7 @@ import type { Anexo } from '../types/contrato'
 import { ErroApi } from './tipos'
 import * as m from './mock/motor'
 import { CLIENTE } from '../lib/formatos'
+import { RELATO_COM_PRINT } from '../dados/relatosDemo'
 
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const anexos = new Map<string, Anexo[]>() // o mock guarda os prints só na memória do navegador
@@ -22,7 +23,8 @@ export const apiMock: Api = {
       throw new ErroApi(e.prints?.length ? 'No modo simulado, cole também o texto do relato.' : 'O relato está muito curto. Cole o texto completo que a vítima enviou.', 422)
     }
     await espera(1500 + Math.random() * 700)
-    const d = m.criarCaso(e.relato, { nome: e.nome_vitima, idade: e.idade_vitima, canal: e.canal_entrada })
+    const comPrintDemo = e.prints?.some((p) => p.mime === 'image/png' && p.dados === RELATO_COM_PRINT.prints[0].dados)
+    const d = m.criarCaso(e.relato, { nome: e.nome_vitima, idade: e.idade_vitima, canal: e.canal_entrada }, comPrintDemo)
     if (e.prints?.length) anexos.set(d.caso_id, e.prints.map((x, i) => ({ ordem: i + 1, ...x })))
     return d
   },
@@ -59,4 +61,3 @@ export const apiMock: Api = {
   },
   async resetDemo() { base(); await espera(200); m.resetDemo(); anexos.clear() },
 }
-
