@@ -129,14 +129,17 @@ describe("landing pública", () => {
   });
 
   it.each([
-    ["Entrar", "Bem-vindo de volta."],
-    ["Criar conta", "Comece a proteger melhor."],
-  ])("abre a tela existente pelo link %s da landing", async (link, heading) => {
+    ["Entrar", "/login", "Bem-vindo de volta."],
+    ["Cadastrar", "/cadastro", "Comece a proteger melhor."],
+  ])("abre a tela existente pelo link %s da landing", async (link, href, heading) => {
     const user = userEvent.setup();
     const { container } = render(<App />);
+    const links = screen.getAllByRole("link", { name: link });
+    expect(links.length).toBeGreaterThan(0);
+    links.forEach((item) => expect(item.getAttribute("href")).toBe(href));
     const scrollTo = vi.mocked(window.scrollTo);
     scrollTo.mockClear();
-    await user.click(screen.getByRole("link", { name: link }));
+    await user.click(links[0]);
     expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: "instant" });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(heading);
     expect(container.querySelector(".landing-page")).toBeNull();
@@ -154,23 +157,38 @@ describe("landing pública", () => {
         anchor.hash,
       ).not.toBeNull();
     });
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
-      "O Banco Central segue a conta.A gente segue o golpista.",
+      "Do relato à quadrilha, numa tela só.",
     );
+  });
+
+  it("abre a lista de fontes recolhida ao seguir uma nota [N]", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    const details = container.querySelector<HTMLDetailsElement>(".sources-details")!;
+    expect(details.open).toBe(false);
+    await user.click(screen.getByRole("link", { name: "Fonte 4: prazo do MED" }));
+    expect(details.open).toBe(true);
   });
 
   it("preserva os cuidados dos números e identifica as fontes pendentes", () => {
     render(<App />);
     expect(screen.getByText("~9%")).toBeTruthy();
     expect(screen.getByText("52,3%")).toBeTruthy();
-    expect(screen.getByText("Um caso, não uma média.")).toBeTruthy();
     expect(
       screen.getByText("Estimativa de uma empresa, não de órgão público."),
     ).toBeTruthy();
-    expect(screen.getByText("Estimativa do time")).toBeTruthy();
     expect(
-      screen.getByText("Mede o valor fraudado, não a perda do banco."),
+      screen.getByText("Estimativa do time · não é dado de mercado"),
     ).toBeTruthy();
+    // Números de mercado ficam com link para a fonte; os da demo, com o selo.
+    document.querySelectorAll(".stat-card").forEach((card) => {
+      expect(card.querySelector('a[href^="#fonte-"]')).not.toBeNull();
+    });
+    expect(screen.getAllByText(/Dados fictícios da demo/).length).toBeGreaterThan(4);
+    expect(document.querySelectorAll('[id^="fonte-"]')).toHaveLength(13);
+    expect(document.body.textContent).not.toContain("Citibank");
     expect(
       screen.getByText(
         "Caso de treinamento do Banco Central · referência pendente",
@@ -196,9 +214,9 @@ describe("landing pública", () => {
     const nav = screen.getByRole("navigation");
     await user.tab();
     expect(document.activeElement).toBe(
-      within(nav).getByRole("link", { name: "Problema" }),
+      within(nav).getByRole("link", { name: "Aplicação" }),
     );
-    await user.click(within(nav).getByRole("link", { name: "Problema" }));
+    await user.click(within(nav).getByRole("link", { name: "Aplicação" }));
     expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 
@@ -210,16 +228,16 @@ describe("landing pública", () => {
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Maria S.");
   });
 
-  it("leva o botão do piloto ao cadastro e volta ao site pelas telas de autenticação", async () => {
+  it("leva o CTA final ao cadastro e volta ao site pelas telas de autenticação", async () => {
     const user = userEvent.setup();
     const { container } = render(<App />);
-    const pilotCtas = screen.getAllByRole("link", { name: /Quero participar do piloto/ });
-    expect(pilotCtas.length).toBe(2);
-    await user.click(pilotCtas[0]);
+    const finalCta = within(container.querySelector<HTMLElement>("#para-times")!).getByRole("link", { name: "Cadastrar" });
+    expect(screen.getByRole("link", { name: "Ver a aplicação" }).getAttribute("href")).toBe("#aplicacao");
+    await user.click(finalCta);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Comece a proteger melhor.");
     await user.click(screen.getByRole("link", { name: "Voltar ao site" }));
     expect(container.querySelector(".landing-page")).not.toBeNull();
-    await user.click(screen.getByRole("link", { name: "Entrar" }));
+    await user.click(screen.getAllByRole("link", { name: "Entrar" })[0]);
     await user.click(screen.getByRole("link", { name: "Lookout — página inicial" }));
     expect(container.querySelector(".landing-page")).not.toBeNull();
   });
@@ -228,7 +246,7 @@ describe("landing pública", () => {
     const { container } = render(<App />);
     expect(container.querySelectorAll("form, input, textarea").length).toBe(0);
     const pilot = screen.getByRole("link", {
-      name: /Vamos conversar sobre um piloto/,
+      name: /Conversar sobre um piloto/,
     });
     expect(pilot.getAttribute("href")).toMatch(
       /^https:\/\/github.com\/PMGmenegon\/Lookout\/issues\/new\?/,

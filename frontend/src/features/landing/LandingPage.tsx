@@ -4,14 +4,71 @@ import { BrandLogo } from '../../components/BrandLogo';
 import "./landing.css";
 import { ThemeToggle } from '../../theme/ThemeToggle';
 import { useVisualEffects } from "./useVisualEffects";
+import {
+  ActionsMock,
+  CaseMapMock,
+  DemoSeal,
+  InboxMock,
+  NetworkMock,
+  StatusChip,
+} from "./AppScreens";
+
+const PILOT_URL =
+  "https://github.com/PMGmenegon/Lookout/issues/new?title=Interesse%20em%20piloto%20Lookout&amp;body=Ol%C3%A1!%20Tenho%20interesse%20em%20conversar%20sobre%20um%20piloto%20do%20Lookout.%0A%0AInstitui%C3%A7%C3%A3o%3A%20%0AContato%20profissional%3A%20";
+
+/** Link de nota para a lista de fontes (#fonte-N). */
+function SourceRef({ n, label }: { n: number; label?: string }) {
+  return (
+    <a className="source-ref" href={`#fonte-${n}`} aria-label={label ?? `Fonte ${n}`}>
+      [{n}]
+    </a>
+  );
+}
+
+/**
+ * As fontes ficam recolhidas num <details>. Como :target não abre <details>,
+ * qualquer link #fonte-N (clique, hashchange ou carregamento) abre o painel.
+ */
+function useSourcesDetails() {
+  const details = useRef<HTMLDetailsElement>(null);
+  useEffect(() => {
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const open = (hash: string, scroll: boolean) => {
+      if (!/^#fonte-\d+$/.test(hash) || !details.current) return;
+      details.current.open = true;
+      if (!scroll) return;
+      document
+        .getElementById(hash.slice(1))
+        ?.scrollIntoView?.({ block: "start", behavior: reduce.matches ? "auto" : "smooth" });
+    };
+    const onHash = () => open(window.location.hash, true);
+    const onClick = (event: MouseEvent) => {
+      const link =
+        event.target instanceof Element
+          ? event.target.closest<HTMLAnchorElement>('a[href^="#fonte-"]')
+          : null;
+      // Abre antes da navegação padrão, para o navegador rolar até o item visível.
+      if (link) open(link.hash, false);
+    };
+    open(window.location.hash, true);
+    window.addEventListener("hashchange", onHash);
+    document.addEventListener("click", onClick);
+    return () => {
+      window.removeEventListener("hashchange", onHash);
+      document.removeEventListener("click", onClick);
+    };
+  }, []);
+  return details;
+}
 
 export default function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuButton = useRef<HTMLButtonElement>(null);
+  const sources = useSourcesDetails();
   useVisualEffects();
 
   useEffect(() => {
-    document.title = "Lookout — Siga o golpista. Proteja a próxima vítima.";
+    document.title = "Lookout — Do relato à quadrilha, numa tela só.";
   }, []);
   useEffect(() => {
     const close = (event: KeyboardEvent) => {
@@ -67,18 +124,20 @@ export default function LandingPage() {
             id="nav-links"
             onClick={() => setMenuOpen(false)}
           >
-            <a href="#problema">Problema</a>
-            <a href="#lacuna">A lacuna</a>
-            <a href="#como-funciona">Como funciona</a>
-            <a href="#mercado">Mercado</a>
-            <a href="#fontes">Fontes</a>
+            <a href="#aplicacao">Aplicação</a>
+            <a href="#dados">Dados</a>
+            <a href="#beneficios">Benefícios</a>
+            <a href="#caso">Um caso do início ao fim</a>
+            <a href="#seguranca">Segurança</a>
             <Link to="/login">Entrar</Link>
-            <Link to="/cadastro">Criar conta</Link>
+            <Link className="nav-signup-mobile" to="/cadastro">
+              Cadastrar
+            </Link>
           </div>
           <ThemeToggle />
-          <a className="button button-small nav-cta" href="#como-funciona">
-            Ver como funciona <span aria-hidden="true">↗</span>
-          </a>
+          <Link className="button button-small nav-cta" to="/cadastro">
+            Cadastrar <span aria-hidden="true">→</span>
+          </Link>
         </nav>
       </header>
       <main id="conteudo">
@@ -89,37 +148,35 @@ export default function LandingPage() {
         >
           <div className="hero-copy">
             <span className="eyebrow pill">
-              <i aria-hidden="true" /> Copiloto do caso pós-golpe Pix
+              <i aria-hidden="true" /> Para quem cuida de fraude e pós-golpe Pix
             </span>
             <h1 id="hero-title">
-              O Banco Central
-              <br className="desktop-break" /> segue a conta.
+              Do relato à quadrilha,{" "}
               <br />
-              <span className="gradient-text">
-                A gente segue
-                <br className="desktop-break" /> o golpista.
-              </span>
+              <span className="gradient-text">numa tela só.</span>
             </h1>
             <p className="hero-description">
-              O relato da vítima vira uma ficha. A ficha encontra outros casos.
-              E o que parecia um golpe isolado revela a mesma operação.
+              O relato da vítima vira uma ficha automaticamente. A ficha se liga
+              a casos de várias instituições. Você vê a rede inteira e decide o
+              que fazer.
             </p>
             <div className="hero-buttons">
-              <Link className="button" to="/cadastro">
-                Quero participar do piloto <span aria-hidden="true">→</span>
+              <Link
+                className="button"
+                to="/login"
+                aria-label="Entrar na plataforma"
+              >
+                Entrar <span aria-hidden="true">→</span>
               </Link>
-              <a className="text-link" href="#como-funciona">
-                Conheça o Lookout <span aria-hidden="true">↗</span>
-              </a>
-              <a className="text-link" href="#problema">
-                Entenda o problema <span aria-hidden="true">↓</span>
+              <a className="text-link" href="#aplicacao">
+                Ver a aplicação <span aria-hidden="true">↓</span>
               </a>
             </div>
             <p className="hero-note">
               <span className="small-check" aria-hidden="true">
                 ✓
               </span>{" "}
-              Inteligência conectada. Decisão humana.
+              A IA organiza. Você decide.
             </p>
           </div>
           <figure className="product-figure">
@@ -130,7 +187,7 @@ export default function LandingPage() {
                   <i />
                   <i />
                 </span>
-                <span>LOOKOUT / ANÁLISE DE CASO</span>
+                <span>LOOKOUT / CAIXA DE ENTRADA</span>
                 <span className="live-label">
                   <i /> Ficha estruturada
                 </span>
@@ -139,18 +196,18 @@ export default function LandingPage() {
                 <div className="case-heading">
                   <div>
                     <span className="overline">
-                      DE UM RELATO, UM INDICADOR.
+                      CASO DE HOJE · MARIA S., 58
                     </span>
-                    <h2>As peças se conectam.</h2>
+                    <p className="case-title">Falsa central com “conta segura”</p>
                   </div>
-                  <span className="case-id">#LK-0050</span>
+                  <span className="case-id">Caso #0050</span>
                 </div>
                 <div className="connection-alert">
                   <span className="connection-icon" aria-hidden="true">
                     ⌁
                   </span>
                   <p>
-                    Ligado a <strong>1 caso em outro cliente</strong>
+                    Ligado a <strong>4 casos</strong>
                     <br />
                     pelo telefone{" "}
                     <span className="mono">+55 83 9****-0050</span>
@@ -159,18 +216,18 @@ export default function LandingPage() {
                 </div>
                 <div className="case-fields">
                   <div className="field-panel">
-                    <h3>
+                    <p className="field-title">
                       <svg viewBox="0 0 20 20" aria-hidden="true">
                         <path d="M5 2H2c0 9 7 16 16 16v-3l-4-2-2 2-7-7 2-2z" />
                       </svg>
                       Contato
-                    </h3>
+                    </p>
                     <dl>
                       <div>
                         <dt>
                           Telefone <span>0,96</span>
                         </dt>
-                        <dd className="mono">+55 83 9****-0050</dd>
+                        <dd className="mono">+55 83 99812-0050</dd>
                       </div>
                       <div>
                         <dt>
@@ -187,13 +244,13 @@ export default function LandingPage() {
                     </dl>
                   </div>
                   <div className="field-panel">
-                    <h3>
+                    <p className="field-title">
                       <svg viewBox="0 0 20 20" aria-hidden="true">
                         <rect x="2" y="4" width="16" height="12" rx="3" />
                         <path d="M2 8h16M5 12h3" />
                       </svg>
                       Dinheiro
-                    </h3>
+                    </p>
                     <dl>
                       <div>
                         <dt>
@@ -211,7 +268,7 @@ export default function LandingPage() {
                         <dt>
                           Horário <span>0,81</span>
                         </dt>
-                        <dd>Ontem, às 10h</dd>
+                        <dd>Hoje, 9h40</dd>
                       </div>
                     </dl>
                   </div>
@@ -247,12 +304,6 @@ export default function LandingPage() {
                       C está ligado pelo roteiro parecido, mesmo com outro
                       número.
                     </desc>
-                    <defs>
-                      <linearGradient id="line-gradient">
-                        <stop stopColor="#38E1FF" />
-                        <stop offset="1" stopColor="#7C5CFF" />
-                      </linearGradient>
-                    </defs>
                     <path className="network-line" d="M77 53h130M233 53h135" />
                     <path className="network-dashed" d="M220 66v37h103" />
                     <circle className="node-halo" cx="220" cy="53" r="27" />
@@ -299,8 +350,8 @@ export default function LandingPage() {
                     </text>
                     <text
                       className="node-caption violet-caption"
-                      x="269"
-                      y="126"
+                      x="210"
+                      y="108"
                     >
                       ROTEIRO PARECIDO
                     </text>
@@ -311,38 +362,472 @@ export default function LandingPage() {
                     <i aria-hidden="true" /> Pronto para revisão
                   </span>
                   <span>
-                    O analista tem a última palavra{" "}
+                    Você tem a última palavra{" "}
                     <span aria-hidden="true">↗</span>
                   </span>
                 </div>
               </div>
             </div>
-            <figcaption>Ilustração com dados fictícios.</figcaption>
+            <div
+              className="network-summary glass"
+              role="group"
+              aria-label="Resumo da rede LK-07, dados fictícios da demo"
+            >
+              <div className="network-summary-head">
+                <span className="overline">REDE LK-07 · FALSA CENTRAL</span>
+                <StatusChip status="crescendo" />
+              </div>
+              <dl>
+                <div>
+                  <dt>casos</dt>
+                  <dd>24</dd>
+                </div>
+                <div>
+                  <dt>instituições</dt>
+                  <dd>5</dd>
+                </div>
+                <div>
+                  <dt>números</dt>
+                  <dd>8</dd>
+                </div>
+                <div>
+                  <dt>chaves</dt>
+                  <dd>11</dd>
+                </div>
+                <div>
+                  <dt>dias</dt>
+                  <dd>19</dd>
+                </div>
+              </dl>
+              <DemoSeal />
+            </div>
+            <figcaption>
+              Dados fictícios da demo. Nomes, telefones e chaves são inventados.
+            </figcaption>
           </figure>
-          <a className="scroll-cue" href="#problema">
-            <span aria-hidden="true">↓</span> O problema vai além de uma
-            transação
+          <a className="scroll-cue" href="#aplicacao">
+            <span aria-hidden="true">↓</span> Veja as quatro telas
           </a>
         </section>
 
         <section
           className="section container"
+          id="aplicacao"
+          aria-labelledby="app-title"
+        >
+          <div className="section-heading split-heading reveal">
+            <div>
+              <p className="eyebrow">01 / A APLICAÇÃO</p>
+              <h2 id="app-title">
+                Quatro telas.
+                <br />
+                <span className="muted">Do primeiro relato à ação registrada.</span>
+              </h2>
+            </div>
+            <p>
+              É o que você usa no dia a dia. Os exemplos abaixo usam dados
+              fictícios da demo.
+            </p>
+          </div>
+          <div className="steps">
+            <article className="step app-screen glass reveal" id="tela-caixa">
+              <div className="step-copy">
+                <span className="step-number">01</span>
+                <h3>Caixa de entrada</h3>
+                <p>
+                  O relato chega por chat, e-mail ou agência, do jeito que a
+                  vítima contou. O Lookout transforma o texto em ficha
+                  automaticamente: telefone, canal, golpe, chave Pix, valor,
+                  horário e roteiro, cada campo com a confiança da extração. Você
+                  confere, corrige o que precisar e aprova.
+                </p>
+                <DemoSeal />
+              </div>
+              <InboxMock />
+            </article>
+            <article className="step app-screen glass reveal" id="tela-mapa">
+              <div className="step-copy">
+                <span className="step-number">02</span>
+                <h3>Mapa do caso</h3>
+                <p>
+                  A ficha aprovada procura outros casos. Mesmo telefone e mesma
+                  chave Pix são ligações exatas; roteiro parecido é encontrado
+                  por IA e mostra a pontuação. Os níveis de 1 a 4 dizem quão
+                  perto cada caso está do seu.
+                </p>
+                <DemoSeal />
+              </div>
+              <CaseMapMock />
+            </article>
+            <article className="step app-screen glass reveal" id="tela-rede">
+              <div className="step-copy">
+                <span className="step-number">03</span>
+                <h3>Rede</h3>
+                <p>
+                  Os casos ligados formam uma rede, mostrada na linha do tempo.
+                  Você vê a quadrilha trocar de número a cada poucos dias, trocar
+                  de chave e usar contas abertas no seu próprio banco.
+                </p>
+                <DemoSeal />
+              </div>
+              <NetworkMock />
+            </article>
+            <article className="step app-screen glass reveal" id="tela-acoes">
+              <div className="step-copy">
+                <span className="step-number">04</span>
+                <h3>Ações</h3>
+                <p>
+                  Para cada rede, o Lookout sugere ações com os passos de cada
+                  uma. Você escolhe o que executar, e fica registrado quem fez,
+                  quando e quais passos. O estado da rede acompanha: crescendo,
+                  ativa, em contenção, contida.
+                </p>
+                <p className="seal-line">
+                  <DemoSeal />
+                  <span className="source-note">
+                    Prazo do MED: 80 dias{" "}
+                    <SourceRef n={4} label="Fonte 4: prazo do MED" />
+                  </span>
+                </p>
+              </div>
+              <ActionsMock />
+            </article>
+          </div>
+        </section>
+
+        <section
+          className="section container"
+          id="dados"
+          aria-labelledby="data-title"
+        >
+          <div className="section-heading reveal">
+            <p className="eyebrow">02 / OS DADOS</p>
+            <h2 id="data-title">
+              O que tem em cada ficha.
+              <br />
+              <span className="muted">E o que nunca sai da sua instituição.</span>
+            </h2>
+            <p>
+              O Lookout liga casos entre instituições sem levar o relato de uma
+              para a outra.
+            </p>
+          </div>
+          <div className="business-model data-columns glass reveal">
+            <div>
+              <h3>Numa ficha</h3>
+              <ul className="data-list">
+                <li>Contato: telefone e canal (ligação, mensagem, rede social).</li>
+                <li>Golpe: tipo e roteiro, em uma frase.</li>
+                <li>Dinheiro: chave Pix, valor e horário.</li>
+                <li>Confiança de 0 a 1 em cada campo extraído.</li>
+                <li>Vítima: nome e idade, visíveis só na instituição dela.</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Numa rede</h3>
+              <ul className="data-list">
+                <li>Código e nome, como LK-07 · Falsa central.</li>
+                <li>Estado: crescendo, ativa, em contenção ou contida.</li>
+                <li>Casos, instituições e período.</li>
+                <li>Indicadores: números, chaves e contas usadas.</li>
+              </ul>
+            </div>
+          </div>
+          <div className="data-table-wrap glass reveal">
+            <h3>O que você vê e o que fica protegido</h3>
+            <table className="data-table">
+              <caption className="sr-only">
+                Visibilidade dos dados por origem do caso
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Origem do caso</th>
+                  <th scope="col">Você vê</th>
+                  <th scope="col">Fica protegido</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Sua instituição</th>
+                  <td data-label="Você vê">
+                    Relato completo, ficha, nome e idade da vítima, valor, contas
+                    e chaves.
+                  </td>
+                  <td data-label="Fica protegido">Nada a mais: o dado é seu.</td>
+                </tr>
+                <tr>
+                  <th scope="row">Outras instituições</th>
+                  <td data-label="Você vê">
+                    Só o indicador mascarado (ex.:{" "}
+                    <span className="mono">+55 84 9****-0020</span> ou{" "}
+                    <span className="mono">seg***@exemplo.com</span>), o tipo de
+                    golpe e a data.
+                  </td>
+                  <td data-label="Fica protegido">
+                    Relato, valor do caso, idade e nome da vítima. Nunca saem da
+                    instituição de origem.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+            <p className="source-note">
+              Valores de casos de outras instituições não aparecem para você.
+            </p>
+          </div>
+          <div className="step-visual connections link-signals reveal">
+            <h3>O que liga um caso a outro</h3>
+            <div>
+              <span className="signal-icon" aria-hidden="true">
+                ⌁
+              </span>
+              <p>
+                <strong>Mesmo telefone</strong>
+                <br />
+                Ligação exata.
+              </p>
+            </div>
+            <div>
+              <span className="signal-icon" aria-hidden="true">
+                ⌁
+              </span>
+              <p>
+                <strong>Mesma chave Pix</strong>
+                <br />
+                Ligação exata.
+              </p>
+            </div>
+            <div>
+              <span className="signal-icon violet" aria-hidden="true">
+                ✧
+              </span>
+              <p>
+                <strong>Roteiro parecido</strong>
+                <br />
+                Similaridade por IA. A pontuação aparece ao lado, de 0 a 1 (ex.:
+                0,86).
+              </p>
+            </div>
+            <p className="source-note">
+              São indícios para investigação, não prova de autoria.
+            </p>
+          </div>
+          <aside className="ai-note glass reveal">
+            <span className="ai-symbol" aria-hidden="true">
+              ✧
+            </span>
+            <div>
+              <h3>Por que o telefone e o roteiro</h3>
+              <p>
+                Nas fontes públicas que consultamos, nem o DICT nem a RC6 têm o
+                telefone do golpista como campo{" "}
+                <SourceRef n={12} label="Fonte 12: DICT e RC6" />. E o mesmo
+                golpe é contado de jeitos diferentes por cada vítima: sem IA, só
+                se ligariam casos com o número idêntico.
+              </p>
+            </div>
+          </aside>
+        </section>
+
+        <section
+          className="section container"
+          id="beneficios"
+          aria-labelledby="benefits-title"
+        >
+          <div className="section-heading reveal">
+            <p className="eyebrow">03 / O QUE VOCÊ GANHA</p>
+            <h2 id="benefits-title">
+              Menos tempo lendo.
+              <br />
+              <span className="muted">Mais tempo decidindo.</span>
+            </h2>
+          </div>
+          <div className="three-grid">
+            {[
+              ["≡", "Menos leitura manual", "O relato chega como ficha. Você revisa campos com confiança marcada em vez de ler texto solto e copiar dados."],
+              ["⌁", "Contexto que você não tinha", "Você descobre que o seu caso se repete em outras instituições, sem ver o relato de ninguém."],
+              ["◷", "Prioridade clara", "O estado de cada rede mostra onde agir primeiro: crescendo pede ação hoje; contida pode esperar."],
+              ["◎", "A conta laranja da casa", "Quando a rede usa contas abertas no seu banco, elas aparecem marcadas como “Conta na Fintech A”."],
+              ["▤", "Evidência pronta", "MED, marcação no DICT, compartilhamento pela RC6 e comunicação ao Coaf saem do mesmo lugar, com os mesmos indícios."],
+              ["✓", "Trilha de auditoria", "Cada ação registra quem executou, quando e quais passos. O gestor acompanha sem pedir planilha."],
+            ].map(([icon, title, text]) => (
+              <article className="feature-card glass spotlight reveal" key={title}>
+                <span className="feature-icon" aria-hidden="true">
+                  {icon}
+                </span>
+                <h3>{title}</h3>
+                <p>{text}</p>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section
+          className="section container"
+          id="caso"
+          aria-labelledby="case-title"
+        >
+          <div className="section-heading reveal">
+            <p className="eyebrow">04 / DE PONTA A PONTA</p>
+            <h2 id="case-title">
+              Um caso do início ao fim.
+              <br />
+              <span className="muted">Maria S., 58 anos: um relato, uma rede, cinco passos.</span>
+            </h2>
+            <p>
+              <DemoSeal>Dados fictícios da demo · Maria S. é uma personagem inventada</DemoSeal>
+            </p>
+          </div>
+          <ol className="case-timeline">
+            <li className="glass reveal">
+              <span className="step-number">01</span>
+              <span className="overline">RELATO</span>
+              <h3>O relato chega</h3>
+              <p>
+                Maria conta pelo chat que recebeu uma ligação do “banco” e
+                transferiu R$ 3.500,00 para uma “conta segura”.
+              </p>
+            </li>
+            <li className="glass reveal">
+              <span className="step-number">02</span>
+              <span className="overline">FICHA</span>
+              <h3>A ficha sai automaticamente do relato</h3>
+              <p>
+                Telefone, canal, golpe, chave, valor, horário e roteiro, cada um
+                com a confiança da extração. O horário vem com 0,81 e você
+                confere antes de aprovar.{" "}
+                <a className="inline-link" href="#tela-caixa">
+                  Ver a caixa de entrada
+                </a>
+              </p>
+            </li>
+            <li className="glass reveal">
+              <span className="step-number">03</span>
+              <span className="overline">LIGAÇÃO</span>
+              <h3>Um telefone, quatro casos</h3>
+              <p>
+                O número <span className="mono">(83) 99812-0050</span> aparece
+                em 4 casos da rede, inclusive em outras instituições.{" "}
+                <a className="inline-link" href="#tela-mapa">
+                  Ver o mapa do caso
+                </a>
+              </p>
+            </li>
+            <li className="glass reveal">
+              <span className="step-number">04</span>
+              <span className="overline">REDE</span>
+              <h3>Aparece a LK-07</h3>
+              <p>
+                Os casos formam a rede LK-07: 24 casos, 5 instituições, 19 dias.
+                Duas das contas usadas são da Fintech A.{" "}
+                <a className="inline-link" href="#tela-rede">
+                  Ver a rede
+                </a>
+              </p>
+            </li>
+            <li className="glass reveal">
+              <span className="step-number">05</span>
+              <span className="overline">AÇÃO</span>
+              <h3>Você escolhe e fica registrado</h3>
+              <p>
+                Você abre o MED da Maria, pede o bloqueio cautelar das contas e
+                marca as chaves no DICT. Cada ação guarda quem fez, quando e
+                quais passos.
+              </p>
+            </li>
+          </ol>
+          <a className="text-link case-more reveal" href="#tela-acoes">
+            Ver a tela de ações <span aria-hidden="true">↑</span>
+          </a>
+        </section>
+
+        <section
+          className="section principles-section container"
+          id="seguranca"
+          aria-labelledby="principles-title"
+        >
+          <div className="section-heading reveal">
+            <p className="eyebrow">05 / SEGURANÇA E CONTROLE</p>
+            <h2 id="principles-title">
+              Você decide.
+              <br />
+              <span className="muted">O Lookout prepara.</span>
+            </h2>
+          </div>
+          <div className="principles-grid">
+            <article className="principle reveal">
+              <span aria-hidden="true">01 /</span>
+              <h3>O analista decide</h3>
+              <p>
+                A IA prepara a ficha, as ligações e as ações. Nada é executado
+                sozinho: nenhuma conta é bloqueada e nenhuma chave é marcada sem
+                a sua aprovação.
+              </p>
+            </article>
+            <article className="principle reveal">
+              <span aria-hidden="true">02 /</span>
+              <h3>Nenhuma chamada ao Banco Central</h3>
+              <p>
+                O Lookout não se conecta ao DICT, ao MED nem a outro sistema do
+                Banco Central, e não é participante do Pix. Ele prepara o arquivo
+                ou o rascunho; quem envia é a sua instituição, pelos canais que
+                já usa.
+              </p>
+            </article>
+            <article className="principle reveal">
+              <span aria-hidden="true">03 /</span>
+              <h3>Privacidade entre instituições</h3>
+              <p>
+                Outras instituições veem só indicadores mascarados, tipo de golpe
+                e data. Relato, valor de cada caso, nome e idade da vítima ficam
+                na origem.
+              </p>
+            </article>
+            <article className="principle reveal">
+              <span aria-hidden="true">04 /</span>
+              <h3>O dado é do cliente</h3>
+              <p>
+                A instituição é dona do dado bruto. Ligar indicadores não
+                significa compartilhar relatos.
+              </p>
+            </article>
+          </div>
+          <div className="comparison glass reveal">
+            <div>
+              <span className="overline">INFRAESTRUTURA DO BANCO CENTRAL</span>
+              <h3>Segue a conta.</h3>
+              <p>Transação → conta → caminho do dinheiro</p>
+            </div>
+            <span className="comparison-plus" aria-label="complementa">
+              +
+            </span>
+            <div className="comparison-lookout">
+              <span className="overline">LOOKOUT</span>
+              <h3>Segue o golpista.</h3>
+              <p>Relato → contato + roteiro → casos conectados</p>
+            </div>
+          </div>
+          <p className="comparison-note reveal">
+            Não substituímos o MED nem o DICT. O MED 2.0 entrou em produção em
+            11/05/2026 <SourceRef n={8} label="Fonte 8: Fórum Pix, BCB" /> e
+            rastreia o dinheiro; o Lookout cuida do contato e do roteiro. O
+            atendimento e a contestação continuam com a instituição da vítima.
+          </p>
+        </section>
+
+        <section
+          className="section container proof-section"
           id="problema"
           aria-labelledby="problem-title"
         >
           <div className="section-heading reveal">
-            <p className="eyebrow">01 / O PROBLEMA EM QUATRO NÚMEROS</p>
+            <p className="eyebrow">POR QUE AGIR CEDO IMPORTA</p>
             <h2 id="problem-title">
-              O dinheiro some. Quase nada volta.
-              <br />
-              <span className="muted">
-                É muita gente. E o golpista
-                <br className="desktop-break" /> é o que se repete.
-              </span>
+              O dinheiro sai rápido.{" "}
+              <span className="muted">Quase nada volta.</span>
             </h2>
           </div>
-          <div className="stats-grid">
-            <article className="stat-card glass spotlight reveal">
+          <div className="proof-strip">
+            <article className="stat-card glass reveal">
               <div className="card-top">
                 <span>RECUPERAÇÃO</span>
                 <a href="#fonte-1" aria-label="Fonte 1: dados abertos do BCB">
@@ -365,27 +850,7 @@ export default function LandingPage() {
                 Dados abertos do BCB · R$ 696 mi de R$ 7,77 bi (8,96%).
               </p>
             </article>
-            <article className="stat-card glass spotlight reveal">
-              <div className="card-top">
-                <span>VELOCIDADE</span>
-                <a href="#fonte-2" aria-label="Fonte 2: caso de treinamento">
-                  [2] ↗
-                </a>
-              </div>
-              <p className="stat-number cyan">
-                2 a 4 <span>minutos</span>
-              </p>
-              <h3>
-                Num caso de treinamento do Banco Central, o dinheiro passou de
-                uma conta laranja para a seguinte em 2 a 4 minutos.
-              </h3>
-              <p className="source-note">
-                Artigo acadêmico que transcreve o caso.{" "}
-                <strong>Um caso, não uma média.</strong> Referência
-                bibliográfica pendente.
-              </p>
-            </article>
-            <article className="stat-card glass spotlight reveal">
+            <article className="stat-card glass reveal">
               <div className="card-top">
                 <span>SEM SALDO</span>
                 <a href="#fonte-1" aria-label="Fonte 1: dados abertos do BCB">
@@ -406,7 +871,7 @@ export default function LandingPage() {
               </h3>
               <p className="source-note">Dados abertos do BCB · 2025.</p>
             </article>
-            <article className="stat-card glass spotlight reveal">
+            <article className="stat-card glass reveal">
               <div className="card-top">
                 <span>CONTAS LARANJA</span>
                 <a href="#fonte-3" aria-label="Fonte 3: Serasa Experian">
@@ -428,522 +893,47 @@ export default function LandingPage() {
               </p>
             </article>
           </div>
-          <div className="subsection-heading reveal">
-            <h3>Tamanho e dor</h3>
-            <p>O impacto não termina no valor transferido.</p>
-          </div>
-          <div className="pain-grid">
-            <article className="small-stat glass reveal">
-              <p className="small-number">
-                22,2 mi{" "}
-                <a href="#fonte-1" aria-label="Fonte 1">
-                  [1]
-                </a>
-              </p>
-              <h4>
-                22,2 milhões de contestações no MED em 2025; 3,93 milhões
-                aceitas.
-              </h4>
-              <p className="source-note">
-                Dados abertos do BCB. Contestações no MED incluem falha
-                operacional.
-              </p>
-            </article>
-            <article className="small-stat glass reveal">
-              <p className="small-number">
-                90,3%{" "}
-                <a href="#fonte-4" aria-label="Fonte 4">
-                  [4]
-                </a>
-              </p>
-              <h4>
-                De jan a abr/2026, 90,3% dos pedidos foram negados: o analista
-                filtra muito ruído.
-              </h4>
-              <p className="source-note">BCB, via SBT News.</p>
-            </article>
-            <article className="small-stat glass reveal">
-              <p className="small-number">
-                R$ 4,9 bi{" "}
-                <a href="#fonte-5" aria-label="Fonte 5">
-                  [5]
-                </a>
-              </p>
-              <h4>Prejuízo com fraudes no Pix em 2024: R$ 4,9 bilhões.</h4>
-              <p className="source-note">
-                BCB via Lei de Acesso à Informação · Estadão.{" "}
-                <strong>Mede o valor fraudado, não a perda do banco.</strong>
-              </p>
-            </article>
-            <article className="small-stat glass reveal">
-              <p className="small-number">
-                15,8%{" "}
-                <a href="#fonte-6" aria-label="Fonte 6">
-                  [6]
-                </a>
-              </p>
-              <h4>
-                15,8% dos brasileiros com 16+ (26,3 milhões) disseram ter caído
-                num golpe no último ano.
-              </h4>
-              <p className="source-note">
-                FBSP · pesquisa de mar/2026. <strong>Autodeclarado.</strong>
-              </p>
-            </article>
-            <article className="small-stat glass reveal">
-              <p className="small-number">
-                346.753{" "}
-                <a href="#fonte-6" aria-label="Fonte 6">
-                  [6]
-                </a>
-              </p>
-              <h4>346.753 estelionatos por meio eletrônico em 2025, +20,6%.</h4>
-              <p className="source-note">
-                Anuário do FBSP.{" "}
-                <strong>
-                  Subestimado: nem todo estado separa o recorte eletrônico.
-                </strong>
-              </p>
-            </article>
-            <article className="small-stat glass reveal">
-              <p className="small-number">
-                R$ 4,49{" "}
-                <a href="#fonte-7" aria-label="Fonte 7">
-                  [7]
-                </a>
-              </p>
-              <h4>
-                Cada R$ 1 de fraude pode custar até R$ 4,49 a uma instituição
-                financeira.
-              </h4>
-              <p className="source-note">
-                LexisNexis · 2023. Pesquisa com 54 respondentes no Brasil.
-              </p>
-            </article>
-          </div>
-        </section>
-
-        <section
-          className="section gap-section"
-          id="lacuna"
-          aria-labelledby="gap-title"
-        >
-          <div className="container">
-            <div className="section-heading reveal">
-              <p className="eyebrow">02 / A LACUNA</p>
-              <h2 id="gap-title">
-                A conta muda.
-                <br />
-                <span className="gradient-text">O roteiro continua.</span>
-              </h2>
-              <p>
-                Rastrear o dinheiro é essencial. Reconhecer quem repete o golpe
-                é o próximo passo.
-              </p>
-            </div>
-            <div className="three-grid">
-              <article className="feature-card glass spotlight reveal">
-                <span className="feature-icon" aria-hidden="true">
-                  ⌁
-                </span>
-                <h3>Sem telefone</h3>
-                <p>
-                  Nas fontes públicas que consultamos, nem o DICT nem a RC6 têm
-                  o telefone do golpista como campo.
-                </p>
-                <a className="source-link" href="#fonte-12">
-                  Documentação pública [12] ↗
-                </a>
-              </article>
-              <article className="feature-card glass spotlight reveal">
-                <span className="feature-icon" aria-hidden="true">
-                  ◷
-                </span>
-                <h3>O contraste do tempo</h3>
-                <p>
-                  O dinheiro sai em minutos. O prazo para contestar é de 80
-                  dias.
-                </p>
-                <a className="source-link" href="#fonte-4">
-                  Prazo do MED [4] ↗
-                </a>
-              </article>
-              <article className="feature-card glass spotlight reveal">
-                <span className="feature-icon" aria-hidden="true">
-                  ↗
-                </span>
-                <h3>MED 2.0 é recente</h3>
-                <p>
-                  O MED 2.0 entrou em produção em 11/05/2026. O rastreio do
-                  dinheiro virou infraestrutura do BC. O contato ficou sem dono.
-                </p>
-                <a className="source-link" href="#fonte-8">
-                  Fórum Pix · BCB, 26/03/2026 [8] ↗
-                </a>
-              </article>
-            </div>
-            <div className="comparison glass reveal">
-              <div>
-                <span className="overline">
-                  INFRAESTRUTURA DO BANCO CENTRAL
-                </span>
-                <h3>Segue a conta.</h3>
-                <p>Transação → conta → caminho do dinheiro</p>
-              </div>
-              <span className="comparison-plus" aria-label="complementa">
-                +
-              </span>
-              <div className="comparison-lookout">
-                <span className="overline">LOOKOUT</span>
-                <h3>Segue o golpista.</h3>
-                <p>Relato → contato + roteiro → casos conectados</p>
-              </div>
-            </div>
-            <p className="comparison-note reveal">
-              Não substituímos o MED nem o DICT: complementamos com o lado que
-              eles não cobrem.
-            </p>
-          </div>
-        </section>
-
-        <section
-          className="section container"
-          id="como-funciona"
-          aria-labelledby="how-title"
-        >
-          <div className="section-heading split-heading reveal">
-            <div>
-              <p className="eyebrow">03 / COMO FUNCIONA</p>
-              <h2 id="how-title">
-                Do relato solto.
-                <br />
-                <span className="muted">À inteligência conectada.</span>
-              </h2>
-            </div>
-            <p>
-              A vítima conta do jeito dela.
-              <br />O Lookout organiza. O analista decide.
-            </p>
-          </div>
-          <div className="steps">
-            <article className="step glass reveal">
-              <div className="step-copy">
-                <span className="step-number">01</span>
-                <h3>
-                  O relato chega.
-                  <br />
-                  Sem formulário perfeito.
-                </h3>
-                <p>
-                  A história vem como a vítima conseguiu contar. Com
-                  abreviações, incertezas e informações espalhadas.
-                </p>
-              </div>
-              <div className="step-visual narrative">
-                <span className="overline">
-                  <i className="status-dot" aria-hidden="true" /> RELATO
-                  RECEBIDO
-                </span>
-                <blockquote>
-                  “me ligaram de um 83 9981 alguma coisa dizendo que eram do
-                  banco, que meu cartão tava sendo usado em SP, aí mandei 2 mil
-                  pra uma chave que era um email esquisito”
-                </blockquote>
-                <span className="source-note">
-                  Exemplo fictício · trecho incompleto, como na vida real.
-                </span>
-              </div>
-            </article>
-            <article className="step glass reveal">
-              <div className="step-copy">
-                <span className="step-number">02</span>
-                <h3>
-                  A IA organiza.
-                  <br />O analista confere.
-                </h3>
-                <p>
-                  A IA devolve uma ficha estruturada, cada campo com grau de
-                  certeza. O que não está claro continua sinalizado, nunca
-                  inventado.
-                </p>
-              </div>
-              <div className="step-visual extraction">
-                <span className="overline">
-                  FICHA ESTRUTURADA / EXEMPLO FICTÍCIO
-                </span>
-                <div>
-                  <span>Canal</span>
-                  <strong>Ligação</strong>
-                  <span className="certainty">0,98</span>
-                </div>
-                <div>
-                  <span>Golpe</span>
-                  <strong>Falsa central</strong>
-                  <span className="certainty">0,94</span>
-                </div>
-                <div>
-                  <span>Valor</span>
-                  <strong>R$ 2.000,00</strong>
-                  <span className="certainty">0,96</span>
-                </div>
-                <div>
-                  <span>Telefone</span>
-                  <strong className="uncertain">Incompleto</strong>
-                  <span className="uncertain">Conferir</span>
-                </div>
-                <p className="review-note">
-                  <span aria-hidden="true">✓</span> Revisão humana antes de
-                  qualquer ação
-                </p>
-              </div>
-            </article>
-            <article className="step glass reveal">
-              <div className="step-copy">
-                <span className="step-number">03</span>
-                <h3>
-                  O caso encontra
-                  <br />o que se repete.
-                </h3>
-                <p>
-                  O caso se liga aos outros do mesmo golpista pelo mesmo número
-                  ou chave, inclusive em outra instituição, e pelo roteiro
-                  parecido com IA.
-                </p>
-              </div>
-              <div className="step-visual connections">
-                <span className="overline">
-                  UMA OPERAÇÃO, DIFERENTES SINAIS
-                </span>
-                <div>
-                  <span className="signal-icon" aria-hidden="true">
-                    ⌁
-                  </span>
-                  <p>
-                    <strong>Mesmo telefone ou chave</strong>
-                    <br />
-                    Conexão por indicador em comum
-                  </p>
-                  <span className="signal-check" aria-hidden="true">
-                    ✓
-                  </span>
-                </div>
-                <div>
-                  <span className="signal-icon violet" aria-hidden="true">
-                    ✧
-                  </span>
-                  <p>
-                    <strong>Novo número. Mesmo roteiro.</strong>
-                    <br />
-                    Conexão por similaridade com IA
-                  </p>
-                  <span className="signal-check" aria-hidden="true">
-                    ✓
-                  </span>
-                </div>
-                <p className="source-note">
-                  Indícios para investigação, não prova de autoria.
-                </p>
-              </div>
-            </article>
-          </div>
-          <aside className="ai-note glass reveal">
-            <span className="ai-symbol" aria-hidden="true">
-              ✧
-            </span>
-            <div>
-              <h3>Por que só com IA</h3>
-              <p>
-                Sem IA, seria um formulário preenchido à mão, que só liga casos
-                com o número idêntico. Com IA, o relato vira ficha sozinho, e o
-                mesmo golpe escrito de jeitos diferentes é reconhecido.
-              </p>
-            </div>
-          </aside>
-        </section>
-
-        <section
-          className="section principles-section container"
-          aria-labelledby="principles-title"
-        >
-          <div className="section-heading reveal">
-            <p className="eyebrow">04 / COMO OPERAMOS</p>
-            <h2 id="principles-title">
-              Mais inteligência.
-              <br />
-              <span className="muted">Sem atalhos na confiança.</span>
-            </h2>
-          </div>
-          <div className="principles-grid">
-            <article className="principle reveal">
-              <span aria-hidden="true">01 /</span>
-              <h3>O analista decide</h3>
-              <p>
-                A IA prepara os indícios. A instituição revisa, aprova e atua.
-                Nenhuma chave é marcada automaticamente.
-              </p>
-            </article>
-            <article className="principle reveal">
-              <span aria-hidden="true">02 /</span>
-              <h3>Sem acesso por fora</h3>
-              <p>
-                Não somos participantes do Pix e não acessamos sistemas
-                fechados. A instituição usa seus próprios canais.
-              </p>
-            </article>
-            <article className="principle reveal">
-              <span aria-hidden="true">03 /</span>
-              <h3>Dado do cliente</h3>
-              <p>
-                O cliente é dono do dado bruto. Conectar indicadores não
-                significa compartilhar relatos ou dados das vítimas entre
-                instituições.
-              </p>
-            </article>
-            <article className="principle reveal">
-              <span aria-hidden="true">04 /</span>
-              <h3>Não somos canal da vítima</h3>
-              <p>
-                O Lookout apoia a equipe da instituição. O atendimento e a
-                contestação continuam com a instituição da vítima.
-              </p>
-            </article>
-          </div>
-        </section>
-
-        <section
-          className="section container"
-          id="mercado"
-          aria-labelledby="market-title"
-        >
-          <div className="section-heading reveal">
-            <p className="eyebrow">05 / MERCADO</p>
-            <h2 id="market-title">
-              Começamos onde
-              <br />
-              <span className="gradient-text">a urgência já existe.</span>
-            </h2>
-            <p>
-              Fintechs e instituições de pagamento. O caso pós-golpe como ponto
-              de partida.
-            </p>
-          </div>
-          <div className="market-grid">
-            <article className="small-stat glass reveal">
-              <p className="small-number">
-                50%{" "}
-                <a href="#fonte-9" aria-label="Fonte 9">
-                  [9]
-                </a>
-              </p>
-              <h3>
-                As instituições de pagamento enviaram metade das transações Pix
-                em 2025.
-              </h3>
-              <p className="source-note">Relatório do SPI 2025 · BCB.</p>
-            </article>
-            <article className="small-stat glass reveal">
-              <p className="small-number" data-count="926">
-                926
-              </p>
-              <h3>926 participantes do Pix no fim de 2025.</h3>
-              <p className="source-note">
-                Relatório de Gestão do Pix · BCB.{" "}
-                <a href="#fonte-10" aria-label="Fonte 10">
-                  [10] ↗
-                </a>
-              </p>
-            </article>
-            <article className="small-stat glass reveal">
-              <p className="small-number">
-                US$ 1,2 bi{" "}
-                <a href="#fonte-11" aria-label="Fonte 11">
-                  [11]
-                </a>
-              </p>
-              <h3>
-                A Enter, IA para operações de massa de bancos no Brasil, foi
-                avaliada em US$ 1,2 bi.
-              </h3>
-              <p className="source-note">
-                Imprensa · InfoMoney e Brazil Journal.{" "}
-                <strong>
-                  Valuation reportada; a Enter atua no contencioso, depois do
-                  golpe.
-                </strong>
-              </p>
-            </article>
-            <article className="small-stat glass estimate reveal">
-              <span className="estimate-label">Estimativa do time</span>
-              <p className="small-number">
-                R$ 250 a 300 <span>mi/ano</span>
-              </p>
-              <h3>
-                Estimamos R$ 250 a 300 milhões por ano só com Pix no Brasil.
-              </h3>
-              <p className="source-note">
-                Premissa: R$ 5 a 15 por caso. Não é dado de mercado.{" "}
-                <a href="#fonte-13" aria-label="Fonte 13: premissas do time">
-                  [13] ↗
-                </a>
-              </p>
-            </article>
-          </div>
-          <div className="business-model glass reveal">
-            <div>
-              <span className="overline">PARA QUEM</span>
-              <h3>Quem cuida do pós-golpe.</h3>
-              <p>Times de fraude de fintechs e instituições de pagamento.</p>
-            </div>
-            <div>
-              <span className="overline">MODELO</span>
-              <h3>Valor ligado ao resultado.</h3>
-              <p>
-                Por caso processado + bônus sobre a melhora em relação a uma
-                linha de base.
-              </p>
-            </div>
-            <div>
-              <span className="overline">EXPANSÃO</span>
-              <h3>O mesmo padrão, além do Pix.</h3>
-              <p>Operadoras, outros meios de pagamento e América Latina.</p>
-            </div>
-          </div>
         </section>
 
         <section
           className="section container final-section"
-          aria-labelledby="pilot-title"
+          id="para-times"
+          aria-labelledby="teams-title"
         >
           <div className="final-cta glass spotlight reveal">
             <span className="eyebrow pill">
-              <i aria-hidden="true" /> EM BUSCA DE PARCEIROS DE PILOTO
+              <i aria-hidden="true" /> PILOTOS ABERTOS
             </span>
-            <h2 id="pilot-title">
-              A primeira vítima
+            <h2 id="teams-title">
+              Para times de fraude
               <br />
-              deveria proteger
-              <br />
-              <span className="gradient-text">as próximas.</span>
+              <span className="gradient-text">e pós-golpe.</span>
             </h2>
             <p>
-              Buscamos 2 ou 3 fintechs para pilotos que meçam o tempo até o
-              indicador e a segunda vítima evitada.
+              Começamos por fintechs e instituições de pagamento, que enviaram
+              metade das transações Pix em 2025{" "}
+              <SourceRef n={9} label="Fonte 9: Relatório Anual do SPI 2025" />.
+              Buscamos 2 ou 3 delas para pilotos.
             </p>
             <div className="cta-actions">
               <Link className="button" to="/cadastro">
-                Quero participar do piloto <span aria-hidden="true">→</span>
+                Cadastrar <span aria-hidden="true">→</span>
+              </Link>
+              <Link className="text-link" to="/login">
+                Já tenho conta · Entrar
               </Link>
               <a
                 className="text-link"
-                href="https://github.com/PMGmenegon/Lookout/issues/new?title=Interesse%20em%20piloto%20Lookout&amp;body=Ol%C3%A1!%20Tenho%20interesse%20em%20conversar%20sobre%20um%20piloto%20do%20Lookout.%0A%0AInstitui%C3%A7%C3%A3o%3A%20%0AContato%20profissional%3A%20"
+                href={PILOT_URL}
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Vamos conversar sobre um piloto <span aria-hidden="true">↗</span>
+                Conversar sobre um piloto <span aria-hidden="true">↗</span>
               </a>
             </div>
             <p className="cta-note">
-              Abre uma conversa no GitHub · não envie dados de vítimas.
+              A conversa sobre piloto abre no GitHub · não envie dados de
+              vítimas.
             </p>
           </div>
         </section>
@@ -954,14 +944,18 @@ export default function LandingPage() {
           aria-labelledby="sources-title"
         >
           <div className="section-heading reveal">
-            <p className="eyebrow">06 / FONTES</p>
+            <p className="eyebrow">FONTES</p>
             <h2 id="sources-title">
-              Transparência também
-              <br />
-              <span className="muted">faz parte do produto.</span>
+              Fontes e limites{" "}
+              <span className="muted">de cada número.</span>
             </h2>
-            <p>Dados, contextos e limites por trás de cada número.</p>
+            <p>
+              Todo número desta página tem fonte. O que é exemplo vem com o selo
+              “dados fictícios da demo”.
+            </p>
           </div>
+          <details className="sources-details" ref={sources}>
+            <summary className="sources-summary">Ver as 13 fontes</summary>
           <ol className="sources-list">
             <li id="fonte-1">
               <span className="source-index">01</span>
@@ -1192,6 +1186,7 @@ export default function LandingPage() {
               </div>
             </li>
           </ol>
+          </details>
         </section>
       </main>
       <footer className="footer container">
@@ -1205,8 +1200,8 @@ export default function LandingPage() {
         <p>
           Projeto do Hack IA Brasil · 2026.
           <br />
-          Exemplos com dados fictícios. Sem integração com sistemas do Banco
-          Central.
+          Todos os exemplos usam dados fictícios da demo. Sem integração com
+          sistemas do Banco Central.
         </p>
         <a className="back-top" href="#inicio">
           De volta ao topo <span aria-hidden="true">↑</span>
