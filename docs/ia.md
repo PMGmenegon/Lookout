@@ -1,0 +1,112 @@
+# IA do Lookout
+
+O que a IA faz de verdade no Lookout, onde ela para e o que acontece quando erra. O código fica em `backend/app/ia/`: `extracao.py`, `normalizacao.py` e `embeddings.py`.
+
+**Princípio:** o modelo só sugere. A palavra final é de código determinístico, que confere cada indicador contra o texto do relato. Na dúvida, o Lookout prefere perder uma ligação a criar uma ligação falsa entre clientes.
+
+## 1. Extração estruturada com Gemini
+
+`extrair(relato, hoje)` transforma o relato livre da vítima em uma ficha (`RegistroCaso`) com contato (telefone do golpista, canal, tipologia, quem ele fingiu ser, roteiro resumido), dinheiro (chave Pix de destino, tipo da chave, banco, recebedor, valor, data e hora) e uma confiança de 0 a 1 por campo.
+
+- **Saída estruturada.** O modelo responde em JSON seguindo um JSON Schema (`response_json_schema`), com `temperature=0`. Localmente, o Pydantic valida em modo estrito: todo campo é obrigatório (ausente vem como `null`) e campo extra é recusado. Resposta fora do formato aciona **uma** chamada de correção, que leva só os nomes dos campos com erro, nunca os valores.
+- **Relato é dado, não instrução.** O relato vai ao modelo dentro de um JSON `{"hoje": ..., "relato": ...}`. Assim, nada escrito pela vítima (aspas, `</relato>`, "ignore as instruções") consegue sair do campo `relato` ou se passar por metadado.
+- **Relato vazio** (sem letra nem número) vira ficha vazia, sem chamar a IA.
+- **Data sem hora.** Se o relato não traz hora explícita ("15h", "14:12", "às nove", "nove e meia", "meio-dia"), a confiança da data fica em no máximo 0,5. Sem nem período do dia ("de manhã", "à noite"), a hora vira 12:00.
+- **Valores.** `inf`, `nan` e scores fora de 0 a 1 são recusados. Valor só entra na ficha se for finito e positivo.
+
+## 2. Evidência obrigatória no relato
+
+Para o telefone e a chave Pix, o modelo devolve também o **trecho literal** do relato de onde os tirou. Depois, `normalizacao.conferir()` procura o valor no relato como **token inteiro**:
+
+| Situação | Efeito |
+| :-- | :-- |
+| O token está no relato e dentro do trecho citado | Confiança mantida |
+| O token está no relato, mas o trecho foi parafraseado | Confiança limitada a 0,5 |
+| O token não está escrito no relato | Indicador **descartado** |
+
+- Números comparam por igualdade com **cada número escrito separadamente**. CPF, CNPJ, data e valor são blocos atômicos, então um telefone inventado não "aparece" no meio de um CPF.
+- E-mail e UUID comparam pela forma canônica do token inteiro: `ana@example.com` não confere com `joana@example.com`.
+- Número com prefixo internacional (`+1`, `00 1`, `00351`) nunca confere com um número nacional.
+- **O que se normaliza é o token escrito no relato, não a grafia do modelo.** Por isso a máscara de documento e o prefixo internacional escritos pela vítima valem.
+
+## 3. Normalização determinística
+
+Feita sem IA, em `normalizacao.py`:
+
+- **Telefone:** E.164 com `phonenumbers` (`+5583998120000`). O token é validado antes de tirar a máscara. Máscara de CPF/CNPJ nunca vira telefone.
+- **CPF/CNPJ:** dígito verificador com `validate-docbr`. Máscara inequívoca manda: CPF mascarado com DV inválido fica "desconhecida". Sequência de 11 dígitos que é ao mesmo tempo CPF e celular válidos só é decidida por contexto escrito ("cpf", "celular"); sem contexto, fica desconhecida.
+- **E-mail:** minúsculas. **Chave aleatória:** UUID canônico (minúsculo, com hífens). Texto que não é UUID válido nunca é "aleatória".
+- **O tipo da chave vem do formato, nunca do palpite do modelo.**
+- **Chave de vínculo:** `chave_de_vinculo()` e `telefone_de_vinculo()` geram `tipo:valor` (ex.: `cpf:52998224725`). Tipo desconhecido não gera vínculo.
+
+## 4. Vínculo só com papel de golpista
+
+Um identificador só pode ligar casos quando há **evidência positiva** perto dele de que é do golpista ou do recebedor. Exemplos: "Pix para", "chave", "conta de", "ele ligou do", "a chamada veio de", "Destinatário:", "número dele". O papel é avaliado em cada ocorrência no relato:
+
+| Papel | Quando | Resultado |
+| :-- | :-- | :-- |
+| `vitima` | Posse da vítima: "meu telefone é…", "meu CPF:…", "… é o meu número", "meu WhatsApp novo é…" | Descartado |
+| `incerto` | Sem evidência positiva, ou mistura de ocorrências da vítima e de outro | Descartado (sem vínculo) |
+| `outro` | Evidência positiva e nenhuma ocorrência da vítima | Pode gerar vínculo |
+
+A troca de falante só vale com **discurso direto real**: aspas, travessão ou "disse:". Assim, `Ele disse: "meu CPF é …, faça o Pix aqui"` é do golpista. Já "ele pediu meu CPF" e "falei: 'meu CPF é …'" continuam sendo da vítima.
+
+## 5. Orçamento: 3 chamadas e 30 s por relato
+
+- No máximo `LLM_MAX_CHAMADAS=3` **requisições ao SDK** e `LLM_ORCAMENTO_S=30` segundos por relato. A conta soma a correção do JSON, a repetição sem *thinking* (quando o modelo recusa o nível de raciocínio) e a reserva.
+- Cada requisição usa o menor entre `LLM_TIMEOUT_S=15` e o que sobra do orçamento. Nenhuma começa com menos de 500 ms restantes.
+- O prazo é **total**: a requisição roda numa thread e, se estourar, o cliente HTTP do relato é fechado, cancelando a operação. Uma resposta que chega depois do prazo é descartada.
+- A sequência é principal → principal (repetição ou correção) → reserva. A reserva (`LLM_MODEL_FALLBACK`) fica sempre com a última vaga.
+- Erros por tipo:
+
+| Erro | Comportamento |
+| :-- | :-- |
+| Autenticação (401/403, `UNAUTHENTICATED`, `PERMISSION_DENIED` ou `google.rpc.ErrorInfo.reason` de credencial) | `ErroIA("config")`, sem nova tentativa |
+| Outro 400, ou 429 | Vai direto para a reserva |
+| Timeout ou 5xx | Repete |
+
+  A autenticação nunca é detectada pelo texto da mensagem.
+
+## 6. Embedding do roteiro: desligado por padrão
+
+`embeddings.gerar_embedding(roteiro_resumo)` gera um vetor de 768 posições, com norma 1, pelo `embed_content` (`task_type=SEMANTIC_SIMILARITY`). O `casos.py` usa esse vetor para buscar casos com roteiro parecido (função SQL `casos_roteiro_parecido`, limiar `ROTEIRO_LIMIAR=0.90`).
+
+**Por que desligado (`LLM_EMBEDDINGS_ATIVO`, padrão desligado):** o `roteiro_resumo` é pedido ao modelo sem nomes, números nem chaves. Mesmo assim, ele **ainda pode conter nomes**. Num `POST /casos` simulado, um nome fictício chegou literalmente ao `embed_content`. Por isso o embedding só deve ser ligado com dados sintéticos, como na demo.
+
+- Desligado, não cria cliente nem chama a API.
+- Ligado, faz **uma tentativa só**, com prazo total de `LLM_EMBEDDING_TIMEOUT_S=8` s. Qualquer falha devolve `None`, e o caso segue sem ligação por roteiro.
+
+**Calibração** (medida com o Gemini real): roteiros de falsa central entre si ficaram em ~0,93; falsa central contra falso parente, em ~0,82–0,83. Com o limiar antigo de 0,80, o falso parente ligaria com a falsa central. Por isso o limiar é 0,90.
+
+## O que acontece quando a IA erra
+
+| Erro da IA | O que o Lookout faz |
+| :-- | :-- |
+| Inventa um telefone ou uma chave que não está no relato | Descarta: sem evidência no relato, não há indicador |
+| Devolve o telefone, CPF ou e-mail **da vítima** como se fosse do golpista | Descarta pela regra de papel (posse da vítima) |
+| Cita um trecho parafraseado | Mantém o indicador com confiança no máximo 0,5 |
+| Erra o tipo da chave (diz "cpf" para um celular) | Ignora o palpite: o tipo vem do formato. Se for ambíguo, fica "desconhecida" e não gera vínculo |
+| Tira o prefixo internacional ou a máscara do documento | Normaliza o token escrito no relato, não a grafia do modelo |
+| Responde JSON quebrado ou fora do schema | Uma correção; se não resolver, vai para a reserva; se tudo falhar, `ErroIA` |
+| Obedece uma instrução escondida no relato | O relato vai como dado JSON, e o indicador inventado não tem evidência e é descartado |
+| Inventa hora para uma data sem hora | Hora vira 12:00 e confiança no máximo 0,5 |
+| Devolve valor `inf`/`nan` ou score fora de 0 a 1 | Recusado na validação, o que aciona a correção |
+| Provedor fora do ar, cota estourada ou chave errada | `ErroIA` com mensagem genérica, o `POST /casos` responde **503** e **nada é gravado** |
+| Falha no embedding | `None`: o caso é salvo normalmente, só sem a ligação por roteiro |
+
+**Privacidade nos erros:** logs, prompts de correção e mensagens de `ErroIA` nunca levam o texto do relato, valores rejeitados nem o corpo da resposta do provedor. Do provedor, só entram no log a classe do erro, o código HTTP e um status de uma lista fechada.
+
+**Limites conhecidos:** a regra de papel é heurística (expressões em português) e conservadora, então pode deixar de ligar um caso verdadeiro. O `roteiro_resumo` pode conter nomes, por isso o embedding fica desligado por padrão.
+
+## Modelos e APIs usados
+
+| Uso | Modelo / API | Onde |
+| :-- | :-- | :-- |
+| Extração do relato | `gemini-3.5-flash-lite` (padrão de `LLM_MODEL`) via `models.generate_content` do SDK `google-genai`, com `response_json_schema` e `thinking_level` | `app/ia/extracao.py` |
+| Reserva da extração (opcional) | `LLM_MODEL_FALLBACK` (sem padrão) | `app/ia/extracao.py` |
+| Embedding do roteiro | `gemini-embedding-001` (padrão de `LLM_EMBEDDING_MODEL`) via `models.embed_content`, `output_dimensionality=768`, `task_type=SEMANTIC_SIMILARITY` | `app/ia/embeddings.py` |
+| Busca por roteiro parecido | pgvector no Supabase, função `casos_roteiro_parecido` | `backend/sql/002_roteiro.sql` (chamada em `app/db.py`) |
+| Normalização | `phonenumbers` (telefone), `validate-docbr` (CPF/CNPJ), `uuid` da biblioteca padrão | `app/ia/normalizacao.py` |
+| Validação | `pydantic` v2 | `app/ia/extracao.py`, `app/schemas.py` |
+
+O dossiê da rede (`app/dossie.py`, da Pessoa 2) também usa o modelo de `LLM_MODEL`.
