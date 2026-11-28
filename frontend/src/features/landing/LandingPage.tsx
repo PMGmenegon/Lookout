@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import "./landing.css";
+import { ThemeToggle } from '../../theme/ThemeToggle';
 import { useVisualEffects } from "./useVisualEffects";
 
 export default function LandingPage() {
@@ -79,6 +80,7 @@ export default function LandingPage() {
             <Link to="/login">Entrar</Link>
             <Link to="/cadastro">Criar conta</Link>
           </div>
+          <ThemeToggle />
           <a className="button button-small nav-cta" href="#como-funciona">
             Ver como funciona <span aria-hidden="true">↗</span>
           </a>

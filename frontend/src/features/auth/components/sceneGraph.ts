@@ -400,11 +400,15 @@ export function buildGraph(
 
 // ---------- Desenho ----------
 
-const BG = '#07090d';
-const MIST = '169, 188, 203'; // cinza-azulado dos nós de fundo
-export const CYAN = '54, 169, 225'; // #36A9E1
-export const TEAL = '19, 191, 165'; // #13BFA5
-export const MINT = '94, 227, 204'; // #5EE3CC
+export interface ScenePalette { bg: string; mist: string; cyan: string; teal: string; mint: string }
+
+/** Read once on mount/theme change, never in the animation loop. */
+export function readScenePalette(element: Element): ScenePalette {
+  const css = getComputedStyle(element);
+  const read = (name: string) => css.getPropertyValue(name).trim();
+  return { bg: read('--lk-bg'), mist: read('--lk-mist'), cyan: read('--lk-cyan-500'),
+    teal: read('--lk-teal-500'), mint: read('--lk-teal-300') };
+}
 
 /** Opacidade e raio por camada (antes do fade da zona de respiro). */
 const EDGE_ALPHA = [0.05, 0.1];
@@ -454,7 +458,8 @@ export interface FrameState {
   my: number;
 }
 
-export function drawFrame(ctx: CanvasRenderingContext2D, g: SceneGraph, W: number, H: number, s: FrameState, pulses: Pulse[]) {
+export function drawFrame(ctx: CanvasRenderingContext2D, g: SceneGraph, W: number, H: number, s: FrameState, pulses: Pulse[], palette: ScenePalette) {
+  const { bg: BG, mist: MIST, cyan: CYAN, teal: TEAL } = palette;
   const { x, y, bx, by, layer, edges, path } = g;
 
   // Posições do quadro: deriva lenta + parallax por profundidade.
@@ -472,7 +477,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, g: SceneGraph, W: numbe
   // Arestas (fundo e meio), um stroke por grupo.
   ctx.lineWidth = 1;
   for (let l = 0; l < 2; l++) {
-    ctx.strokeStyle = `rgb(${l === 0 ? MIST : CYAN})`;
+    ctx.strokeStyle = l === 0 ? MIST : CYAN;
     for (let lvl = 0; lvl < FADE_LEVELS; lvl++) {
       const bucket = g.edgeBuckets[l * FADE_LEVELS + lvl];
       if (!bucket.length) continue;
@@ -501,7 +506,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, g: SceneGraph, W: numbe
   if (path.length > 1) {
     ctx.save();
     clipPath();
-    ctx.strokeStyle = `rgb(${TEAL})`;
+    ctx.strokeStyle = TEAL;
     ctx.lineJoin = 'round';
     for (const [w, a] of PATH_STROKES) {
       ctx.lineWidth = w;
@@ -517,7 +522,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, g: SceneGraph, W: numbe
 
   // Linhas finas dos mini-painéis até o nó-âncora, na cor do tom do painel.
   for (const a of g.anchors) {
-    ctx.strokeStyle = ctx.fillStyle = `rgb(${a.rgb})`;
+    ctx.strokeStyle = ctx.fillStyle = a.rgb;
     ctx.globalAlpha = 0.35;
     ctx.beginPath();
     ctx.moveTo(a.px, a.py);
@@ -531,7 +536,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, g: SceneGraph, W: numbe
 
   // Nós de fundo e do meio.
   for (let l = 0; l < 2; l++) {
-    ctx.fillStyle = `rgb(${l === 0 ? MIST : CYAN})`;
+    ctx.fillStyle = l === 0 ? MIST : CYAN;
     const r = NODE_RADIUS[l];
     for (let lvl = 0; lvl < FADE_LEVELS; lvl++) {
       const bucket = g.nodeBuckets[l * FADE_LEVELS + lvl];
@@ -548,7 +553,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, g: SceneGraph, W: numbe
 
   // Nós do caminho em verde-água.
   if (path.length > 1) {
-    ctx.fillStyle = `rgb(${TEAL})`;
+    ctx.fillStyle = TEAL;
     ctx.globalAlpha = 0.6;
     ctx.beginPath();
     for (const i of path) {
@@ -561,7 +566,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, g: SceneGraph, W: numbe
 
   if (s.animate) {
     // Pulsos: ponto de 2px com rastro de 24px que se apaga.
-    ctx.strokeStyle = ctx.fillStyle = `rgb(${CYAN})`;
+    ctx.strokeStyle = ctx.fillStyle = CYAN;
     for (const p of pulses) {
       const a = edges[p.edge * 2];
       const b = edges[p.edge * 2 + 1];
@@ -603,7 +608,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, g: SceneGraph, W: numbe
             const t = len ? (u - acc) / len : 0;
             const hx = x[a] + (x[b] - x[a]) * t;
             const hy = y[a] + (y[b] - y[a]) * t;
-            ctx.fillStyle = `rgb(${TEAL})`;
+            ctx.fillStyle = TEAL;
             ctx.globalAlpha = 0.12;
             ctx.beginPath();
             ctx.arc(hx, hy, 6, 0, Math.PI * 2);
@@ -622,7 +627,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, g: SceneGraph, W: numbe
   }
 
   // Hubs: halo (preenchimento + anel) que "respira" a cada 6 s, e o núcleo.
-  ctx.strokeStyle = ctx.fillStyle = `rgb(${TEAL})`;
+  ctx.strokeStyle = ctx.fillStyle = TEAL;
   for (let k = 0; k < g.hubs.length; k++) {
     const h = g.hubs[k];
     const f = 0.35 + 0.65 * g.fade[h];
