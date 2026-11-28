@@ -88,3 +88,11 @@ Sem Supabase, pule os passos 1 a 3 e suba o back com `LOOKOUT_BANCO=memoria`. O 
 - `Rede` não traz `n_instituicoes`. O front conta as instituições pelo título da ação `rc6` (veja `docs/frontend.md`).
 - Falta validar no Supabase real: a migração 003, a carga e o tempo de resposta de `GET /redes` (ele monta as 4 redes, com cache de 30 s).
 - `avaliar.py` (ESPECIFICACAO §10) continua a fazer.
+
+## 7. Agente de detecção
+
+O agente recebe transações em `POST /transacoes` e aplica regras determinísticas para gerar alertas
+de risco médio ou alto. `GET /alertas` lista os alertas do cliente e `POST /alertas/{id}/decisao`
+permite confirmar (criando um caso sem IA) ou descartar. `POST /demo/simular`, habilitado por
+`DEMO_RESET_ATIVO=1`, executa seis transações fictícias; o reset limpa alertas e reinicia a simulação.
+No Supabase, rode `backend/sql/004_alertas.sql` no SQL Editor.
