@@ -1012,3 +1012,42 @@ def test_timeout_valido_vira_milissegundos(monkeypatch, valor, ms):
     if valor is not None:
         monkeypatch.setenv("LLM_TIMEOUT_S", valor)
     assert extracao._config()["timeout_ms"] == ms
+
+
+# ---------------- 3ª revisão PR #8: rótulos explícitos de destino e origem do contato ----------------
+@pytest.mark.parametrize(
+    "relato",
+    [
+        "Fiz um Pix. Destinatário: recebedor@example.com.",
+        "Fiz um Pix. Favorecido: recebedor@example.com.",
+        "Fiz um Pix. Recebedor: recebedor@example.com.",
+    ],
+)
+def test_rotulo_explicito_de_destino_mantem_chave(monkeypatch, relato):
+    r = _extrair_chave(monkeypatch, relato, "recebedor@example.com", trecho=relato.split(". ", 1)[1].rstrip("."))
+    assert (r.dinheiro.chave_pix, r.dinheiro.tipo_chave) == ("recebedor@example.com", TipoChave.email)
+    assert r.confianca.chave_pix == 0.96  # mesmo valor da main
+
+
+@pytest.mark.parametrize(
+    "relato",
+    ["A chamada veio de (83) 99812-0000.", "A ligação veio do (83) 99812-0000.", "A mensagem veio do número (83) 99812-0000."],
+)
+def test_origem_explicita_do_contato_mantem_telefone(monkeypatch, relato):
+    r = _extrair_telefone(monkeypatch, relato, "(83) 99812-0000")
+    assert (r.contato.telefone, r.contato.telefone_bruto) == ("+5583998120000", "(83) 99812-0000")
+    assert r.confianca.telefone == 0.97  # mesmo valor da main
+
+
+@pytest.mark.parametrize(
+    "relato,valor",
+    [
+        ("Fiz um Pix. Remetente: recebedor@example.com.", "recebedor@example.com"),  # rótulo de origem do dinheiro
+        ("Meu telefone: (83) 99812-0000.", "(83) 99812-0000"),  # posse da vítima
+        ("A chamada veio de (83) 99812-0000. Meu telefone: (83) 99812-0000.", "(83) 99812-0000"),  # papel incerto
+    ],
+)
+def test_rotulos_negativos_pareados_continuam_sem_vinculo(monkeypatch, relato, valor):
+    responder(monkeypatch, saida(telefone_golpista=valor, telefone_trecho=relato, chave_pix=valor, chave_pix_trecho=relato,
+                                 confianca=dict(SAIDA_MARIA["confianca"])))
+    assert _vinculos(extracao.extrair(relato, HOJE)) == (None, None)

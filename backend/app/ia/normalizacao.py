@@ -192,7 +192,11 @@ _PISTA_ANTES = re.compile(
     r"|\bconta\s+(?:de|do|da)\b"
     r"|\b(?:ligou|ligaram|ligando|chamou|chamaram|mensagem|msg|sms|recebi)\b"
     r"|\b(?:no|pelo|via)\s+(?:whats\w*|zap|telegram)\b"
-    r"|\b(?:n[uú]mero|celular|telefone|whats\w*|cpf|cnpj|e-?mail|chave)\s+(?:dele|dela|do\s+golpista|da\s+golpista)\b",
+    r"|\b(?:n[uú]mero|celular|telefone|whats\w*|cpf|cnpj|e-?mail|chave)\s+(?:dele|dela|do\s+golpista|da\s+golpista)\b"
+    # Rótulo explícito de destino logo antes do token: "Destinatário: x@y", "Favorecido: 529...".
+    r"|\b(?:destinat[áa]ri[oa]|recebedor[a]?|favorecid[oa])\s*:\s*$"
+    # Origem explícita do contato logo antes do token: "A chamada veio de (83) ...".
+    r"|\b(?:chamada|liga[çc][ãa]o|mensagem)\s+veio\s+(?:de|do|da)\s+(?:um\s+)?(?:n[uú]mero\s+)?$",
     re.IGNORECASE,
 )
 _PISTA_DEPOIS = re.compile(
