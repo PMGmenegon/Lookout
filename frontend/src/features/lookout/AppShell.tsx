@@ -25,7 +25,7 @@ const Icone = ({ k }: { k: keyof typeof ICONES }) => (
 )
 
 function BarraLateral() {
-  const { rascunhos, redes, itens, redeAtual, reiniciar, avisar } = useLookout()
+  const { rascunhos, redes, redeAtual, reiniciar, avisar } = useLookout()
   const { dado: acoes } = useAcoes(redeAtual)
   const pend = acoes ? acoes.filter((a) => !a.executada_em).length : ''
   const navigate = useNavigate()
@@ -40,9 +40,6 @@ function BarraLateral() {
       setSaindo(false)
     }
   }
-  // A base vem de /redes e /casos: casos do cliente = itens; total = casos em redes + avulsos do cliente.
-  const doCliente = itens.length
-  const totalBase = redes.reduce((s, r) => s + r.n_casos, 0) + itens.filter((i) => !i.rede).length
   return (
     <aside className="side">
       <div className="brand"><BrandLogo /></div>
@@ -56,18 +53,13 @@ function BarraLateral() {
         {redes.map((r) => {
           const [cor] = STATUS_COR[r.status]
           return (
-            <NavLink key={r.codigo} to={`/app/rede/${r.codigo}`} className={({ isActive }) => `rd ${isActive ? 'on' : ''}`}>
+            <NavLink key={r.codigo} title={r.status} to={`/app/rede/${r.codigo}`} className={({ isActive }) => `rd ${isActive ? 'on' : ''}`}>
               <span className="dot" style={{ background: cor }} />
-              <span><b>{r.codigo}</b> · {r.nome}<small>{r.status}</small></span>
+              <span><b>{r.codigo}</b> · {r.nome}</span>
               <span className="n">{r.n_casos}</span>
             </NavLink>
           )
         })}
-      </div>
-      <div className="sh">Base compartilhada</div>
-      <div className="pool">
-        <div><span><span className="dot" style={{ background: 'var(--blue)', marginRight: 7 }} />{CLIENTE.nome}</span><span>{doCliente} casos</span></div>
-        <div><span><span className="dot" style={{ background: 'var(--grey)', marginRight: 7 }} />Outras (4)</span><span>{Math.max(0, totalBase - doCliente)} casos</span></div>
       </div>
       <div className="org">
         <div className="lg">{CLIENTE.nome[0]}</div>

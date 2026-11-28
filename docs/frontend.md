@@ -1,6 +1,6 @@
 # Frontend · área do analista (P3)
 
-Implementa as fases 4, 5 e 6 da `ESPECIFICACAO_LOOKOUT.md` (caixa de entrada, rede 3D e ações) sobre o projeto que já existia em `frontend/` (React 18 + react-router + CSS com tokens). As telas de login seguem em `/login`.
+Implementa as fases 4, 5 e 6 da `ESPECIFICACAO_LOOKOUT.md` (caixa de entrada, mapa da rede e ações) sobre o projeto que já existia em `frontend/` (React 18 + react-router + CSS com tokens). As telas de login seguem em `/login`.
 
 ## Rodar
 
@@ -14,7 +14,7 @@ npm run dev                  # http://localhost:5173/app  (a raiz `/` segue indo
 | Rota | Tela |
 | :-- | :-- |
 | `/app` | Caixa de entrada (fila, registro do caso, ficha, mapa do caso, painel de ligações) |
-| `/app/rede/:codigo` | Rede 3D com camadas, linha do tempo e painel (`?revelar=1` revela as 4 camadas em sequência) |
+| `/app/rede/:codigo` | Mapa SVG em colunas com montagem gradual e painel de decisões |
 | `/app/acoes/:codigo` | Ações, roteiro de execução e contenção (`?acao=bloqueio` abre uma ação) |
 
 ## Mock e back
