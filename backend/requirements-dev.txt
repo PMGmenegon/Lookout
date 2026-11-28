@@ -1,0 +1,4 @@
+# Ferramentas de desenvolvimento/CI. Instalar: pip install -r requirements-dev.txt
+-r requirements.txt
+pytest>=9.2,<10
+ruff>=0.17,<0.18
