@@ -123,6 +123,7 @@ Regras:
 
 
 _NIVEIS_RACIOCINIO = {"", "minimal", "low", "medium", "high"}
+TIMEOUT_MS_MIN, TIMEOUT_MS_MAX = 1_000, 120_000  # faixa explícita, já em milissegundos (1 s a 2 min)
 
 
 def _config():
@@ -138,8 +139,9 @@ def _config():
         timeout_s = float(os.getenv("LLM_TIMEOUT_S") or "15")
     except ValueError:
         raise invalida("LLM_TIMEOUT_S não numérico") from None
-    if not math.isfinite(timeout_s) or timeout_s <= 0:
-        raise invalida("LLM_TIMEOUT_S fora do intervalo")
+    timeout_ms = timeout_s * 1000  # valida já convertido: 0.0001 -> 0 ms, 1e308 -> inf
+    if not math.isfinite(timeout_ms) or not TIMEOUT_MS_MIN <= timeout_ms <= TIMEOUT_MS_MAX:
+        raise invalida("LLM_TIMEOUT_S fora da faixa de 1 a 120 s")
     raciocinio = os.getenv("LLM_THINKING_LEVEL", "low").strip().lower()  # vazio = não enviar
     if raciocinio not in _NIVEIS_RACIOCINIO:
         raise invalida("LLM_THINKING_LEVEL desconhecido")
@@ -147,7 +149,7 @@ def _config():
         # Plano gratuito: lite direto (o flash vive dando 503). Com o plano pago, trocar via .env.
         "modelo": os.getenv("LLM_MODEL") or "gemini-3.5-flash-lite",
         "reserva": os.getenv("LLM_MODEL_FALLBACK") or None,
-        "timeout_s": timeout_s,
+        "timeout_ms": round(timeout_ms),
         "raciocinio": raciocinio,
     }
 
@@ -167,7 +169,7 @@ def _cliente_gemini():
         cfg = _config()  # valida (inclui GEMINI_API_KEY) antes de criar o cliente
         _cliente = genai.Client(
             api_key=os.environ["GEMINI_API_KEY"],
-            http_options=types.HttpOptions(timeout=int(cfg["timeout_s"] * 1000)),
+            http_options=types.HttpOptions(timeout=cfg["timeout_ms"]),
         )
     return _cliente
 

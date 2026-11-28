@@ -994,3 +994,21 @@ def test_telefone_bruto_nao_e_a_primeira_ocorrencia_invalida(monkeypatch):
 
     achados = [Ocorrencia("0 83 99812", 0, 10), Ocorrencia("(83) 99812-0000", 20, 35)]
     assert telefone_dos_tokens(achados) == ("+5583998120000", "(83) 99812-0000", False)
+
+
+# ---------------- 2ª revisão PR #8 — opcional: timeout validado em milissegundos ----------------
+@pytest.mark.parametrize("valor", ["0.0001", "0", "0.5", "1e308", "inf", "120.5", "-15"])
+def test_timeout_fora_da_faixa_em_ms_e_erro_de_config(monkeypatch, valor):
+    monkeypatch.setenv("LLM_TIMEOUT_S", valor)
+    chamadas = []
+    monkeypatch.setattr(extracao, "_chamar_llm", lambda m, t: chamadas.append(m) or json.dumps(SAIDA_MARIA))
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert exc.value.motivo == "config" and chamadas == []
+
+
+@pytest.mark.parametrize("valor,ms", [("1", 1000), ("15", 15000), ("2.5", 2500), ("120", 120000), (None, 15000)])
+def test_timeout_valido_vira_milissegundos(monkeypatch, valor, ms):
+    if valor is not None:
+        monkeypatch.setenv("LLM_TIMEOUT_S", valor)
+    assert extracao._config()["timeout_ms"] == ms
