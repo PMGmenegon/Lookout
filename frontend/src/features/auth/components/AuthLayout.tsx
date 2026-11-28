@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { AuthBackdrop } from './AuthBackdrop';
-import { InsightPanels } from './InsightPanels';
+import { AuthScene } from './AuthScene';
+import { AuthTicker } from './AuthTicker';
 import { Wordmark } from './Wordmark';
 
 interface AuthLayoutProps {
@@ -16,8 +16,8 @@ interface AuthLayoutProps {
 }
 
 /**
- * Fundo único em tela cheia (grafo + grade), barra com a marca, cartão central
- * com o formulário e, no desktop, a frase e os mini-painéis ao lado.
+ * Cena em tela cheia (rede de conexões + mini-painéis), barra com a marca,
+ * cartão central com o formulário, frase no canto e faixa de eventos.
  * O cartão vem antes da frase no DOM: é o primeiro conteúdo lido e focado.
  */
 export function AuthLayout({ pageTitle, title, subtitle, width = 'narrow', children, footer }: AuthLayoutProps) {
@@ -27,7 +27,7 @@ export function AuthLayout({ pageTitle, title, subtitle, width = 'narrow', child
 
   return (
     <div className="auth">
-      <AuthBackdrop />
+      <AuthScene />
 
       <header className="auth__bar">
         <Link className="auth__home" to="/" aria-label="Lookout — página inicial">
@@ -37,6 +37,11 @@ export function AuthLayout({ pageTitle, title, subtitle, width = 'narrow', child
           <Link className="auth__back" to="/">
             <span aria-hidden="true">←</span> Voltar ao site
           </Link>
+          <span className="auth-demo">
+            <span className="auth-demo__full">Ambiente de demonstração</span>
+            <span className="auth-demo__short">Demo</span>
+            <span className="auth-sr"> · dados fictícios</span>
+          </span>
           <span className="auth__badge" lang="en">
             Financial Security Intelligence
           </span>
@@ -60,11 +65,10 @@ export function AuthLayout({ pageTitle, title, subtitle, width = 'narrow', child
           <p className="auth__pitch-text">
             Transforme informações dispersas em inteligência acionável para proteger o ecossistema financeiro.
           </p>
-          <InsightPanels />
         </section>
       </main>
 
-      <footer className="auth__legal">Ambiente de demonstração · dados fictícios</footer>
+      <AuthTicker />
     </div>
   );
 }
