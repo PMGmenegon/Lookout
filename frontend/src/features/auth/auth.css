@@ -178,14 +178,12 @@
   display: flex;
   flex-direction: column;
   gap: var(--lk-s-8);
+  /* Sem card visual (fundo, borda, cantos e sombra removidos). O padding e a
+     borda de 1px transparente ficam para não mudar posição nem tamanho de
+     campos e botões. A rede do AuthScene já deixa uma zona livre em volta
+     deste bloco, então ela não passa por trás dos campos. */
   padding: var(--lk-s-10);
-  background: var(--lk-bg); /* opaco: o grafo não passa por trás dos campos */
-  border: 1px solid var(--lk-border-subtle);
-  border-radius: var(--lk-r-lg);
-  box-shadow:
-    inset 0 1px 0 rgba(242, 239, 232, 0.04),
-    0 2px 8px rgba(0, 0, 0, 0.4),
-    0 24px 64px -16px rgba(0, 0, 0, 0.6);
+  border: 1px solid transparent;
   animation: lk-rise-in var(--lk-dur-slow) var(--lk-ease);
 }
 
