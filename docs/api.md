@@ -17,8 +17,8 @@ Mudou algo aqui? Avise o time antes do merge. Os modelos citados estão em `back
 | GET | `/casos/{id}/grafo?cliente_id=` | — | `{"nodes": [...], "edges": [...]}` | pronta |
 | GET | `/redes/{caso_id}?cliente_id=` | — | `Rede` | pronta |
 | GET | `/redes/{caso_id}/dossie?cliente_id=` | — | `Dossie` | a fazer |
-| GET | `/redes/{caso_id}/acoes?cliente_id=` | — | `Acao[]` | a fazer |
-| POST | `/acoes/{acao_id}/execucoes` | `{"cliente_id", "caso_id", "analista", "passos_marcados": [bool]}` | `201` + `Execucao` | a fazer |
+| GET | `/redes/{caso_id}/acoes?cliente_id=` | — | `Acao[]` | pronta |
+| POST | `/acoes/{acao_id}/execucoes` | `{"cliente_id", "caso_id", "analista", "passos_marcados": [bool]}` | `201` + `Execucao` | pronta |
 
 ## Erros
 
@@ -75,6 +75,11 @@ Contagens, somas, janelas e tickets são calculados em Python. O Gemini só redi
 
 Modelos fixos em Python preenchidos com os números da rede. Sem LLM.
 
+- `bloqueio` e `coaf` só aparecem se a rede tiver conta do próprio cliente; `rc6` só se houver caso de outra instituição; `operadora` só se houver telefone.
+- Somas em reais usam só casos do próprio cliente, mais o que entrou em contas dele.
+
 ## `POST /acoes/{acao_id}/execucoes`
+
+Entrada: `{"caso_id", "cliente_id", "analista", "passos_marcados": [bool]}`. Responde 201 com `Execucao`; 422 se a ação não existir nessa rede ou se o número de passos não bater; 404 se o caso não for do cliente.
 
 Grava o registro de decisões na tabela `execucoes`. Não chama nenhum sistema externo: quem executa é o cliente, nos sistemas dele.
