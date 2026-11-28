@@ -1,1 +1,18 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#071B2C"/><path d="M9 22 15 11l8 5" fill="none" stroke="#A9BCCB" stroke-width="1.5" stroke-linecap="round"/><circle cx="9" cy="22" r="2.5" fill="#36A9E1"/><circle cx="15" cy="11" r="3" fill="#13BFA5"/><circle cx="23" cy="16" r="2.5" fill="#36A9E1"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Lookout</title>
+  <style>
+    :root { --bg: #07090d; --ink: #f2efe8; --accent: #13bfa5; }
+    @media (prefers-color-scheme: light) {
+      :root { --bg: #f3f1e9; --ink: #1c2d30; --accent: #096c61; }
+    }
+  </style>
+  <rect width="32" height="32" rx="7" fill="var(--bg)"/>
+  <circle cx="13.5" cy="13.5" r="8.5" fill="none" stroke="var(--ink)" stroke-width="2.5"/>
+  <path d="m20 20 7 7" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linecap="round"/>
+  <path d="m9 15 4.5-5 4.5 6" fill="none" stroke="var(--accent)" stroke-width="1.5" stroke-linecap="round"/>
+  <g fill="var(--accent)">
+    <circle cx="9" cy="15" r="1.75"/>
+    <circle cx="13.5" cy="10" r="1.75"/>
+    <circle cx="18" cy="16" r="1.75"/>
+  </g>
+</svg>

@@ -2,7 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { AuthScene } from './AuthScene';
 import { AuthTicker } from './AuthTicker';
-import { Wordmark } from './Wordmark';
+import { BrandLogo } from '../../../components/BrandLogo';
 import { ThemeToggle } from '../../../theme/ThemeToggle';
 
 interface AuthLayoutProps {
@@ -32,7 +32,7 @@ export function AuthLayout({ pageTitle, title, subtitle, width = 'narrow', child
 
       <header className="auth__bar">
         <Link className="auth__home" to="/" aria-label="Lookout — página inicial">
-          <Wordmark />
+          <BrandLogo className="wordmark" />
         </Link>
         <div className="auth__bar-end">
           <ThemeToggle />

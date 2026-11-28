@@ -4,17 +4,6 @@ import { api, ErroApi } from '../../../api'
 import type { Acao, Rede, StatusRede } from '../../../types/contrato'
 import { useLookout } from '../store'
 
-export function Logo({ size = 24 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true">
-      <path d="M6 22 L16 10 L26 20" fill="none" stroke="#C9CED6" strokeWidth="2.5" strokeLinecap="round" />
-      <circle cx="6" cy="22" r="4" fill="#8A94A6" />
-      <circle cx="16" cy="10" r="4" fill="#8A94A6" />
-      <circle cx="26" cy="20" r="4.5" fill="#F5A524" />
-    </svg>
-  )
-}
-
 /** Selo de confiança: verde ≥ 0,8 · âmbar 0,5–0,8 · cinza < 0,5 */
 export const Selo = ({ c }: { c: number | null | undefined }) =>
   c == null ? null : <span className={`cf ${c >= 0.8 ? 'a' : c >= 0.5 ? 'm' : 'z'}`} title="Confiança da IA">{Math.round(c * 100)}%</span>
