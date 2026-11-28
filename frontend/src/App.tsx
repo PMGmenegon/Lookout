@@ -48,6 +48,18 @@ export default function App() {
             </svg>
             lookout<span className="brand-period">.</span>
           </a>
+          <button
+            className="menu-toggle"
+            type="button"
+            aria-expanded={menuOpen}
+            aria-controls="nav-links"
+            aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
+            onClick={() => setMenuOpen(!menuOpen)}
+            ref={menuButton}
+          >
+            <span />
+            <span />
+          </button>
           <div
             className={`nav-links${menuOpen ? " is-open" : ""}`}
             id="nav-links"
@@ -62,18 +74,6 @@ export default function App() {
           <a className="button button-small nav-cta" href="#como-funciona">
             Ver como funciona <span aria-hidden="true">↗</span>
           </a>
-          <button
-            className="menu-toggle"
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="nav-links"
-            aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
-            onClick={() => setMenuOpen(!menuOpen)}
-            ref={menuButton}
-          >
-            <span />
-            <span />
-          </button>
         </nav>
       </header>
       <main id="conteudo">

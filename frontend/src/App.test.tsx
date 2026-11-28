@@ -73,6 +73,10 @@ describe("landing pública", () => {
     expect(document.activeElement).toBe(button);
     await user.keyboard("{Enter}");
     const nav = screen.getByRole("navigation");
+    await user.tab();
+    expect(document.activeElement).toBe(
+      within(nav).getByRole("link", { name: "Problema" }),
+    );
     await user.click(within(nav).getByRole("link", { name: "Problema" }));
     expect(button.getAttribute("aria-expanded")).toBe("false");
   });
