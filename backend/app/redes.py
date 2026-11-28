@@ -18,7 +18,7 @@ def _outro(ligacao: dict, caso_id: str) -> str:
 
 
 def _niveis(origem: str) -> tuple[dict[str, int], dict[str, tuple[str, float]]]:
-    """Nível 1 a 3 pela distância nas ligações exatas; nível 4 para quem só entra pelo roteiro."""
+    """Nível 1 a 3 pela distância nas ligações exatas; nível 4 para quem só entra pelo roteiro (e a cadeia dele)."""
     nivel, fronteira, roteiros = {origem: 1}, [origem], []
     while fronteira and len(nivel) < MAX_CASOS:
         proxima = []
@@ -37,6 +37,19 @@ def _niveis(origem: str) -> tuple[dict[str, int], dict[str, tuple[str, float]]]:
     for dentro, fora, score in roteiros:
         if fora not in nivel and score > similar.get(fora, ("", 0.0))[1]:
             similar[fora] = (dentro, score)
+    # Quem entrou só pelo roteiro traz junto os casos dos seus telefones e chaves (também nível 4):
+    # um relato com telefone novo e roteiro conhecido mostra a rede inteira. Roteiro de roteiro não conta.
+    fronteira = list(similar)
+    for i in fronteira:
+        nivel[i] = 4
+    while fronteira and len(nivel) < MAX_CASOS:
+        proxima = []
+        for l in db.repo.ligacoes_dos_casos(fronteira):
+            for a, b in ((l["caso_origem"], l["caso_destino"]), (l["caso_destino"], l["caso_origem"])):
+                if l["motivo"] != "roteiro" and a in fronteira and b not in nivel:
+                    nivel[b] = 4
+                    proxima.append(b)
+        fronteira = proxima
     return nivel, similar
 
 

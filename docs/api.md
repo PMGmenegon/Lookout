@@ -41,7 +41,7 @@ Um cliente nunca recebe `relato`, valor nem idade da vítima de um caso de outro
 3. Grava em `casos`.
 4. Telefone e chave Pix não nulos: upsert em `indicadores` e vínculo em `caso_indicador`.
 5. Ligação exata: outros casos com o mesmo indicador, de qualquer cliente, entram em `ligacoes` com `score = 1.0`. O indicador é o vínculo da Pessoa 1 (`telefone_de_vinculo` e `chave_de_vinculo`): telefone de contato e chave Pix do tipo telefone são o mesmo indicador (motivo `telefone`), e chave de tipo desconhecido não liga.
-6. Ligação por roteiro: embedding do `roteiro_resumo` e `casos_roteiro_parecido` com `ROTEIRO_LIMIAR`. Se o embedding falhar, segue sem essa ligação.
+6. Ligação por roteiro: embedding do `roteiro_resumo` e `casos_roteiro_parecido` com `ROTEIRO_LIMIAR` (padrão 0,90). No máximo 5 ligações por caso, e só com casos ainda não ligados por telefone ou chave. Exige `LLM_EMBEDDINGS_ATIVO=1`; desligado ou com falha, segue sem essa ligação.
 7. Devolve `CasoDetalhe` com o filtro de privacidade.
 
 ## `GET /casos/{id}/grafo`
@@ -61,7 +61,7 @@ Busca em largura nas ligações a partir do caso. `nivel` de cada `CasoRede`:
 | 1 | O próprio caso |
 | 2 | Mesmo telefone ou mesma chave do caso |
 | 3 | Cadeia de indicadores (ligado a um caso de nível 2 ou 3) |
-| 4 | Só pelo roteiro (`roteiro_similar_a` e `similaridade` preenchidos) |
+| 4 | Só pelo roteiro. O caso parecido traz `roteiro_similar_a` e `similaridade`; os casos ligados a ele por telefone ou chave também vêm no nível 4, com esses dois campos `null` |
 
 Caso de outro cliente: `valor` e `idade_vitima` vêm `null` e `instituicao` vem "Outra instituição".
 
@@ -92,6 +92,8 @@ Grava o registro de decisões na tabela `execucoes`. Não chama nenhum sistema e
 python -m scripts.carregar_redes            # pode rodar de novo sem duplicar
 python -m scripts.carregar_redes --limpar   # apaga os casos da carga antes de gravar
 ```
+
+Com `LLM_EMBEDDINGS_ATIVO=1` no `.env`, a carga grava também o embedding do roteiro de cada caso. Sem isso, um relato com telefone e chave novos não entra na rede pelo roteiro.
 
 O 25º caso de cada rede é o relato colado na demo. Ele precisa trazer o telefone e a chave do cenário para se ligar à rede:
 

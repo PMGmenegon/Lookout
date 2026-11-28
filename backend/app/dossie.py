@@ -37,13 +37,26 @@ def _insights(rede, f) -> list[Insight]:
     cli, lista = f["cliente"], []
     exatos = [c for c in rede.casos if c.nivel < 4]
     so_roteiro = [c for c in rede.casos if c.nivel == 4]
-    if len(rede.casos) > 1:
+    diretos = [c for c in so_roteiro if c.similaridade]
+    indicadores = f"{_n(len(f['telefones']), 'número', 'números')} e {_n(len(f['chaves']), 'chave', 'chaves')} em comum"
+    if len(exatos) == 1 and diretos:
+        # O caso de origem não tem telefone nem chave conhecidos: entrou só pelo roteiro.
+        maior = round(max(c.similaridade for c in diretos) * 100)
+        lista.append(Insight(
+            texto=(
+                f"É uma única operação, não {len(rede.casos)} golpes soltos. Este caso usa telefone e chave novos, mas o "
+                f"roteiro é o mesmo de {_n(len(diretos), 'caso', 'casos')} da rede (até {maior}% de similaridade); "
+                f"os {len(so_roteiro)} casos já conhecidos se ligam por {indicadores}."
+            ),
+            confianca="media", rotulo="Confiança média: ligação só pelo roteiro", evidencias=[c.id for c in diretos],
+        ))
+    elif len(rede.casos) > 1:
         texto = (
-            f"É uma única operação, não {len(rede.casos)} golpes soltos. {_n(len(exatos), 'caso se liga', 'casos se ligam')} "
-            f"por {_n(len(f['telefones']), 'número', 'números')} e {_n(len(f['chaves']), 'chave', 'chaves')} em comum"
+            f"É uma única operação, não {len(rede.casos)} golpes soltos. "
+            f"{_n(len(exatos), 'caso se liga', 'casos se ligam')} por {indicadores}"
         )
         if so_roteiro:
-            sims = ", ".join(f"{round((c.similaridade or 0) * 100)}%" for c in so_roteiro)
+            sims = ", ".join(f"{round(c.similaridade * 100)}%" for c in diretos)
             texto += f"; {_n(len(so_roteiro), 'outro entra', 'outros entram')} só pelo roteiro ({sims} de similaridade)"
         lista.append(Insight(texto=texto + ".", confianca="alta", evidencias=[c.id for c in exatos]))
     if f["contas"]:
