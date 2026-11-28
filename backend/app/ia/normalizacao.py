@@ -168,9 +168,10 @@ _SEQ_NUMERICA = re.compile(r"\+?\d[\d\s().\-/]*\d")
 _SO_MASCARA = re.compile(r"[\d\s().+/-]+")
 _PEDACO_TELEFONE = re.compile(r"\+?\(?\d{1,5}\)?(?:-\d{4})?")  # "+55", "(83)", "9", "9812", "99812-0000"
 _MAX_GRUPOS = 6  # "+55 83 9 9812 0000" = 5 grupos separados por espaço
-# "Meu WhatsApp é (83) ...", "meu número: 83 ...": posse da VÍTIMA logo antes do número.
+# "Meu WhatsApp é (83) ...", "meu CPF: 529...", "minha chave pix é ...": posse da VÍTIMA logo antes do identificador.
 _POSSE_VITIMA = re.compile(
-    r"\b(?:meu|minha)\s+(?:n[uú]mero|telefone|tel|celular|cel|whats\w*|zap|contato)"
+    r"\b(?:meu|minha)\s+(?:n[uú]mero|telefone|tel|celular|cel|whats\w*|zap|contato|cpf|cnpj|documento|"
+    r"e-?mail|chave(?:\s+pix)?|pix)"
     r"(?:\s+(?:pessoal|de\s+contato))?\s*(?:é|e|eh|:|=|-)?\s*(?:o\s+)?\(?\s*$",
     re.IGNORECASE,
 )
@@ -292,10 +293,22 @@ def _posse_da_vitima(antes: str) -> bool:
     return not _FALA_CITADA.search(frase)
 
 
+def papel_do_identificador(valor: str | None, relato: str) -> str | None:
+    """Papel do identificador segundo o relato, olhando cada ocorrência (token inteiro):
+    "vitima"  -> toda ocorrência vem logo após posse da vítima ("meu telefone é ...");
+    "incerto" -> parte das ocorrências é posse da vítima e parte não;
+    "outro"   -> nenhuma ocorrência é posse da vítima;
+    None      -> o identificador não está no relato.
+    Só "outro" pode gerar vínculo."""
+    achados = ocorrencias(valor, relato)
+    if not achados:
+        return None
+    da_vitima = [_posse_da_vitima(relato[max(0, o.inicio - 80) : o.inicio]) for o in achados]
+    if all(da_vitima):
+        return "vitima"
+    return "incerto" if any(da_vitima) else "outro"
+
+
 def e_telefone_da_vitima(valor: str | None, relato: str) -> bool:
-    """True se TODA ocorrência do número no relato vem logo após posse da vítima ("meu número é ...")
-    fora de fala citada do golpista."""
-    if not valor:
-        return False
-    achados = _ocorrencias_numericas(valor, relato)
-    return bool(achados) and all(_posse_da_vitima(relato[max(0, o.inicio - 80) : o.inicio]) for o in achados)
+    """True se TODA ocorrência do número no relato vem logo após posse da vítima, fora de fala citada."""
+    return papel_do_identificador(valor, relato) == "vitima"

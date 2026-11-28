@@ -639,3 +639,58 @@ def test_token_inteiro_confere_pela_forma_canonica(monkeypatch, relato, chave, v
     r = _extrair_chave(monkeypatch, relato, chave, trecho=relato)
     assert chave_de_vinculo(r.dinheiro.chave_pix, r.dinheiro.tipo_chave) == vinculo
     assert r.confianca.chave_pix == 0.96
+
+
+# ---------------- revisão PR #8 — 2: papel do identificador (via extrair) ----------------
+def _vinculos(r):
+    from app.ia.normalizacao import chave_de_vinculo, telefone_de_vinculo
+
+    return telefone_de_vinculo(r.contato.telefone), chave_de_vinculo(r.dinheiro.chave_pix, r.dinheiro.tipo_chave)
+
+
+def test_telefone_da_vitima_nao_vira_contato_nem_chave(monkeypatch):
+    relato = "Meu telefone é (83) 99111-2222. Paguei via Pix para outra pessoa."
+    responder(monkeypatch, saida(telefone_golpista="(83) 99111-2222", telefone_trecho="Meu telefone é (83) 99111-2222",
+                                 chave_pix="(83) 99111-2222", chave_pix_trecho="Meu telefone é (83) 99111-2222",
+                                 confianca=dict(SAIDA_MARIA["confianca"])))
+    r = extracao.extrair(relato, HOJE)
+    assert _vinculos(r) == (None, None)
+    assert r.contato.telefone_bruto is None and r.confianca.telefone == 0 and r.confianca.chave_pix == 0
+
+
+CASOS_VITIMA_E_DESTINO = [
+    # (relato, identificador da vítima, chave de destino, vínculo esperado da chave de destino)
+    ("Meu telefone é (83) 99111-2222. Paguei via Pix para golpe@exemplo.com.",
+     "(83) 99111-2222", "golpe@exemplo.com", "email:golpe@exemplo.com"),
+    ("Meu CPF é 529.982.247-25 e mandei o pix pro CNPJ 11.222.333/0001-81 que ele passou.",
+     "529.982.247-25", "11.222.333/0001-81", "cnpj:11222333000181"),
+    ("meu e-mail é maria@exemplo.com; ele pediu pix na chave " + UUID_RELATO + ".",
+     "maria@exemplo.com", UUID_RELATO, f"aleatoria:{UUID_RELATO}"),
+    ("Minha chave pix é 83 99111-2222, mas eu mandei pro celular dele (81) 98765-4321.",
+     "83 99111-2222", "(81) 98765-4321", "telefone:+5581987654321"),
+]
+
+
+@pytest.mark.parametrize("relato,da_vitima,destino,vinculo", CASOS_VITIMA_E_DESTINO)
+def test_so_a_chave_de_destino_gera_vinculo(monkeypatch, relato, da_vitima, destino, vinculo):
+    # O modelo devolve o identificador da vítima como chave: descartado.
+    r = _extrair_chave(monkeypatch, relato, da_vitima, trecho=relato)
+    assert _vinculos(r)[1] is None and r.confianca.chave_pix == 0
+    # O modelo devolve a chave de destino: vínculo.
+    r = _extrair_chave(monkeypatch, relato, destino, trecho=relato)
+    assert _vinculos(r)[1] == vinculo and r.confianca.chave_pix > 0
+
+
+def test_identificador_com_papel_incerto_nao_gera_vinculo(monkeypatch):
+    # O mesmo número aparece como da vítima e como da ligação do golpista: papel incerto.
+    relato = "Meu número é 83 98888-7777 e ele me ligou do 83 98888-7777 pedindo pix pra esse mesmo número."
+    responder(monkeypatch, saida(telefone_golpista="83 98888-7777", telefone_trecho="ligou do 83 98888-7777",
+                                 chave_pix="83 98888-7777", chave_pix_trecho="ligou do 83 98888-7777",
+                                 confianca=dict(SAIDA_MARIA["confianca"])))
+    assert _vinculos(extracao.extrair(relato, HOJE)) == (None, None)
+
+
+def test_fala_citada_do_golpista_gera_vinculo_de_chave(monkeypatch):
+    relato = 'ele disse "minha chave pix é golpe@exemplo.com" e eu mandei 500'
+    r = _extrair_chave(monkeypatch, relato, "golpe@exemplo.com", trecho="minha chave pix é golpe@exemplo.com")
+    assert _vinculos(r)[1] == "email:golpe@exemplo.com"

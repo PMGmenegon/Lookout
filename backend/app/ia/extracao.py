@@ -14,11 +14,11 @@ from zoneinfo import ZoneInfo
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
 from app.ia.normalizacao import (
-    e_telefone_da_vitima,
     evidencia,
     limpar_roteiro,
     normalizar_chave,
     normalizar_telefone,
+    papel_do_identificador,
 )
 from app.schemas import (
     Canal,
@@ -281,10 +281,15 @@ def _data_hora(valor: str | None) -> datetime | None:
 
 
 def _com_evidencia(campo: str, valor: str | None, trecho: str | None, relato: str) -> tuple[str | None, float]:
-    """Descarta o indicador que não está escrito no relato; devolve (valor, teto de confiança)."""
+    """Descarta o indicador que não está escrito no relato ou que não é (com certeza) do golpista;
+    devolve (valor, teto de confiança)."""
     teto = evidencia(valor, trecho, relato)
     if valor and teto == 0:
         log.warning("IA: %s sem evidência no relato; descartado", campo)  # só o nome do campo
+        return None, 0.0
+    papel = papel_do_identificador(valor, relato)
+    if valor and papel != "outro":
+        log.warning("IA: %s com papel %s no relato; descartado", campo, papel)  # papel é categoria fixa
         return None, 0.0
     return valor, teto
 
@@ -292,9 +297,6 @@ def _com_evidencia(campo: str, valor: str | None, trecho: str | None, relato: st
 def montar_registro(s: SaidaLLM, relato: str) -> RegistroCaso:
     """Normalização determinística da saída do LLM -> contrato. Pública para testes."""
     tel_bruto, teto_tel = _com_evidencia("telefone", s.telefone_golpista, s.telefone_trecho, relato)
-    if tel_bruto and e_telefone_da_vitima(tel_bruto, relato):
-        log.warning("IA: telefone é da vítima segundo o relato; descartado")
-        tel_bruto, teto_tel = None, 0.0
     chave_bruta, teto_chave = _com_evidencia("chave_pix", s.chave_pix, s.chave_pix_trecho, relato)
     telefone = normalizar_telefone(tel_bruto)
     # Contexto para desempatar CPF x telefone: só o trecho que conferiu literalmente com o relato.
