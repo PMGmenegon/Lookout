@@ -1613,3 +1613,37 @@ def test_config_invalida_da_503_no_post_casos(monkeypatch, repo, var, valor):
     )
     assert resposta.status_code == 503
     assert repo.casos == {}  # nada foi gravado
+
+
+# ---------------- revisão PR #11 — 3: hora por extenso ----------------
+@pytest.mark.parametrize(
+    "relato,devolvido",
+    [
+        ("Ontem transferi às nove e meia.", "2026-11-27T09:30:00-03:00"),
+        ("ontem às nove fiz o pix", "2026-11-27T09:00:00-03:00"),
+        ("foi às três da tarde", "2026-11-27T15:00:00-03:00"),
+        ("mandei umas dez e quinze", "2026-11-27T10:15:00-03:00"),
+        ("lá pelas onze horas ele ligou", "2026-11-27T11:00:00-03:00"),
+        ("às vinte e duas mandei o pix", "2026-11-27T22:00:00-03:00"),
+        ("paguei ao meio-dia", "2026-11-27T12:00:00-03:00"),
+        ("paguei à meia-noite", "2026-11-27T00:00:00-03:00"),
+        ("por volta das sete da manhã", "2026-11-27T07:00:00-03:00"),
+    ],
+)
+def test_hora_por_extenso_e_preservada(monkeypatch, relato, devolvido):
+    r = _extrair_data(monkeypatch, relato, devolvido, conf=0.92)
+    assert r.dinheiro.data_hora.isoformat() == devolvido and r.confianca.data_hora == 0.92
+
+
+@pytest.mark.parametrize(
+    "relato,devolvido,esperado_hora,teto",
+    [
+        ("transferi dia 20/11", "2026-11-20T09:30:00-03:00", 12, 0.5),  # só o dia: meio-dia
+        ("fiz as duas transferências ontem", "2026-11-27T14:00:00-03:00", 12, 0.5),  # "as duas" é artigo + número
+        ("ontem à noite mandei", "2026-11-27T20:00:00-03:00", 20, 0.5),  # só período
+        ("de manhã fiz três pix", "2026-11-27T09:00:00-03:00", 9, 0.5),  # "três pix" não é hora
+    ],
+)
+def test_controles_data_sem_hora_e_periodo(monkeypatch, relato, devolvido, esperado_hora, teto):
+    r = _extrair_data(monkeypatch, relato, devolvido, conf=0.92)
+    assert r.dinheiro.data_hora.hour == esperado_hora and r.confianca.data_hora == teto

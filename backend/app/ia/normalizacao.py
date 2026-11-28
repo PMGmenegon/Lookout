@@ -433,8 +433,18 @@ def e_telefone_da_vitima(valor: str | None, relato: str) -> bool:
 
 
 # ---------------- data/hora: o relato traz hora explícita? ----------------
+# Horas por extenso ("nove", "três", "vinte e duas"...).
+_HORA_EXTENSO = (
+    r"(?:uma|um|duas|dois|tr[êe]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|treze|qu?atorze|catorze|"
+    r"quinze|dezesseis|dezessete|dezoito|dezenove|vinte(?:\s+e\s+(?:uma|um|duas|dois|tr[êe]s))?)"
+)
 _HORA_EXPLICITA = re.compile(
-    r"\b\d{1,2}\s*(?:h|hs|hrs?|horas?)\b"  # 15h, 9 horas
+    # Por extenso só com marca de hora (evita "fiz as duas transferências"):
+    r"\b(?:às|pelas|umas|lá\s+pelas|por\s+volta\s+das)\s+" + _HORA_EXTENSO + r"\b"  # às nove
+    + r"|\b" + _HORA_EXTENSO + r"\s+e\s+(?:meia|quinze|vinte|trinta|quarenta|dez|cinco)\b"  # nove e meia
+    + r"|\b" + _HORA_EXTENSO + r"\s+horas?\b"  # nove horas
+    + r"|\b" + _HORA_EXTENSO + r"\s+d[ae]\s+(?:manhã|manha|tarde|noite|madrugada)\b"  # três da tarde
+    + r"|\b\d{1,2}\s*(?:h|hs|hrs?|horas?)\b"  # 15h, 9 horas
     r"|\b\d{1,2}h\d{2}\b"  # 14h30
     r"|\b\d{1,2}:\d{2}\b"  # 14:12
     r"|\b(?:às|as|pelas|umas|lá\s+pelas)\s+\d{1,2}\b"  # às 9
