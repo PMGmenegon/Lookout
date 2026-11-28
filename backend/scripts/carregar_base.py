@@ -3,6 +3,7 @@
 import argparse
 import copy
 import json
+import os
 import uuid
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
@@ -14,10 +15,13 @@ from app.schemas import RegistroCaso
 
 NAMESPACE = uuid.UUID("6c6f6f6b-6f75-4000-8000-000000000000")
 ARQUIVO = Path(__file__).resolve().parents[2] / "dados" / "redes.json"
+ARQUIVO_BACKEND = Path(__file__).resolve().parents[1] / "dados" / "redes.json"
 
 
 def ler_base():
-    return json.loads(ARQUIVO.read_text(encoding="utf-8"))
+    caminho = os.getenv("LOOKOUT_DADOS")
+    arquivo = Path(caminho) if caminho else (ARQUIVO if ARQUIVO.is_file() else ARQUIVO_BACKEND)
+    return json.loads(arquivo.read_text(encoding="utf-8"))
 
 
 def montar_execucoes(dados: dict, hoje: date) -> list[dict]:
