@@ -36,6 +36,12 @@ Elas vão em base64 no campo `prints` do `POST /casos`; com print, o texto pode 
 estruturado, o caso mostra as miniaturas, lidas de `GET /casos/{id}/anexos` (`api.anexosCaso`). No modo mock, os
 prints ficam só na memória do navegador e a imagem não é lida: o relato em texto continua obrigatório.
 
+## Página pública para os jurados
+
+`/enviar` não exige login. O jurado cola um relato (ou escolhe um dos três exemplos), clica em "Estruturar com IA"
+e vê a ficha extraída, a confiança por campo e até 5 ligações com casos anteriores. Usa só `src/api`, então
+funciona inteira no modo simulado (`VITE_USE_MOCK=true`) e, com o back ligado, cria o caso de verdade.
+
 ## A combinar com P1/P2 (contrato)
 
 1. **Resolvido:** o back usa `citibank`/`inst_*` e `/redes/{codigo}`.
