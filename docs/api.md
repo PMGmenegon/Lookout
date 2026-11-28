@@ -83,3 +83,23 @@ Modelos fixos em Python preenchidos com os números da rede. Sem LLM.
 Entrada: `{"caso_id", "cliente_id", "analista", "passos_marcados": [bool]}`. Responde 201 com `Execucao`; 422 se a ação não existir nessa rede ou se o número de passos não bater; 404 se o caso não for do cliente.
 
 Grava o registro de decisões na tabela `execucoes`. Não chama nenhum sistema externo: quem executa é o cliente, nos sistemas dele.
+
+## Carga das redes da demo
+
+`backend/scripts/carregar_redes.py` grava 4 redes fictícias (LK-07, LK-11, LK-15 e LK-19), com 24 casos cada, em instituições de A a E. Rode dentro de `backend/`:
+
+```
+python -m scripts.carregar_redes            # pode rodar de novo sem duplicar
+python -m scripts.carregar_redes --limpar   # apaga os casos da carga antes de gravar
+```
+
+O 25º caso de cada rede é o relato colado na demo. Ele precisa trazer o telefone e a chave do cenário para se ligar à rede:
+
+| Rede | Telefone | Chave |
+|---|---|---|
+| LK-07 falsa central | (84) 99877-0055 | contato.seguranca@exemplo.com |
+| LK-11 falso parente | (81) 98765-0055 | pagamentos.rapidos@exemplo.com |
+| LK-15 falso emprego | (83) 99654-0055 | 4f2a9c1e-0000-4c7b-8e21-000000000055 |
+| LK-19 falsa venda | (81) 99123-0055 | vendas.imports@exemplo.com |
+
+Valores, idades e contas da carga são simulados.

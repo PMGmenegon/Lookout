@@ -124,8 +124,8 @@ def criar_caso(cliente_id: str, relato: str) -> CasoDetalhe:
     return _montar_detalhe(caso)
 
 
-def obter_caso(caso_id: str, cliente_id: str) -> CasoDetalhe:
-    """Caso de outro cliente responde igual a caso inexistente."""
+def conferir_dono(caso_id: str, cliente_id: str) -> dict:
+    """Linha do caso, se for do cliente. Caso de outro cliente responde igual a caso inexistente."""
     try:
         uuid.UUID(caso_id)
     except ValueError:
@@ -133,7 +133,11 @@ def obter_caso(caso_id: str, cliente_id: str) -> CasoDetalhe:
     casos = db.repo.obter_casos([caso_id])
     if not casos or casos[0]["cliente_id"] != cliente_id:
         raise CasoNaoEncontrado
-    return _montar_detalhe(casos[0])
+    return casos[0]
+
+
+def obter_caso(caso_id: str, cliente_id: str) -> CasoDetalhe:
+    return _montar_detalhe(conferir_dono(caso_id, cliente_id))
 
 
 def _no_indicador(tipo: str, valor: str) -> dict:

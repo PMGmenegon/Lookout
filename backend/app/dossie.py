@@ -19,8 +19,8 @@ LIMITES = [
     "O dossiê apoia a decisão do analista; não substitui a análise de PLD nem a do jurídico.",
 ]
 PROMPT = (
-    "Você redige dossiês de fraude em português para um analista. Reescreva a conclusão e cada item de forma "
-    "clara e direta, em 1 ou 2 frases cada. Use somente os números que já estão no texto original de cada item, "
+    "Você revisa dossiês de fraude em português para um analista. Deixe a conclusão e cada item claros e diretos, "
+    "em 1 ou 2 frases cada, mudando o mínimo possível e sem alterar o sentido de nenhuma afirmação. Use somente os números que já estão no texto original de cada item, "
     "sem calcular, arredondar nem inventar nada. Devolva JSON no formato "
     '{"conclusao": "...", "textos": ["...", "..."]}, com um texto por item, na mesma ordem.'
 )

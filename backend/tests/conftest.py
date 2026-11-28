@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from app import db  # noqa: E402
+from app import db, redes  # noqa: E402
 
 
 class RepoFalso:
@@ -65,4 +65,5 @@ class RepoFalso:
 def repo(monkeypatch):
     falso = RepoFalso()
     monkeypatch.setattr(db, "repo", falso)
+    redes._cache.clear()
     return falso

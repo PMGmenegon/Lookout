@@ -1,5 +1,6 @@
 """Rede de casos de uma quadrilha: busca em largura nas ligações e privacidade (Pessoa 2)."""
 
+import time
 from datetime import datetime
 
 from app import casos, db
@@ -7,6 +8,8 @@ from app.ia.extracao import FUSO
 from app.schemas import CasoRede, Indicador, Rede, RegistroCaso
 
 MAX_CASOS = 200
+CACHE_S = 30
+_cache: dict[tuple[str, str], tuple[float, Rede]] = {}
 OUTRA = "Outra instituição"
 
 
@@ -43,8 +46,21 @@ def _momento(caso: dict, registro: RegistroCaso) -> datetime:
 
 
 def montar_rede(caso_id: str, cliente_id: str) -> Rede:
-    """Fluxo do GET /redes/{caso_id}. Lança CasoNaoEncontrado se o caso não for do cliente."""
-    casos.obter_caso(caso_id, cliente_id)
+    """Fluxo do GET /redes/{caso_id}. Lança CasoNaoEncontrado se o caso não for do cliente.
+
+    A tela pede rede, dossiê e ações em sequência; o cache curto evita refazer a busca a cada uma.
+    """
+    agora = time.monotonic()
+    guardada = _cache.get((caso_id, cliente_id))
+    if guardada and agora - guardada[0] < CACHE_S:
+        return guardada[1]
+    rede = _montar(caso_id, cliente_id)
+    _cache[(caso_id, cliente_id)] = (agora, rede)
+    return rede
+
+
+def _montar(caso_id: str, cliente_id: str) -> Rede:
+    casos.conferir_dono(caso_id, cliente_id)
     nivel, similar = _niveis(caso_id)
     linhas = {c["id"]: c for c in db.repo.obter_casos([*nivel, *similar])}
     registros = {i: RegistroCaso.model_validate(c["registro"]) for i, c in linhas.items()}
@@ -85,7 +101,8 @@ def montar_rede(caso_id: str, cliente_id: str) -> Rede:
         )
     lista.sort(key=lambda c: (c.nivel, c.dia, c.hora, c.id))
 
-    origem = linhas[caso_id]
+    # O caso criado pela API não tem código; herda o da rede em que entrou.
+    origem = next((c for c in [linhas[caso_id], *linhas.values()] if c.get("rede_codigo")), linhas[caso_id])
     tipologia = registros[caso_id].contato.tipologia.value.replace("_", " ")
     return Rede(
         id=origem.get("rede_codigo") or f"LK-{caso_id[:4].upper()}",
