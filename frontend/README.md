@@ -1,6 +1,10 @@
 # Lookout · frontend
 
-Landing page puramente visual, em **React + TypeScript + Vite**. Não usa backend, APIs, variáveis de ambiente ou segredos. A ficha e o grafo são ilustrações com dados fictícios, não integrações funcionais com Pix, MED, DICT ou Banco Central.
+Frontend único em **React + TypeScript + Vite**. A landing em `/` é puramente visual e não usa backend, APIs, variáveis de ambiente ou segredos. A ficha e o grafo são ilustrações com dados fictícios, não integrações funcionais com Pix, MED, DICT ou Banco Central.
+
+As telas existentes de autenticação continuam em `/login`, `/cadastro` e `/recuperar-senha`, com seus componentes e provider preservados. Os links **Entrar** e **Criar conta** da landing abrem `/login` e `/cadastro`. O serviço de autenticação permanece não configurado, como no frontend original.
+
+Todo o código está nesta pasta: landing em `src/features/landing/`, autenticação em `src/features/auth/`, componentes compartilhados em `src/components/`. Os estilos da landing são limitados a `.landing-page` para não alterar as telas de autenticação.
 
 ## Rodar localmente
 
@@ -19,7 +23,7 @@ npm run build
 npm run preview
 ```
 
-O resultado está em `dist/`. Diferentemente da especificação original de HTML puro, esta versão segue o pedido atualizado de React, TypeScript e Vite: execute com Vite em vez de abrir o HTML por duplo clique. Google Fonts fornece Inter e JetBrains Mono, com fontes locais de fallback.
+O resultado está em `dist/`. Diferentemente da especificação original de HTML puro, esta versão segue o pedido atualizado de React, TypeScript e Vite: execute com Vite em vez de abrir o HTML por duplo clique. Google Fonts fornece Inter e JetBrains Mono na landing e IBM Plex Sans nas telas de autenticação, com fontes locais de fallback.
 
 ## Publicar na Vercel
 

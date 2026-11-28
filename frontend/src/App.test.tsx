@@ -1,8 +1,22 @@
+// @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
-import App from "./App";
+import { App as RoutedApp } from "./App";
+import { MemoryRouter } from "react-router-dom";
+import { AuthServiceProvider } from "./features/auth/services/AuthServiceContext";
+import { notConfiguredAuthService } from "./features/auth/services/notConfiguredAuthService";
+
+function App({ path = "/" }: { path?: string }) {
+  return (
+    <MemoryRouter initialEntries={[path]}>
+      <AuthServiceProvider service={notConfiguredAuthService}>
+        <RoutedApp />
+      </AuthServiceProvider>
+    </MemoryRouter>
+  );
+}
 
 beforeEach(() => {
   vi.stubGlobal(
@@ -22,6 +36,28 @@ afterEach(() => {
 });
 
 describe("landing pública", () => {
+  it.each([
+    ["/login", "Bem-vindo de volta."],
+    ["/cadastro", "Comece a proteger melhor."],
+    ["/recuperar-senha", "Recupere seu acesso."],
+  ])("preserva a tela existente em %s", (path, heading) => {
+    const { container } = render(<App path={path} />);
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(heading);
+    expect(container.querySelector(".landing-page")).toBeNull();
+  });
+
+  it.each([
+    ["Entrar", "Bem-vindo de volta."],
+    ["Criar conta", "Comece a proteger melhor."],
+  ])("abre a tela existente pelo link %s da landing", async (link, heading) => {
+    const user = userEvent.setup();
+    const { container } = render(<App />);
+    await user.click(screen.getByRole("link", { name: link }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(heading);
+    expect(container.querySelector(".landing-page")).toBeNull();
+    expect(document.body.classList.contains("motion-ready")).toBe(false);
+  });
+
   it("mantém todas as âncoras de navegação e fontes válidas", () => {
     const { container } = render(<App />);
     const anchors =
