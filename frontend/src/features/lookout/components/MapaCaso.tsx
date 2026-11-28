@@ -28,17 +28,17 @@ export function MapaCaso({ g, raiz, W, H, mini }: { g: GrafoCaso | null | undefi
       {g.edges.map((e, i) => {
         const a = P[e.source], b = P[e.target]
         if (!a || !b) return null
-        return <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} stroke={e.label === 'roteiro' ? '#3b6ea8' : e.label === 'telefone' ? '#f5a524' : '#9aa1ac'} strokeWidth={mini ? 1.2 : 1.7} strokeDasharray={e.label === 'roteiro' ? '5 4' : undefined} opacity={0.9} />
+        return <line key={i} x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} style={{ stroke: e.label === 'roteiro' ? 'var(--blue)' : e.label === 'telefone' ? 'var(--amber)' : 'var(--mut2)' }} strokeWidth={mini ? 1.2 : 1.7} strokeDasharray={e.label === 'roteiro' ? '5 4' : undefined} opacity={0.9} />
       })}
       {g.nodes.map((n) => {
         const [x, y] = P[n.id]
-        const texto = { fontSize: 12, fill: '#3c4656', paintOrder: 'stroke' as const, stroke: '#fff', strokeWidth: 4 }
+        const texto = { fontSize: 12, style: { fill: 'var(--ink2)', stroke: 'var(--surface)' }, paintOrder: 'stroke' as const, strokeWidth: 4 }
         if (n.type === 'caso') {
           const eh = n.id === raiz, r = eh ? (mini ? 7 : 11) : mini ? 4.5 : 8
           return (
             <g key={n.id}>
-              {eh && <circle cx={x} cy={y} r={r + 6} fill="rgb(245 165 36/.16)" />}
-              <circle cx={x} cy={y} r={r} fill={eh ? '#f5a524' : n.proprio ? '#3b6ea8' : '#b7bdc7'} stroke="#fff" strokeWidth={2} />
+              {eh && <circle cx={x} cy={y} r={r + 6} style={{ fill: 'var(--amber)' }} opacity={0.18} />}
+              <circle cx={x} cy={y} r={r} style={{ fill: eh ? 'var(--amber)' : n.proprio ? 'var(--blue)' : 'var(--grey)', stroke: 'var(--surface)' }} strokeWidth={2} />
               {!mini && <text x={x} y={y + r + 15} textAnchor="middle" {...texto}>{eh ? 'este caso' : n.proprio ? n.label || CLIENTE.nome : 'outra instituição'}</text>}
             </g>
           )
@@ -47,9 +47,9 @@ export function MapaCaso({ g, raiz, W, H, mini }: { g: GrafoCaso | null | undefi
         return (
           <g key={n.id}>
             {n.type === 'telefone'
-              ? <rect x={x - q} y={y - q} width={2 * q} height={2 * q} rx={2} fill="#f5a524" />
-              : <rect x={x - q * 0.8} y={y - q * 0.8} width={q * 1.6} height={q * 1.6} rx={1} fill="#16202e" transform={`rotate(45 ${x} ${y})`} />}
-            {!mini && <text x={x} y={y - q - 7} textAnchor="middle" {...texto} fontSize={11.5} fontFamily="JetBrains Mono,monospace" fill="#5b6575">{n.label}</text>}
+              ? <rect x={x - q} y={y - q} width={2 * q} height={2 * q} rx={2} style={{ fill: 'var(--amber)' }} />
+              : <rect x={x - q * 0.8} y={y - q * 0.8} width={q * 1.6} height={q * 1.6} rx={1} style={{ fill: 'var(--chave)' }} transform={`rotate(45 ${x} ${y})`} />}
+            {!mini && <text x={x} y={y - q - 7} textAnchor="middle" {...texto} style={{ fill: 'var(--mut)', stroke: 'var(--surface)' }} fontSize={11.5} fontFamily="JetBrains Mono,monospace">{n.label}</text>}
           </g>
         )
       })}
@@ -60,11 +60,11 @@ export function MapaCaso({ g, raiz, W, H, mini }: { g: GrafoCaso | null | undefi
 export function LegendaCaso() {
   return (
     <div className="leg">
-      <span><i style={{ background: '#f5a524' }} />Este caso</span>
-      <span><i style={{ background: '#3b6ea8' }} />{CLIENTE.nome}</span>
-      <span><i style={{ background: '#b7bdc7' }} />Outra instituição</span>
-      <span><i style={{ background: '#f5a524', borderRadius: 2 }} />Telefone</span>
-      <span><i style={{ background: '#16202e', borderRadius: 1 }} />Chave</span>
+      <span><i style={{ background: 'var(--amber)' }} />Este caso</span>
+      <span><i style={{ background: 'var(--blue)' }} />{CLIENTE.nome}</span>
+      <span><i style={{ background: 'var(--grey)' }} />Outra instituição</span>
+      <span><i style={{ background: 'var(--amber)', borderRadius: 2 }} />Telefone</span>
+      <span><i style={{ background: 'var(--chave)', borderRadius: 1 }} />Chave</span>
       <span>- - - roteiro (IA)</span>
     </div>
   )

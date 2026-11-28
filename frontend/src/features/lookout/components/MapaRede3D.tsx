@@ -4,6 +4,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 're
 import ForceGraph3D, { type ForceGraphMethods, type LinkObject, type NodeObject } from 'react-force-graph-3d'
 import type { CasoRede, Indicador } from '../../../types/contrato'
 import { brl, CLIENTE, ddmm, TIPO } from '../../../lib/formatos'
+import type { PaletaGrafo } from '../tema'
 
 export interface No {
   id: string
@@ -28,10 +29,10 @@ export interface Mapa3DApi {
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!)
 const idDe = (x: string | No) => (typeof x === 'string' ? x : x.id)
 
-export function corNo(n: No) {
-  if (n.k === 'caso') return n.raiz ? '#f5a524' : n.own ? '#3b6ea8' : '#b7bdc7'
-  if (n.ok) return '#30a46c'
-  return n.k === 'tel' ? '#e8a23a' : n.i?.conta_propria ? '#e5484d' : '#16202e'
+export function corNo(n: No, p: PaletaGrafo) {
+  if (n.k === 'caso') return n.raiz ? p.raiz : n.own ? p.cliente : p.outra
+  if (n.ok) return p.contido
+  return n.k === 'tel' ? p.telefone : n.i?.conta_propria ? p.conta : p.chave
 }
 
 function rotulo(n: No) {
@@ -49,9 +50,10 @@ interface Props {
   vizinhos: Set<string>
   onSelecionar: (id: string | null) => void
   onParouGiro: () => void
+  cores: PaletaGrafo
 }
 
-const MapaRede3D = forwardRef<Mapa3DApi, Props>(function MapaRede3D({ dados, sel, vizinhos, onSelecionar, onParouGiro }, ref) {
+const MapaRede3D = forwardRef<Mapa3DApi, Props>(function MapaRede3D({ dados, sel, vizinhos, onSelecionar, onParouGiro, cores }, ref) {
   const fg = useRef<ForceGraphMethods<NodeObject<No>, LinkObject<No, Lig>>>(undefined)
   const caixa = useRef<HTMLDivElement>(null)
   const [tam, setTam] = useState({ w: 0, h: 0 })
@@ -117,7 +119,6 @@ const MapaRede3D = forwardRef<Mapa3DApi, Props>(function MapaRede3D({ dados, sel
     },
   }))
 
-  const apagado = 'rgba(190,196,205,0.25)'
   return (
     <div ref={caixa} className="g3d" onPointerDown={onParouGiro}>
       {tam.w > 0 && (
@@ -127,24 +128,24 @@ const MapaRede3D = forwardRef<Mapa3DApi, Props>(function MapaRede3D({ dados, sel
           height={tam.h}
           graphData={dados}
           controlType="orbit"
-          backgroundColor="#fbfaf8"
+          backgroundColor={cores.fundo}
           showNavInfo={false}
           nodeRelSize={5}
           nodeResolution={20}
           nodeOpacity={0.95}
           nodeVal={(n) => (n.k === 'caso' ? (n.raiz ? 9 : n.own ? 3.2 : 2.4) : n.k === 'tel' ? 1.6 : n.i?.conta_propria ? 2.2 : 1.1)}
-          nodeColor={(n) => (!sel || vizinhos.has(n.id) ? corNo(n) : apagado)}
+          nodeColor={(n) => (!sel || vizinhos.has(n.id) ? corNo(n, cores) : cores.apagado)}
           nodeLabel={rotulo}
           linkColor={(l) => {
-            const base = l.k === 'tel' ? '#f0b54a' : l.k === 'rot' ? '#3b6ea8' : '#c3c8d0'
+            const base = l.k === 'tel' ? cores.ligTelefone : l.k === 'rot' ? cores.ligRoteiro : cores.ligChave
             if (!sel) return base
-            return idDe(l.source as string | No) === sel || idDe(l.target as string | No) === sel ? base : 'rgba(200,205,212,0.18)'
+            return idDe(l.source as string | No) === sel || idDe(l.target as string | No) === sel ? base : cores.ligApagada
           }}
           linkWidth={(l) => (l.k === 'rot' ? 1.1 : l.k === 'tel' ? 1 : 0.6)}
           linkOpacity={0.85}
           linkDirectionalParticles={(l) => (l.k === 'rot' ? 3 : 0)}
           linkDirectionalParticleWidth={2.2}
-          linkDirectionalParticleColor={() => '#3b6ea8'}
+          linkDirectionalParticleColor={() => cores.ligRoteiro}
           linkDirectionalParticleSpeed={0.006}
           onNodeClick={(n) => onSelecionar(n.id)}
           onBackgroundClick={() => onSelecionar(null)}

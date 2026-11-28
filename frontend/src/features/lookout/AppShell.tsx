@@ -5,6 +5,7 @@ import { modoApi } from '../../api'
 import { CLIENTE } from '../../lib/formatos'
 import { LookoutProvider, useLookout } from './store'
 import { Logo, STATUS_COR, useAcoes } from './components/comum'
+import { BotaoTema, TemaProvider, useTema } from './tema'
 import './lookout.css'
 
 /** Cada tela preenche a barra do topo (trilha e controles à direita). */
@@ -17,7 +18,7 @@ const ICONES = {
   acoes: <><path d="M9 11l3 3L22 4" /><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" /></>,
 }
 const Icone = ({ k }: { k: keyof typeof ICONES }) => (
-  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#5b6575" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONES[k]}</svg>
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{ICONES[k]}</svg>
 )
 
 function BarraLateral() {
@@ -57,6 +58,7 @@ function BarraLateral() {
       <div className="org">
         <div className="lg">{CLIENTE.nome[0]}</div>
         <div><b>{CLIENTE.nome}</b><span>Prevenção a fraudes · Pix</span></div>
+        <BotaoTema />
       </div>
       <button className="reset" title="Equivale a dados/reset_demo.py" onClick={async () => { await reiniciar(); navigate('/app') }}>Reiniciar demo</button>
       {import.meta.env.DEV && <div className="modo" style={{ padding: '4px 10px' }}>{modoApi}</div>}
@@ -71,9 +73,10 @@ function Toast() {
 
 function Moldura() {
   const [topo, setTopo] = useState<{ trilha: ReactNode; direita?: ReactNode }>({ trilha: null })
+  const { tema } = useTema()
   return (
     <TopoCtx.Provider value={setTopo}>
-      <div className="lk">
+      <div className="lk" data-tema={tema}>
         <BarraLateral />
         <div className="main">
           <div className="tb">
@@ -91,8 +94,10 @@ function Moldura() {
 
 export function AppShell() {
   return (
-    <LookoutProvider>
-      <Moldura />
-    </LookoutProvider>
+    <TemaProvider>
+      <LookoutProvider>
+        <Moldura />
+      </LookoutProvider>
+    </TemaProvider>
   )
 }
