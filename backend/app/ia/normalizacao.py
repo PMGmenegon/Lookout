@@ -194,7 +194,7 @@ def _canon_digitos(digitos: str) -> str:
 
 
 def _numeros_escritos(texto: str):
-    """Cada número escrito no texto, separadamente: (posição, dígitos).
+    """Cada número escrito no texto, separadamente: (posição, dígitos, trecho original).
 
     Uma sequência como "20/11 83 9 9812 0000" gera janelas de grupos contíguos
     ("20/11", "83 9 9812 0000", ...), nunca uma cadeia única com todos os dígitos.
@@ -207,38 +207,78 @@ def _numeros_escritos(texto: str):
                 if j > i and any(not _PEDACO_TELEFONE.fullmatch(g.group()) for g in grupos[i : j + 1]):
                     break
                 trecho = seq.group()[grupos[i].start() : grupos[j].end()]
-                yield seq.start() + grupos[i].start(), re.sub(r"\D", "", trecho)
+                yield seq.start() + grupos[i].start(), re.sub(r"\D", "", trecho), trecho
 
 
-def _ocorrencias_numericas(valor: str, texto: str) -> list[int]:
-    """Posições onde um número escrito no texto é IGUAL ao valor (ignorando máscara, 0 e +55)."""
+class Ocorrencia(NamedTuple):
+    """Um token inteiro do relato que confere com o valor devolvido pelo modelo."""
+
+    texto: str  # como está escrito no relato (com máscara/prefixo)
+    inicio: int
+    fim: int
+
+
+_BORDA_EMAIL_ANTES = r"(?<![\w.+%-])"
+_TOKEN_EMAIL = re.compile(_BORDA_EMAIL_ANTES + r"[\w.+%-]+@[\w-]+(?:\.[\w-]+)+(?![\w@-])")
+_TOKEN_UUID = re.compile(
+    r"(?<![0-9a-z-])(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})(?![0-9a-z-])",
+    re.IGNORECASE,
+)
+_BORDAS = ".,;:!?\"'()[]<>{}"
+
+
+def _ocorrencias_numericas(valor: str, texto: str) -> list[Ocorrencia]:
+    """Números escritos no texto IGUAIS ao valor (ignorando máscara, 0 e +55)."""
     alvo = _canon_digitos(re.sub(r"\D", "", valor))
     if len(alvo) < 6:
         return []
-    return sorted({pos for pos, digitos in _numeros_escritos(texto) if _canon_digitos(digitos) == alvo})
+    achados = {}
+    for pos, digitos, trecho in _numeros_escritos(texto):
+        if _canon_digitos(digitos) == alvo:
+            achados.setdefault(pos, Ocorrencia(trecho, pos, pos + len(trecho)))
+    return [achados[k] for k in sorted(achados)]
+
+
+def ocorrencias(valor: str | None, texto: str | None) -> list[Ocorrencia]:
+    """Tokens INTEIROS do texto que conferem com o valor. Nunca substring de outro token:
+    "ana@example.com" não confere com "joana@example.com", nem um pedaço de UUID com o UUID."""
+    if not valor or not texto:
+        return []
+    v = valor.strip().strip(_BORDAS)
+    if not v:
+        return []
+    if "@" in v:
+        alvo = v.casefold()
+        return [Ocorrencia(m.group(), m.start(), m.end()) for m in _TOKEN_EMAIL.finditer(texto) if m.group().casefold() == alvo]
+    if (u := canonizar_uuid(v)) is not None:
+        return [Ocorrencia(m.group(), m.start(), m.end()) for m in _TOKEN_UUID.finditer(texto) if canonizar_uuid(m.group()) == u]
+    if _SO_MASCARA.fullmatch(v):
+        return _ocorrencias_numericas(v, texto)
+    # Texto livre: palavras inteiras, sem colar em e-mail/UUID/número vizinho (sem "-", "@", ".x" nas bordas).
+    padrao = r"(?<![\w@.\-])" + r"\s+".join(map(re.escape, v.split())) + r"(?![\w@\-]|\.\w)"
+    return [Ocorrencia(m.group(), m.start(), m.end()) for m in re.finditer(padrao, texto, re.IGNORECASE)]
 
 
 def aparece_no_texto(valor: str | None, texto: str | None) -> bool:
-    """O valor está escrito no texto? Números: igual a um número escrito (ignora máscara). Resto: sem caixa/espaços."""
-    if not valor or not texto:
-        return False
-    if _SO_MASCARA.fullmatch(valor.strip()):
-        return bool(_ocorrencias_numericas(valor, texto))
-    v = _norm(valor)
-    if v in _norm(texto):
-        return True
-    alnum = re.sub(r"[\W_]", "", v)
-    return len(alnum) >= 8 and alnum in re.sub(r"[\W_]", "", _norm(texto))
+    return bool(ocorrencias(valor, texto))
+
+
+def _spans_do_trecho(trecho: str | None, relato: str) -> list[tuple[int, int]]:
+    if not trecho or not trecho.split():
+        return []
+    padrao = r"\s+".join(map(re.escape, trecho.split()))
+    return [m.span() for m in re.finditer(padrao, relato, re.IGNORECASE)]
 
 
 def evidencia(valor: str | None, trecho: str | None, relato: str) -> float:
-    """Teto de confiança pela evidência: 1.0 trecho literal do relato contendo o valor;
-    0.5 o valor está no relato mas o trecho citado não confere; 0.0 sem evidência (descartar)."""
-    if not valor:
+    """Teto de confiança pela evidência: 1.0 o token está dentro de um trecho literal do relato;
+    0.5 o token está no relato mas o trecho citado não confere; 0.0 sem evidência (descartar)."""
+    achados = ocorrencias(valor, relato)
+    if not achados:
         return 0.0
-    if trecho and _norm(trecho) in _norm(relato) and aparece_no_texto(valor, trecho):
-        return 1.0
-    return 0.5 if aparece_no_texto(valor, relato) else 0.0
+    spans = _spans_do_trecho(trecho, relato)
+    dentro = any(a <= o.inicio and o.fim <= b for o in achados for a, b in spans)
+    return 1.0 if dentro else 0.5
 
 
 def _posse_da_vitima(antes: str) -> bool:
@@ -257,5 +297,5 @@ def e_telefone_da_vitima(valor: str | None, relato: str) -> bool:
     fora de fala citada do golpista."""
     if not valor:
         return False
-    posicoes = _ocorrencias_numericas(valor, relato)
-    return bool(posicoes) and all(_posse_da_vitima(relato[max(0, p - 80) : p]) for p in posicoes)
+    achados = _ocorrencias_numericas(valor, relato)
+    return bool(achados) and all(_posse_da_vitima(relato[max(0, o.inicio - 80) : o.inicio]) for o in achados)

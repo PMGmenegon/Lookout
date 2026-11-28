@@ -594,3 +594,48 @@ def test_telefone_de_contato_e_chave_telefone_tem_mesmo_vinculo():
     assert chave_de_vinculo(chave.valor, chave.tipo) == chave.vinculo
     assert chave_de_vinculo("83998120050", "desconhecida") is None
     assert telefone_de_vinculo(None) is None
+
+
+# ---------------- revisão PR #8 — 1: evidência por token inteiro (via extrair) ----------------
+def _extrair_chave(monkeypatch, relato, chave, trecho=None, **campos):
+    responder(monkeypatch, saida(chave_pix=chave, chave_pix_trecho=trecho, confianca=dict(SAIDA_MARIA["confianca"]), **campos))
+    return extracao.extrair(relato, HOJE)
+
+
+UUID_RELATO = "123e4567-e89b-12d3-a456-426614174000"
+
+
+@pytest.mark.parametrize(
+    "relato,chave",
+    [
+        ("Fiz um Pix para joana@example.com.", "ana@example.com"),  # sufixo do e-mail do relato
+        ("Fiz um Pix para joana@example.com.", "joana@example"),  # prefixo
+        ("Fiz um Pix para joana@example.com.", "example.com"),  # domínio solto
+        ("Fiz um Pix para joana@example.com.br", "joana@example.com"),  # prefixo de e-mail mais longo
+        ("Fiz um Pix para joana.silva@example.com", "silva@example.com"),
+        (f"chave {UUID_RELATO} no app", "e89b-12d3-a456-426614174000"),  # sufixo do UUID
+        (f"chave {UUID_RELATO} no app", "123e4567-e89b-12d3-a456"),  # prefixo do UUID
+        (f"chave {UUID_RELATO} no app", "23e4567-e89b-12d3-a456-426614174000"),  # 1 caractere a menos
+        ("chave 0123e4567-e89b-12d3-a456-426614174000 no app", UUID_RELATO),  # UUID dentro de token maior
+    ],
+)
+def test_chave_que_e_pedaco_de_outro_token_do_relato_e_descartada(monkeypatch, relato, chave):
+    r = _extrair_chave(monkeypatch, relato, chave, trecho=relato)
+    assert r.dinheiro.chave_pix is None and r.dinheiro.tipo_chave == TipoChave.desconhecida
+    assert r.confianca.chave_pix == 0
+
+
+@pytest.mark.parametrize(
+    "relato,chave,vinculo",
+    [
+        ("Fiz um Pix para Joana@Example.com.", "joana@example.com", "email:joana@example.com"),
+        (f"chave {UUID_RELATO.upper()}, no app", UUID_RELATO, f"aleatoria:{UUID_RELATO}"),
+        (f"chave {UUID_RELATO.replace('-', '')} no app", UUID_RELATO, f"aleatoria:{UUID_RELATO}"),
+    ],
+)
+def test_token_inteiro_confere_pela_forma_canonica(monkeypatch, relato, chave, vinculo):
+    from app.ia.normalizacao import chave_de_vinculo
+
+    r = _extrair_chave(monkeypatch, relato, chave, trecho=relato)
+    assert chave_de_vinculo(r.dinheiro.chave_pix, r.dinheiro.tipo_chave) == vinculo
+    assert r.confianca.chave_pix == 0.96
