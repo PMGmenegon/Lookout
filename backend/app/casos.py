@@ -17,6 +17,7 @@ log = logging.getLogger(__name__)
 
 CLIENTES = {"fintech_a": "Fintech A", "fintech_b": "Fintech B"}
 RELATO_MINIMO = 20
+LIMIAR_PADRAO = "0.90"  # com 0.80, falso parente ligava com falsa central no teste real da Pessoa 1
 
 
 class CasoNaoEncontrado(Exception):
@@ -42,6 +43,15 @@ def _gerar_embedding(texto: str) -> list[float] | None:
     except ImportError:
         return None
     return gerar_embedding(texto)
+
+
+def _texto_do_roteiro(registro: RegistroCaso) -> str:
+    """O fingerprint da Pessoa 1 separa melhor os golpes do que o resumo cru; sem o módulo, vai o resumo."""
+    try:
+        from app.ia.fingerprint import fingerprint
+    except ImportError:
+        return registro.contato.roteiro_resumo
+    return fingerprint(registro)
 
 
 def vinculos(registro: RegistroCaso) -> dict[str, tuple[str, str]]:
@@ -82,22 +92,22 @@ def _ligar_por_indicadores(caso_id: str, registro: RegistroCaso) -> None:
     db.repo.inserir_ligacoes(list({(l["caso_destino"], l["motivo"]): l for l in novas}.values()))
 
 
-def _ligar_por_roteiro(caso_id: str, roteiro: str) -> None:
+def _ligar_por_roteiro(caso_id: str, registro: RegistroCaso) -> None:
     """Falha aqui nunca vira erro para o usuário: o caso fica só sem a ligação por roteiro."""
-    if not roteiro:
+    if not registro.contato.roteiro_resumo:
         return
     try:
-        embedding = _gerar_embedding(roteiro)
+        embedding = _gerar_embedding(_texto_do_roteiro(registro))
         if not embedding:
             return
         db.repo.salvar_embedding(caso_id, embedding)
-        limiar = float(os.getenv("ROTEIRO_LIMIAR", "0.80"))
+        limiar = float(os.getenv("ROTEIRO_LIMIAR") or LIMIAR_PADRAO)
         parecidos = db.repo.roteiros_parecidos(embedding, limiar, caso_id)
         db.repo.inserir_ligacoes(
             [{"caso_origem": caso_id, "caso_destino": p["id"], "motivo": "roteiro", "score": p["similaridade"]} for p in parecidos]
         )
     except Exception as e:
-        log.warning("Ligação por roteiro falhou no caso %s: %s", caso_id, str(e)[:200])
+        log.warning("Ligação por roteiro falhou no caso %s: %s", caso_id, type(e).__name__)
 
 
 def _montar_detalhe(caso: dict) -> CasoDetalhe:
@@ -142,7 +152,7 @@ def criar_caso(cliente_id: str, relato: str) -> CasoDetalhe:
     registro = extrair(relato, datetime.now(FUSO))
     caso = db.repo.inserir_caso(cliente_id, relato, registro.model_dump(mode="json"), registro.contato.roteiro_resumo)
     _ligar_por_indicadores(caso["id"], registro)
-    _ligar_por_roteiro(caso["id"], registro.contato.roteiro_resumo)
+    _ligar_por_roteiro(caso["id"], registro)
     return _montar_detalhe(caso)
 
 
