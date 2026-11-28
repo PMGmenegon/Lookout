@@ -20,7 +20,17 @@ FUSO = ZoneInfo("America/Fortaleza")
 
 
 class ErroIA(Exception):
-    """A IA não respondeu (ou respondeu lixo) depois de todas as tentativas."""
+    """A IA não respondeu (ou respondeu lixo) depois de todas as tentativas.
+
+    A mensagem é sempre genérica (pode ir para o usuário). `motivo` é só a categoria
+    ("validacao", "provedor", "config"), nunca conteúdo do relato ou da resposta.
+    """
+
+    MENSAGEM = "Serviço de IA indisponível no momento."
+
+    def __init__(self, motivo: str = "provedor"):
+        super().__init__(self.MENSAGEM)
+        self.motivo = motivo
 
 
 # ---------- saída bruta do LLM (não é o contrato; vira RegistroCaso depois) ----------
@@ -90,7 +100,7 @@ def _cliente_gemini():
 
         chave = os.getenv("GEMINI_API_KEY")
         if not chave:
-            raise ErroIA("GEMINI_API_KEY não configurada")
+            raise ErroIA("config")
         _cliente = genai.Client(
             api_key=chave,
             http_options=types.HttpOptions(timeout=int(_config()["timeout_s"] * 1000)),
@@ -139,38 +149,78 @@ def _montar_entrada(relato: str, hoje: datetime, erro_anterior: str | None = Non
     dia = ["segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo"][hoje.weekday()]
     texto = f"Hoje é {dia}, {hoje.strftime('%d/%m/%Y %H:%M')} (fuso -03:00).\n<relato>\n{relato}\n</relato>"
     if erro_anterior:
-        texto += f"\n\nSua resposta anterior foi inválida ({erro_anterior[:300]}). Devolva o JSON corrigido."
+        texto += f"\n\n{erro_anterior}"
     return texto
+
+
+def _campos_com_erro(e: ValidationError) -> list[str]:
+    """Só nomes de campo e tipo do erro (ex.: "valor:float_parsing"); nunca o valor rejeitado."""
+    conhecidos = set(SaidaLLM.model_fields) | set(_ConfiancaLLM.model_fields)
+    campos = set()
+    for err in e.errors(include_input=False, include_url=False, include_context=False):
+        # Chave inventada pelo modelo também é texto dele: não ecoa.
+        partes = [str(p) if p in conhecidos or isinstance(p, int) else "<desconhecido>" for p in err.get("loc", ())]
+        loc = ".".join(partes) or "<json>"
+        campos.add(f"{loc}:{err.get('type', '?')}")
+    return sorted(campos)
+
+
+def _pedido_correcao(campos: list[str]) -> str:
+    """Prompt de correção sem nenhum valor da resposta anterior, só campos e regras."""
+    return (
+        "Sua resposta anterior foi inválida nestes campos: " + ", ".join(campos[:10]) + ". "
+        "Devolva o JSON completo do schema: enums só com os valores permitidos, números como número "
+        "(sem texto), confiança entre 0 e 1, data_hora em ISO 8601, campo ausente = null."
+    )
+
+
+def _descrever_erro(e: Exception) -> str:
+    """Classe + código/status HTTP do provedor, sem a mensagem (que pode trazer o corpo da resposta)."""
+    partes = [type(e).__name__]
+    for attr in ("code", "status"):
+        v = getattr(e, attr, None)
+        if isinstance(v, (int, str)) and len(str(v)) <= 40:
+            partes.append(str(v))
+    return " ".join(partes)
+
+
+def _cota_estourada(e: Exception) -> bool:
+    if getattr(e, "code", None) == 429 or getattr(e, "status", None) == "RESOURCE_EXHAUSTED":
+        return True
+    texto = str(e)  # só para detectar; nunca logado
+    return "429" in texto or "RESOURCE_EXHAUSTED" in texto
 
 
 def _obter_saida(relato: str, hoje: datetime) -> SaidaLLM:
     cfg = _config()
     tentativas = [cfg["modelo"], cfg["modelo"]] + ([cfg["reserva"]] if cfg["reserva"] else [])
-    erro_validacao: str | None = None
-    ultimo_erro: Exception | None = None
+    pedido_correcao: str | None = None
+    motivo = "provedor"
     corrigiu = False
     i = 0
     while i < len(tentativas):
         modelo = tentativas[i]
         try:
-            bruto = _chamar_llm(modelo, _montar_entrada(relato, hoje, erro_validacao))
+            bruto = _chamar_llm(modelo, _montar_entrada(relato, hoje, pedido_correcao))
             return SaidaLLM.model_validate_json(bruto)
         except ValidationError as e:
-            ultimo_erro = e
-            log.warning("IA: JSON inválido do %s: %s", modelo, e.errors()[:2])
-            if not corrigiu:  # 1 tentativa extra mandando o erro ao modelo
+            motivo = "validacao"
+            campos = _campos_com_erro(e)
+            log.warning("IA: JSON inválido do %s (tentativa %d): campos=%s", modelo, i + 1, campos)
+            if not corrigiu:  # 1 tentativa extra mandando ao modelo só os campos com erro
                 corrigiu = True
-                erro_validacao = str(e)
+                pedido_correcao = _pedido_correcao(campos)
                 continue
         except Exception as e:  # timeout, 429, 5xx, rede
-            ultimo_erro = e
-            log.warning("IA: falha no %s (tentativa %d): %s", modelo, i + 1, str(e)[:200])
-            if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+            motivo = "provedor"
+            log.warning("IA: falha no %s (tentativa %d): %s", modelo, i + 1, _descrever_erro(e))
+            if _cota_estourada(e):
                 # Cota por minuto estourada: repetir o mesmo modelo não adianta; vai pro reserva.
                 while i + 1 < len(tentativas) and tentativas[i + 1] == modelo:
                     i += 1
         i += 1
-    raise ErroIA(f"IA indisponível: {ultimo_erro}")
+    # from None: o erro original (com corpo da resposta/valores) não vai junto no traceback.
+    raise ErroIA(motivo) from None
 
 
 def _data_hora(valor: str | None) -> datetime | None:

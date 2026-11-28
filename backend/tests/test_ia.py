@@ -174,3 +174,76 @@ def test_modelo_padrao_e_o_lite(monkeypatch):
 @pytest.mark.parametrize("bruto,esperado", [("+1 650-253-0000", "+16502530000"), ("+351 912 345 678", "+351912345678")])
 def test_telefone_estrangeiro(bruto, esperado):
     assert normalizar_telefone(bruto) == esperado
+
+
+# ---------------- item 1: nada do conteúdo vaza em log, correção, reserva ou ErroIA ----------------
+MARCADOR = "MARCADOR_SINTETICO_9f3a"
+
+
+def _sem_marcador(caplog, chamadas, exc):
+    assert MARCADOR not in caplog.text
+    assert all(MARCADOR not in t for t in chamadas[1:])  # a 1ª chamada é o relato (sem marcador)
+    assert MARCADOR not in str(exc.value) and MARCADOR not in repr(exc.value)
+    assert exc.value.__cause__ is None and exc.value.__suppress_context__
+    assert str(exc.value) == extracao.ErroIA.MENSAGEM
+
+
+@pytest.mark.parametrize(
+    "resposta",
+    [
+        json.dumps(dict(SAIDA_MARIA, valor=MARCADOR)),  # float_parsing ecoaria o input
+        json.dumps(dict(SAIDA_MARIA, canal=MARCADOR)),  # enum ecoaria o input
+        json.dumps(dict(SAIDA_MARIA, confianca={"telefone": MARCADOR})),  # aninhado
+        '{"valor": "' + MARCADOR + '", ',  # JSON quebrado
+    ],
+)
+def test_validacao_nao_vaza_valor_rejeitado(monkeypatch, caplog, resposta):
+    monkeypatch.setenv("LLM_MODEL", "principal")
+    monkeypatch.setenv("LLM_MODEL_FALLBACK", "reserva")
+    chamadas, modelos = [], []
+
+    def falso(modelo, texto):
+        modelos.append(modelo)
+        chamadas.append(texto)
+        return resposta
+
+    monkeypatch.setattr(extracao, "_chamar_llm", falso)
+    with caplog.at_level("DEBUG"), pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair("relato qualquer de golpe", HOJE)
+    assert "reserva" in modelos  # passou pela reserva e mesmo assim não vazou
+    assert "Sua resposta anterior foi inválida" in chamadas[1]
+    _sem_marcador(caplog, chamadas, exc)
+    assert exc.value.motivo == "validacao"
+
+
+def test_erro_do_provedor_nao_vaza_corpo(monkeypatch, caplog):
+    monkeypatch.setenv("LLM_MODEL", "principal")
+    monkeypatch.setenv("LLM_MODEL_FALLBACK", "reserva")
+    chamadas = []
+
+    class ErroProvedor(Exception):
+        code = 500
+        status = "INTERNAL"
+
+    def falso(modelo, texto):
+        chamadas.append(texto)
+        raise ErroProvedor(f"500 INTERNAL {{'echo': '{MARCADOR}'}}")
+
+    monkeypatch.setattr(extracao, "_chamar_llm", falso)
+    with caplog.at_level("DEBUG"), pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair("relato qualquer de golpe", HOJE)
+    assert len(chamadas) == 3
+    assert "ErroProvedor 500 INTERNAL" in caplog.text  # classe e código continuam visíveis
+    _sem_marcador(caplog, chamadas, exc)
+    assert exc.value.motivo == "provedor"
+
+
+def test_chave_inventada_pelo_modelo_nao_e_ecoada():
+    from pydantic import ValidationError
+
+    try:
+        extracao.SaidaLLM.model_validate({"valor": "x", "confianca": {"canal": "y"}})
+    except ValidationError as e:
+        campos = extracao._campos_com_erro(e)
+    assert campos == ["confianca.canal:float_parsing", "valor:float_parsing"]
+    assert MARCADOR not in extracao._pedido_correcao(campos)
