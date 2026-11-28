@@ -273,3 +273,80 @@ def test_dois_telefones_em_comum_viram_uma_ligacao_so(extrator, repo):
     criar("citibank", RELATO_MARIA)
     assert len(criar("inst_b", RELATO_JOAO).json()["ligacoes"]) == 1
     assert len(repo.ligacoes) == 1
+
+
+PNG = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=="
+
+
+@pytest.fixture
+def com_prints(monkeypatch, repo):
+    """Troca a extração com prints por uma falsa e guarda o que ela recebeu."""
+    recebido = []
+    monkeypatch.setattr(casos, "_extrair_com_prints", lambda relato, prints: recebido.append((relato, prints)) or registro())
+    return recebido
+
+
+def test_caso_com_print_chama_a_extracao_de_imagem_e_guarda_o_anexo(com_prints, repo):
+    corpo = {"cliente_id": "citibank", "relato": RELATO_MARIA, "prints": [{"mime": "image/png", "dados": PNG}]}
+    r = cliente.post("/casos", json=corpo)
+    assert r.status_code == 201
+    relato, prints = com_prints[0]
+    assert relato == RELATO_MARIA and [(d[:4], m) for d, m in prints] == [(b"\x89PNG", "image/png")]
+    anexos = cliente.get(f"/casos/{r.json()['caso_id']}/anexos", params={"cliente_id": "citibank"})
+    assert anexos.status_code == 200 and anexos.json() == [{"ordem": 1, "mime": "image/png", "dados": PNG}]
+    assert PNG not in r.text  # a ficha não carrega a imagem
+
+
+def test_print_aceita_data_url_e_dispensa_relato_longo(com_prints):
+    corpo = {"cliente_id": "citibank", "relato": "", "prints": [{"mime": "image/png", "dados": f"data:image/png;base64,{PNG}"}]}
+    assert cliente.post("/casos", json=corpo).status_code == 201
+
+
+def test_anexos_de_outro_cliente_respondem_404(com_prints):
+    corpo = {"cliente_id": "citibank", "relato": RELATO_MARIA, "prints": [{"mime": "image/png", "dados": PNG}]}
+    caso = cliente.post("/casos", json=corpo).json()["caso_id"]
+    assert cliente.get(f"/casos/{caso}/anexos", params={"cliente_id": "inst_b"}).status_code == 404
+
+
+@pytest.mark.parametrize("prints, trecho", [
+    ([{"mime": "image/png", "dados": PNG}] * 3, "no máximo 2"),
+    ([{"mime": "image/png", "dados": "isto não é base64!"}], "Imagem inválida"),
+    ([{"mime": "image/jpeg", "dados": PNG}], "Imagem inválida"),  # o conteúdo não bate com o tipo
+    ([{"mime": "application/pdf", "dados": PNG}], "Imagem inválida"),
+    ([{"mime": "image/png"}], "Imagem inválida"),
+])
+def test_print_invalido_responde_422_sem_chamar_a_ia(com_prints, prints, trecho):
+    r = cliente.post("/casos", json={"cliente_id": "citibank", "relato": RELATO_MARIA, "prints": prints})
+    assert r.status_code == 422 and trecho in r.json()["detail"] and com_prints == []
+
+
+def test_print_grande_demais_responde_422(com_prints, monkeypatch):
+    monkeypatch.setattr(casos, "MAX_BYTES_PRINT", 10)
+    r = cliente.post("/casos", json={"cliente_id": "citibank", "relato": RELATO_MARIA, "prints": [{"mime": "image/png", "dados": PNG}]})
+    assert r.status_code == 422 and "4 MB" in r.json()["detail"]
+
+
+def test_print_ilegivel_responde_422_e_falha_da_ia_503(repo, monkeypatch):
+    from app.ia.extracao import ErroIA
+
+    corpo = {"cliente_id": "citibank", "relato": RELATO_MARIA, "prints": [{"mime": "image/png", "dados": PNG}]}
+    for motivo, status in (("validacao", 422), ("provedor", 503)):
+        def falha(relato, prints, motivo=motivo):
+            raise ErroIA(motivo)
+        monkeypatch.setattr(casos, "_extrair_com_prints", falha)
+        assert cliente.post("/casos", json=corpo).status_code == status
+    assert repo.casos == {}
+
+
+def test_falha_ao_guardar_o_print_nao_derruba_o_caso(com_prints, repo, monkeypatch):
+    monkeypatch.setattr(repo, "inserir_anexos", lambda caso_id, anexos: 1 / 0)
+    corpo = {"cliente_id": "citibank", "relato": RELATO_MARIA, "prints": [{"mime": "image/png", "dados": PNG}]}
+    assert cliente.post("/casos", json=corpo).status_code == 201
+
+
+def test_caso_sem_print_segue_pelo_fluxo_de_texto(extrator, com_prints):
+    extrator.append(registro())
+    r = criar("citibank", RELATO_MARIA)
+    assert r.status_code == 201 and com_prints == []
+    assert cliente.get(f"/casos/{r.json()['caso_id']}/anexos", params={"cliente_id": "citibank"}).json() == []
+

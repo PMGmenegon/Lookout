@@ -15,7 +15,7 @@ load_dotenv()
 
 from app import acoes, casos, db, dossie, redes  # noqa: E402  (depois do load_dotenv)
 from app.ia.extracao import ErroIA, FUSO  # noqa: E402
-from app.schemas import Acao, CasoDetalhe, Dossie, Execucao, ItemCaixa, Rede, RedeResumo  # noqa: E402
+from app.schemas import Acao, Anexo, CasoDetalhe, Dossie, Execucao, ItemCaixa, Rede, RedeResumo  # noqa: E402
 
 if os.getenv("LOOKOUT_BANCO") == "memoria":
     from app.repo_memoria import RepoMemoria
@@ -50,6 +50,7 @@ class NovoCaso(BaseModel):
     nome_vitima: str | None = Field(default=None, max_length=80)
     idade_vitima: int | None = Field(default=None, ge=0, le=120)
     canal_entrada: str | None = Field(default=None, max_length=40)
+    prints: list[dict] = Field(default_factory=list)  # opcional: [{"mime": "image/png", "dados": "<base64>"}]
 
 
 @app.exception_handler(RequestValidationError)
@@ -72,13 +73,19 @@ def _validar_cliente(cliente_id: str) -> None:
 def criar_caso(entrada: NovoCaso):
     _validar_cliente(entrada.cliente_id)
     relato = entrada.relato.strip()
-    if len(relato) < casos.RELATO_MINIMO:
+    try:
+        prints = casos.ler_prints(entrada.prints)
+    except casos.PrintInvalido as erro:
+        raise HTTPException(422, str(erro)) from None
+    if len(relato) < casos.RELATO_MINIMO and not prints:  # com print, o texto pode vir curto ou vazio
         raise HTTPException(422, "Escreva um pouco mais sobre o que aconteceu.")
     try:
         return casos.criar_caso(entrada.cliente_id, relato, entrada.nome_vitima, entrada.idade_vitima,
-                                entrada.canal_entrada)
+                                entrada.canal_entrada, prints)
     except ErroIA as erro:
         log.warning("POST /casos: IA falhou (motivo=%s)", erro.motivo)  # "config" = chave ou variável errada
+        if prints and erro.motivo == "validacao":  # print ilegível ou texto somado grande demais
+            raise HTTPException(422, "Não foi possível ler o print. Envie uma imagem mais nítida ou cole o texto.") from None
         raise HTTPException(503, "A IA demorou para responder. Tente de novo.") from None
 
 
@@ -93,6 +100,15 @@ def obter_caso(caso_id: str, cliente_id: str):
     _validar_cliente(cliente_id)
     try:
         return casos.obter_caso(caso_id, cliente_id)
+    except casos.CasoNaoEncontrado:
+        raise HTTPException(404, "Caso não encontrado.") from None
+
+
+@app.get("/casos/{caso_id}/anexos", response_model=list[Anexo])
+def obter_anexos(caso_id: str, cliente_id: str):
+    _validar_cliente(cliente_id)
+    try:
+        return casos.obter_anexos(caso_id, cliente_id)
     except casos.CasoNaoEncontrado:
         raise HTTPException(404, "Caso não encontrado.") from None
 

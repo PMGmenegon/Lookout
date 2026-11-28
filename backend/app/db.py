@@ -106,6 +106,14 @@ class Repo:
         banco.table("casos").delete().is_("carga_ref", "null").execute()
         banco.table("execucoes").delete().not_.is_("id", "null").execute()
 
+    def inserir_anexos(self, caso_id: str, anexos: list[dict]) -> None:
+        """anexos: [{ordem, mime, dados (base64)}]. Tabela de sql/004_anexos.sql."""
+        get_db().table("caso_anexos").insert([{"caso_id": caso_id, **a} for a in anexos]).execute()
+
+    def anexos_do_caso(self, caso_id: str) -> list[dict]:
+        return (get_db().table("caso_anexos").select("ordem,mime,dados").eq("caso_id", caso_id)
+                .order("ordem").execute().data)
+
     def salvar_embedding(self, caso_id: str, embedding: list[float]) -> None:
         get_db().table("casos").update({"roteiro_embedding": str(embedding)}).eq("id", caso_id).execute()
 
