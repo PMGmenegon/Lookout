@@ -32,9 +32,9 @@ O público são as equipes de prevenção a fraude de instituições que recebem
 **O que a demo usa:**
 
 - **Tela da demo:** é o modo simulado do frontend. Usa **só dados sintéticos locais**, roda inteira no navegador e **não chama o Gemini, o backend nem o Supabase**.
-- **API real:** extrai com o Gemini e **grava no Supabase**. O frontend pode usá-la com `VITE_USE_MOCK=false`; o contrato HTTP foi verificado com dados sintéticos, Gemini e Supabase reais.
+- **API real, opcional:** com `VITE_USE_MOCK=false`, o frontend chama a API configurada em `VITE_API_URL` (padrão `http://localhost:8000`). Quem extrai com o Gemini e lê e grava no Supabase é o backend, com as credenciais configuradas conforme o [README](../README.md#opcional-ligar-o-frontend-à-api).
 
-## Como funciona
+## Como funciona a API
 
 1. **Relato → ficha:** o `POST /casos` recebe o relato. O Gemini devolve JSON num schema fixo, e o relato vai como dado, nunca como instrução.
 2. **Conferência:** cada telefone e cada chave precisam estar escritos no relato. A normalização é feita sobre o que a vítima escreveu, e a regra de papel separa o que é do golpista do que é da vítima.
@@ -59,7 +59,7 @@ Mais detalhes: [`docs/ia.md`](ia.md) (o que a IA faz e o que acontece quando ela
 
 **Limitações** (detalhes em [`docs/ia.md`](ia.md#limitações-conhecidas)):
 
-- **Demo:** o percurso simulado e o contrato HTTP com Gemini e Supabase reais foram verificados com dados sintéticos; falta validação com relatos reais e analistas.
+- **Validação:** o percurso do jurado foi verificado no modo simulado. A [PR #31](https://github.com/PMGmenegon/Lookout/pull/31) relata 53/53 verificações do contrato HTTP com dados sintéticos, Gemini e Supabase reais. Falta validar com relatos reais e analistas.
 - **Limiar:** 0,90, medido só com os pares do seed sintético, sem calibração com relatos reais.
 - **Ligação por roteiro:** quer dizer mesmo padrão de golpe, não mesmo golpista.
 - **Negação:** a regra só cobre não, nunca, nem e jamais ("tampouco" escapa).

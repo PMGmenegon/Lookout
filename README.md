@@ -20,7 +20,7 @@ cd frontend && npm ci && npm run dev
 4. Veja a ficha estruturada (telefone, chave Pix, valor, tipologia, confiança por campo) e os casos ligados.
 5. Clique em **"Abrir rede LK-07 em 3D"**.
 
-No modo simulado (`VITE_USE_MOCK=true`, o padrão), as respostas da "IA" e da API vêm do motor simulado do frontend (`frontend/src/api/mock/`), não do Gemini.
+No modo simulado (`VITE_USE_MOCK=true`, o padrão, com `VITE_API_HTTP` vazio ou ausente), o frontend usa só dados sintéticos locais e gera as respostas no navegador (`frontend/src/api/mock/`). Não chama o backend, o Gemini nem o Supabase.
 
 Mais sobre o frontend: [`docs/frontend.md`](docs/frontend.md) · Contrato da API: [`docs/api.md`](docs/api.md) · Como a IA funciona e quando ela erra: [`docs/ia.md`](docs/ia.md)
 
@@ -31,7 +31,7 @@ Esta seção é separada do percurso acima e **não é necessária para a demo**
 **O que ela exige:**
 
 - uma `GEMINI_API_KEY` válida;
-- um projeto Supabase com pgvector, com `backend/sql/001_schema.sql`, `002_roteiro.sql` e `003_integracao.sql` aplicados, e as variáveis do Supabase preenchidas no `backend/.env`.
+- um projeto Supabase com pgvector, com `backend/sql/001_schema.sql`, `002_roteiro.sql` e `003_integracao.sql` aplicados, e `SUPABASE_URL` e `SUPABASE_SERVICE_KEY` preenchidas no `backend/.env`, junto com `GEMINI_API_KEY`.
 
 **Como o `POST /casos` falha quando algo falta** (a ordem é: extração → gravação do caso → gravação das ligações):
 
@@ -70,11 +70,20 @@ O script envia os relatos na ordem do campo `ordem` para o `POST /casos` e impri
 
 Para a ligação por roteiro aparecer, ligue `LLM_EMBEDDINGS_ATIVO=1` no `backend/.env`. O texto enviado ao embedding é o fingerprint da ficha, só com rótulos (canal, tipo de golpe, quem o golpista finge ser e ação pedida), nunca o resumo livre. O limiar só foi medido com o seed sintético, então ligue apenas com esses dados (veja [`docs/ia.md`](docs/ia.md)).
 
-### Frontend ligado à API real
+### Opcional: ligar o frontend à API
 
-Para usar `VITE_USE_MOCK=false`, carregue `dados/redes.json` com `python -m scripts.carregar_base`
-no diretório `backend/`. O frontend usa `citibank` como cliente padrão. Veja
-[`docs/integracao.md`](docs/integracao.md) para as etapas completas e a alternativa em memória.
+Com o backend configurado como acima, carregue `dados/redes.json` com `python -m scripts.carregar_base`
+no diretório `backend/`. Em `frontend/.env.local`, defina:
+
+```dotenv
+VITE_USE_MOCK=false
+VITE_API_URL=http://localhost:8000
+```
+
+Inicie ou reinicie o Vite. Se a API estiver em outro endereço, ajuste `VITE_API_URL` (o padrão é
+`http://localhost:8000`). O frontend usa `citibank` como cliente padrão e chama apenas a API
+do Lookout; é o backend que chama o Gemini na extração e lê e grava no Supabase. Mantenha as
+credenciais só no backend. Veja [`docs/integracao.md`](docs/integracao.md) para a alternativa em memória.
 
 ## Variáveis de ambiente da IA
 
