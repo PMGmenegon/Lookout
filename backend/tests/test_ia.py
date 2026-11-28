@@ -1106,3 +1106,15 @@ def test_discurso_direto_do_golpista_com_qualificador(monkeypatch):
     responder(monkeypatch, saida(telefone_golpista="11 98765 4321", telefone_trecho="meu WhatsApp novo é 11 98765 4321",
                                  canal="whatsapp", confianca=dict(SAIDA_MARIA["confianca"])))
     assert _vinculos(extracao.extrair(relato, HOJE))[0] == "telefone:+5511987654321"
+
+
+def test_env_example_documenta_a_faixa_do_timeout_e_tem_valor_valido(monkeypatch):
+    linhas = (Path(__file__).resolve().parents[1] / ".env.example").read_text(encoding="utf-8").splitlines()
+    texto = "\n".join(linhas)
+    assert "1 a 120" in texto and "LLM_TIMEOUT_S" in texto
+    assert str(extracao.TIMEOUT_MS_MIN // 1000) == "1" and str(extracao.TIMEOUT_MS_MAX // 1000) == "120"
+    for linha in linhas:  # os valores de exemplo têm de passar na validação
+        if linha.startswith(("LLM_TIMEOUT_S=", "LLM_THINKING_LEVEL=")):
+            var, valor = linha.split("=", 1)
+            monkeypatch.setenv(var, valor)
+    extracao._config()
