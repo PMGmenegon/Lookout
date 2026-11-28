@@ -19,6 +19,7 @@ function App({ path = "/" }: { path?: string }) {
 }
 
 beforeEach(() => {
+  vi.stubGlobal("scrollTo", vi.fn());
   vi.stubGlobal(
     "matchMedia",
     vi.fn((query: string) => ({
@@ -52,7 +53,10 @@ describe("landing pública", () => {
   ])("abre a tela existente pelo link %s da landing", async (link, heading) => {
     const user = userEvent.setup();
     const { container } = render(<App />);
+    const scrollTo = vi.mocked(window.scrollTo);
+    scrollTo.mockClear();
     await user.click(screen.getByRole("link", { name: link }));
+    expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: "instant" });
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(heading);
     expect(container.querySelector(".landing-page")).toBeNull();
     expect(document.body.classList.contains("motion-ready")).toBe(false);
