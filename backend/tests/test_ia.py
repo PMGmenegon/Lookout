@@ -2,6 +2,8 @@
 
 import json
 import sys
+import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -25,7 +27,7 @@ HOJE = datetime(2026, 11, 28, 10, 0, tzinfo=extracao.FUSO)
 def _config_valida(monkeypatch):
     """Config mínima válida (chave falsa; _chamar_llm é sempre mockado). Cada teste pode sobrescrever."""
     monkeypatch.setenv("GEMINI_API_KEY", "fake-de-teste")
-    for var in ("LLM_TIMEOUT_S", "LLM_THINKING_LEVEL"):
+    for var in ("LLM_TIMEOUT_S", "LLM_THINKING_LEVEL", "LLM_ORCAMENTO_S", "LLM_MAX_CHAMADAS"):
         monkeypatch.delenv(var, raising=False)
 
 
@@ -456,7 +458,6 @@ def test_evidencia_compara_cada_numero_separado(valor, relato, teto):
     [
         'ele disse "meu WhatsApp é 11 98765 4321" e pediu o pix',
         "o golpista falou: meu número é 11 98765 4321, pode chamar",
-        "mandou mensagem dizendo meu whats novo é 11 98765 4321",
         "Ele: “meu celular é (11) 98765-4321”",
     ],
 )
@@ -819,7 +820,6 @@ def test_erro_de_config_dentro_da_chamada_nao_e_repetido(monkeypatch):
 
 
 def test_cliente_real_sem_chave_nao_chega_a_rede(monkeypatch):
-    monkeypatch.setattr(extracao, "_cliente", None)
     monkeypatch.delenv("GEMINI_API_KEY")
     with pytest.raises(extracao.ErroIA) as exc:
         extracao.extrair(RELATO_MARIA, HOJE)  # _chamar_llm real, sem mock
@@ -1051,3 +1051,599 @@ def test_rotulos_negativos_pareados_continuam_sem_vinculo(monkeypatch, relato, v
     responder(monkeypatch, saida(telefone_golpista=valor, telefone_trecho=relato, chave_pix=valor, chave_pix_trecho=relato,
                                  confianca=dict(SAIDA_MARIA["confianca"])))
     assert _vinculos(extracao.extrair(relato, HOJE)) == (None, None)
+
+
+# ---------------- extras: sujeito oculto e posse com qualificador ----------------
+@pytest.mark.parametrize(
+    "relato",
+    [
+        "Ele pediu um documento e falei: 'Meu CPF é 529.982.247-25'. Depois fiz o pix pra outra pessoa.",
+        "falei: “Meu CPF é 529.982.247-25”",
+        "Respondi: 'meu CPF é 529.982.247-25' e ele desligou",
+        "Ele perguntou e eu disse: “meu CPF é 529.982.247-25”",
+        "Ele disse: 'manda seu documento' e escrevi: 'meu CPF é 529.982.247-25'",  # último verbo é da vítima
+    ],
+)
+def test_fala_da_propria_vitima_com_sujeito_oculto_nao_gera_vinculo(monkeypatch, relato):
+    r = _extrair_chave(monkeypatch, relato, "52998224725", trecho="CPF é 529.982.247-25")
+    assert _vinculos(r)[1] is None and r.confianca.chave_pix == 0
+
+
+@pytest.mark.parametrize(
+    "relato",
+    [
+        "Ele disse: 'Meu CPF é 529.982.247-25, faça o Pix aqui'",
+        "Eu perguntei de quem era a conta e ele respondeu: 'meu CPF é 529.982.247-25, pode mandar'",  # último verbo é dele
+    ],
+)
+def test_fala_do_golpista_continua_gerando_vinculo(monkeypatch, relato):
+    r = _extrair_chave(monkeypatch, relato, "52998224725", trecho="CPF é 529.982.247-25")
+    assert _vinculos(r)[1] == "cpf:52998224725"
+
+
+@pytest.mark.parametrize(
+    "relato,da_vitima",
+    [
+        ("Meu WhatsApp novo é (83) 99111-2222 e ele ligou do (81) 98765-4321", "(83) 99111-2222"),
+        ("Minha chave pix antiga é vitima@exemplo.com, mas mandei pra chave golpe@exemplo.com", "vitima@exemplo.com"),
+        ("meu número pessoal é 83 99111-2222; ele ligou do 81 98765-4321", "83 99111-2222"),
+        ("mandou mensagem dizendo meu whats novo é 11 98765 4321", "11 98765 4321"),  # indireto: fica com a vítima
+    ],
+)
+def test_posse_com_qualificador_e_da_vitima(monkeypatch, relato, da_vitima):
+    responder(monkeypatch, saida(telefone_golpista=da_vitima, telefone_trecho=relato, chave_pix=da_vitima,
+                                 chave_pix_trecho=relato, confianca=dict(SAIDA_MARIA["confianca"])))
+    assert _vinculos(extracao.extrair(relato, HOJE)) == (None, None)
+
+
+def test_posse_com_qualificador_nao_derruba_o_destino(monkeypatch):
+    relato = "Minha chave pix antiga é vitima@exemplo.com, mas mandei pra chave golpe@exemplo.com"
+    r = _extrair_chave(monkeypatch, relato, "golpe@exemplo.com", trecho="mandei pra chave golpe@exemplo.com")
+    assert _vinculos(r)[1] == "email:golpe@exemplo.com"
+
+
+def test_discurso_direto_do_golpista_com_qualificador(monkeypatch):
+    relato = 'Ele disse: "meu WhatsApp novo é 11 98765 4321, sou seu filho"'
+    responder(monkeypatch, saida(telefone_golpista="11 98765 4321", telefone_trecho="meu WhatsApp novo é 11 98765 4321",
+                                 canal="whatsapp", confianca=dict(SAIDA_MARIA["confianca"])))
+    assert _vinculos(extracao.extrair(relato, HOJE))[0] == "telefone:+5511987654321"
+
+
+def test_env_example_documenta_a_faixa_do_timeout_e_tem_valor_valido(monkeypatch):
+    linhas = (Path(__file__).resolve().parents[1] / ".env.example").read_text(encoding="utf-8").splitlines()
+    texto = "\n".join(linhas)
+    assert "1 a 120" in texto and "LLM_TIMEOUT_S" in texto
+    assert "1 a 5" in texto and "1 a 300" in texto and "LLM_MAX_CHAMADAS" in texto and "LLM_ORCAMENTO_S" in texto
+    assert (extracao.CHAMADAS_MIN, extracao.CHAMADAS_MAX) == (1, 5)
+    assert (extracao.ORCAMENTO_MS_MIN // 1000, extracao.ORCAMENTO_MS_MAX // 1000) == (1, 300)
+    assert str(extracao.TIMEOUT_MS_MIN // 1000) == "1" and str(extracao.TIMEOUT_MS_MAX // 1000) == "120"
+    for linha in linhas:  # os valores de exemplo têm de passar na validação
+        if linha.startswith(("LLM_TIMEOUT_S=", "LLM_THINKING_LEVEL=", "LLM_MAX_CHAMADAS=", "LLM_ORCAMENTO_S=")):
+            var, valor = linha.split("=", 1)
+            monkeypatch.setenv(var, valor)
+    extracao._config()
+
+
+# ---------------- extras: valores não finitos e scores 0..1 ----------------
+@pytest.mark.parametrize(
+    "trecho_json",
+    ['"valor": 1e999', '"valor": -1e999', '"valor": NaN', '"valor": Infinity', '"confianca": {"telefone": 1e999'],
+)
+def test_valor_ou_score_nao_finito_aciona_correcao(monkeypatch, trecho_json):
+    ruim = json.dumps(SAIDA_MARIA)
+    ruim = ruim.replace('"valor": 2000', trecho_json) if trecho_json.startswith('"valor"') else ruim.replace(
+        '"confianca": {"telefone": 0.97', trecho_json)
+    assert ruim != json.dumps(SAIDA_MARIA)
+    chamadas = []
+
+    def falso(modelo, texto):
+        chamadas.append(texto)
+        return ruim if len(chamadas) == 1 else json.dumps(SAIDA_MARIA)
+
+    monkeypatch.setattr(extracao, "_chamar_llm", falso)
+    r = extracao.extrair(RELATO_MARIA, HOJE)
+    assert len(chamadas) == 2 and "Sua resposta anterior foi inválida" in chamadas[1]
+    assert r.dinheiro.valor == 2000 and r.confianca.telefone == 0.97
+
+
+@pytest.mark.parametrize("valor", [float("inf"), float("-inf"), float("nan")])
+def test_saida_llm_recusa_nao_finito_tambem_fora_do_json(valor):
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError) as e:
+        extracao.SaidaLLM.model_validate(dict(SAIDA_MARIA, valor=valor))
+    assert {x["type"] for x in e.value.errors()} == {"finite_number"}
+    with pytest.raises(ValidationError):
+        extracao.SaidaLLM.model_validate(dict(SAIDA_MARIA, confianca=dict(SAIDA_MARIA["confianca"], valor=valor)))
+
+
+@pytest.mark.parametrize("score", [-0.01, 1.01, 97])
+def test_score_fora_de_0_a_1_aciona_correcao(monkeypatch, score):
+    chamadas = []
+
+    def falso(modelo, texto):
+        chamadas.append(texto)
+        conf = dict(SAIDA_MARIA["confianca"], chave_pix=score) if len(chamadas) == 1 else SAIDA_MARIA["confianca"]
+        return json.dumps(dict(SAIDA_MARIA, confianca=conf))
+
+    monkeypatch.setattr(extracao, "_chamar_llm", falso)
+    r = extracao.extrair(RELATO_MARIA, HOJE)
+    assert len(chamadas) == 2 and "confianca.chave_pix" in chamadas[1]
+    assert 0 <= r.confianca.chave_pix <= 1
+
+
+def test_montar_registro_descarta_valor_nao_finito_sem_validacao():
+    s = extracao.SaidaLLM.model_construct(**dict(extracao.SAIDA_VAZIA.__dict__, valor=float("inf")))
+    assert extracao.montar_registro(s, "relato").dinheiro.valor is None
+
+
+# ---------------- extras: data sem hora -> meio-dia, confiança <= 0.5 ----------------
+def _extrair_data(monkeypatch, relato, data_hora, conf=0.9):
+    responder(monkeypatch, saida(data_hora=data_hora, confianca=dict(SAIDA_MARIA["confianca"], data_hora=conf)))
+    return extracao.extrair(relato, HOJE)
+
+
+@pytest.mark.parametrize(
+    "relato,devolvido",
+    [
+        ("paguei dia 20/11 pro pix dele", "2026-11-20T15:00:00-03:00"),  # o modelo inventou 15h
+        ("foi na segunda passada", "2026-11-23T09:37:00-03:00"),
+        ("ontem fiz o pix", "2026-11-27T12:00:00-03:00"),
+    ],
+)
+def test_data_sem_hora_vira_meio_dia_com_confianca_ate_meio(monkeypatch, relato, devolvido):
+    r = _extrair_data(monkeypatch, relato, devolvido)
+    assert (r.dinheiro.data_hora.hour, r.dinheiro.data_hora.minute) == (12, 0)
+    assert r.dinheiro.data_hora.date().isoformat() == devolvido[:10]
+    assert r.confianca.data_hora == 0.5
+
+
+@pytest.mark.parametrize(
+    "relato,devolvido,hora",
+    [("ontem à noite fiz o pix", "2026-11-27T20:00:00-03:00", 20), ("hoje cedo mandei", "2026-11-28T08:00:00-03:00", 8)],
+)
+def test_so_periodo_do_dia_mantem_hora_do_modelo_com_confianca_ate_meio(monkeypatch, relato, devolvido, hora):
+    r = _extrair_data(monkeypatch, relato, devolvido)
+    assert r.dinheiro.data_hora.hour == hora and r.confianca.data_hora == 0.5
+
+
+@pytest.mark.parametrize(
+    "relato,devolvido",
+    [
+        ("ontem às 15h fiz o pix", "2026-11-27T15:00:00-03:00"),
+        ("paguei dia 20/11 às 14:12", "2026-11-20T14:12:00-03:00"),
+        ("umas 9 e meia da manhã", "2026-11-26T09:30:00-03:00"),
+        ("foi ao meio-dia", "2026-11-27T12:00:00-03:00"),
+        ("yesterday 22h", "2026-11-27T22:00:00-03:00"),
+    ],
+)
+def test_hora_explicita_no_relato_nao_muda(monkeypatch, relato, devolvido):
+    r = _extrair_data(monkeypatch, relato, devolvido)
+    assert r.dinheiro.data_hora.isoformat() == devolvido and r.confianca.data_hora == 0.9
+
+
+def test_confianca_baixa_do_modelo_nao_sobe(monkeypatch):
+    r = _extrair_data(monkeypatch, "paguei dia 20/11", "2026-11-20T12:00:00-03:00", conf=0.3)
+    assert r.confianca.data_hora == 0.3
+
+
+# ---------------- extras: orçamento único de chamadas e tempo; autenticação separada ----------------
+class Relogio:
+    def __init__(self):
+        self.t = 1000.0
+
+    def __call__(self):
+        return self.t
+
+
+@pytest.fixture
+def relogio(monkeypatch):
+    r = Relogio()
+    monkeypatch.setattr(extracao, "_agora", r)
+    return r
+
+
+def _provedor(monkeypatch, comportamento, reserva="reserva"):
+    """Mocka _chamar_llm: comportamento(modelo, n) devolve texto ou lança. Registra (modelo, timeout_ms)."""
+    monkeypatch.setenv("LLM_MODEL", "principal")
+    monkeypatch.setenv("LLM_MODEL_FALLBACK", reserva or "")
+    chamadas = []
+
+    def falso(modelo, texto):
+        chamadas.append((modelo, extracao._timeout_da_chamada_ms(extracao._config())))
+        return comportamento(modelo, len(chamadas))
+
+    monkeypatch.setattr(extracao, "_chamar_llm", falso)
+    return chamadas
+
+
+@pytest.mark.parametrize("reserva,esperado", [("reserva", ["principal", "principal", "reserva"]), (None, ["principal", "principal"])])
+def test_json_sempre_invalido_usa_no_maximo_3_chamadas(monkeypatch, reserva, esperado):
+    chamadas = _provedor(monkeypatch, lambda m, n: "{lixo", reserva)
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert [m for m, _ in chamadas] == esperado and exc.value.motivo == "validacao"
+
+
+def test_correcao_que_resolve_nao_gasta_a_reserva(monkeypatch):
+    chamadas = _provedor(monkeypatch, lambda m, n: "{lixo" if n == 1 else json.dumps(SAIDA_MARIA))
+    assert extracao.extrair(RELATO_MARIA, HOJE).dinheiro.valor == 2000
+    assert [m for m, _ in chamadas] == ["principal", "principal"]
+
+
+def test_max_chamadas_configuravel(monkeypatch):
+    monkeypatch.setenv("LLM_MAX_CHAMADAS", "2")
+
+    def falha(m, n):
+        raise TimeoutError("demorou")
+
+    chamadas = _provedor(monkeypatch, falha)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert [m for m, _ in chamadas] == ["principal", "reserva"]  # a reserva fica com a última vaga
+
+
+def test_orcamento_de_tempo_corta_as_chamadas_e_o_timeout_de_cada_uma(monkeypatch, relogio):
+    monkeypatch.setenv("LLM_TIMEOUT_S", "15")
+    monkeypatch.setenv("LLM_ORCAMENTO_S", "30")
+
+    def lenta(m, n):
+        relogio.t += 14  # cada chamada falha perto do timeout
+        raise TimeoutError("demorou")
+
+    chamadas = _provedor(monkeypatch, lenta)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    # t=0: 15 s; t=14: 15 s; t=28: só sobram 2 s -> a reserva roda com timeout de 2 s; t=42 > 30: para.
+    assert chamadas == [("principal", 15000), ("principal", 15000), ("reserva", 2000)]
+
+
+def test_orcamento_de_tempo_esgotado_nao_faz_nova_chamada(monkeypatch, relogio):
+    monkeypatch.setenv("LLM_ORCAMENTO_S", "30")
+
+    def muito_lenta(m, n):
+        relogio.t += 31
+        raise TimeoutError("demorou")
+
+    chamadas = _provedor(monkeypatch, muito_lenta)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert [m for m, _ in chamadas] == ["principal"]
+
+
+def test_prazo_nao_vaza_para_fora_do_extrair(monkeypatch):
+    _provedor(monkeypatch, lambda m, n: json.dumps(SAIDA_MARIA))
+    extracao.extrair(RELATO_MARIA, HOJE)
+    assert extracao._orcamento.get() is None
+    assert extracao._timeout_da_chamada_ms(extracao._config()) == 15000
+
+
+class ErroSDK(Exception):
+    """Imita google.genai.errors.APIError: code, status e details (corpo JSON da resposta)."""
+
+    def __init__(self, code, status, mensagem="", razao=None):
+        corpo = {"error": {"code": code, "status": status, "message": mensagem, "details": []}}
+        if razao:
+            corpo["error"]["details"].append({"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": razao})
+        super().__init__(f"{code} {status}. {corpo}")
+        self.code, self.status, self.details = code, status, corpo
+
+
+@pytest.mark.parametrize(
+    "erro",
+    [
+        ErroSDK(401, "UNAUTHENTICATED"),
+        ErroSDK(403, "PERMISSION_DENIED"),
+        ErroSDK(400, "INVALID_ARGUMENT", "API key not valid.", razao="API_KEY_INVALID"),  # como o Gemini responde
+    ],
+)
+def test_erro_de_autenticacao_vira_config_sem_retry(monkeypatch, caplog, erro):
+    def falha(m, n):
+        raise erro
+
+    chamadas = _provedor(monkeypatch, falha)
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert exc.value.motivo == "config" and [m for m, _ in chamadas] == ["principal"]
+    assert "API key not valid" not in caplog.text
+
+
+def test_erro_400_vai_direto_para_a_reserva(monkeypatch):
+    def falha(m, n):
+        if m == "principal":
+            raise ErroSDK(400, "INVALID_ARGUMENT", "schema recusado")
+        return json.dumps(SAIDA_MARIA)
+
+    chamadas = _provedor(monkeypatch, falha)
+    assert extracao.extrair(RELATO_MARIA, HOJE).dinheiro.valor == 2000
+    assert [m for m, _ in chamadas] == ["principal", "reserva"]
+
+
+@pytest.mark.parametrize("erro", [TimeoutError("demorou"), ErroSDK(503, "UNAVAILABLE"), ErroSDK(500, "INTERNAL")])
+def test_falha_transitoria_repete_e_depois_vai_para_a_reserva(monkeypatch, erro):
+    def falha(m, n):
+        raise erro
+
+    chamadas = _provedor(monkeypatch, falha)
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert [m for m, _ in chamadas] == ["principal", "principal", "reserva"] and exc.value.motivo == "provedor"
+
+
+@pytest.mark.parametrize(
+    "var,valor",
+    [("LLM_MAX_CHAMADAS", "0"), ("LLM_MAX_CHAMADAS", "6"), ("LLM_MAX_CHAMADAS", "2.5"), ("LLM_MAX_CHAMADAS", "três"),
+     ("LLM_ORCAMENTO_S", "0.5"), ("LLM_ORCAMENTO_S", "301"), ("LLM_ORCAMENTO_S", "inf"), ("LLM_ORCAMENTO_S", "x")],
+)
+def test_orcamento_invalido_e_erro_de_config_sem_chamar(monkeypatch, var, valor):
+    monkeypatch.setenv(var, valor)
+    chamadas = _provedor(monkeypatch, lambda m, n: json.dumps(SAIDA_MARIA))
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert exc.value.motivo == "config" and chamadas == []
+
+
+def test_orcamento_padrao():
+    cfg = extracao._config()
+    assert (cfg["max_chamadas"], cfg["orcamento_ms"]) == (3, 30000)
+
+
+# ---------------- revisão PR #11 — 1: orçamento por requisição ao SDK (stub de models.generate_content) ----------------
+class _Resposta:
+    def __init__(self, text):
+        self.text = text
+
+
+class ClienteFalso:
+    """Stub do genai.Client: só models.generate_content(model, contents, config) e close()."""
+
+    def __init__(self, comportamento):
+        self.comportamento = comportamento  # (modelo, config, n) -> texto | lança
+        self.requisicoes = []  # (modelo, com_thinking, timeout_ms)
+        self.fechado = threading.Event()
+        self.models = self
+
+    def generate_content(self, model, contents, config):
+        self.requisicoes.append((model, config.thinking_config is not None, config.http_options.timeout))
+        return _Resposta(self.comportamento(model, config, len(self.requisicoes)))
+
+    def close(self):
+        self.fechado.set()
+
+
+@pytest.fixture
+def sdk(monkeypatch):
+    """Instala um ClienteFalso no lugar do genai.Client (o _chamar_llm continua o real)."""
+    monkeypatch.setenv("LLM_MODEL", "principal")
+    monkeypatch.setenv("LLM_MODEL_FALLBACK", "reserva")
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "low")
+    monkeypatch.setattr(extracao, "_sem_raciocinio", set())
+    criados = []
+
+    def instalar(comportamento):
+        def novo(cfg):
+            cliente = ClienteFalso(comportamento)
+            criados.append(cliente)
+            return cliente
+
+        monkeypatch.setattr(extracao, "_novo_cliente", novo)
+        return criados
+
+    return instalar
+
+
+def _todas(criados):
+    return [r for c in criados for r in c.requisicoes]
+
+
+def test_repeticao_sem_thinking_conta_no_orcamento(sdk):
+    def comportamento(modelo, config, n):
+        if config.thinking_config is not None:
+            raise ErroSDK(400, "INVALID_ARGUMENT", "thinking_level is not supported")
+        raise ErroSDK(503, "UNAVAILABLE")
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    reqs = _todas(criados)
+    assert len(reqs) == 3  # antes: 5 requisições com limite 3
+    assert [(m, t) for m, t, _ in reqs] == [("principal", True), ("principal", False), ("reserva", True)]
+
+
+def test_erro_misto_503_json_invalido_e_falha_chama_a_reserva(sdk):
+    def comportamento(modelo, config, n):
+        if n == 1:
+            raise ErroSDK(503, "UNAVAILABLE")
+        if n == 2:
+            return "{lixo"
+        assert modelo == "reserva"
+        raise ErroSDK(500, "INTERNAL")
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert [m for m, _, _ in _todas(criados)] == ["principal", "principal", "reserva"]
+
+
+def test_erro_misto_reserva_resolve_com_a_correcao(sdk):
+    def comportamento(modelo, config, n):
+        return {1: "{lixo", 2: "{lixo"}.get(n, json.dumps(SAIDA_MARIA))
+
+    criados = sdk(comportamento)
+    assert extracao.extrair(RELATO_MARIA, HOJE).dinheiro.valor == 2000
+    assert [m for m, _, _ in _todas(criados)] == ["principal", "principal", "reserva"]
+
+
+@pytest.mark.parametrize(
+    "maximo,esperado",
+    [("1", ["principal"]), ("2", ["principal", "reserva"]), ("3", ["principal", "principal", "reserva"]),
+     ("5", ["principal", "principal", "principal", "principal", "reserva"])],
+)
+def test_reserva_sempre_na_ultima_vaga(sdk, monkeypatch, maximo, esperado):
+    monkeypatch.setenv("LLM_MAX_CHAMADAS", maximo)
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "")
+
+    def comportamento(modelo, config, n):
+        raise ErroSDK(503, "UNAVAILABLE")
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert [m for m, _, _ in _todas(criados)] == esperado
+
+
+def test_resposta_depois_do_prazo_e_descartada(sdk, monkeypatch, relogio):
+    monkeypatch.setenv("LLM_ORCAMENTO_S", "30")
+
+    def comportamento(modelo, config, n):
+        relogio.t += 31  # a resposta (válida!) chega depois dos 30 s
+        return json.dumps(SAIDA_MARIA)
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert len(_todas(criados)) == 1  # e nenhuma nova requisição depois do prazo
+
+
+def test_nao_inicia_requisicao_sem_tempo_minimo_util(sdk, monkeypatch, relogio):
+    monkeypatch.setenv("LLM_ORCAMENTO_S", "30")
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "")
+
+    def comportamento(modelo, config, n):
+        relogio.t += 29.6  # sobram 400 ms (< MIN_UTIL_MS)
+        raise ErroSDK(503, "UNAVAILABLE")
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert len(_todas(criados)) == 1
+    assert extracao.MIN_UTIL_MS > 400
+
+
+def test_prazo_total_cancela_requisicao_em_andamento(sdk, monkeypatch):
+    # Relógio REAL: o stub fica pendurado (como um httpx lendo devagar, fase a fase) até o cliente ser fechado.
+    monkeypatch.setenv("LLM_ORCAMENTO_S", "1")
+    monkeypatch.setenv("LLM_TIMEOUT_S", "1")
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "")
+    def pendurado(modelo, config, n):
+        criados[0].fechado.wait(10)
+        raise ConnectionError("conexão fechada")
+
+    criados = sdk(pendurado)
+    inicio = time.monotonic()
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert time.monotonic() - inicio < 2  # não esperou os 10 s
+    assert criados[0].fechado.is_set()  # o cliente foi fechado: a requisição em andamento foi abortada
+    assert len(_todas(criados)) == 1
+
+
+def test_cliente_do_relato_e_fechado_no_fim(sdk):
+    criados = sdk(lambda modelo, config, n: json.dumps(SAIDA_MARIA))
+    extracao.extrair(RELATO_MARIA, HOJE)
+    assert len(criados) == 1 and criados[0].fechado.is_set()
+
+
+def test_timeout_por_requisicao_usa_o_que_sobra(sdk, monkeypatch, relogio):
+    monkeypatch.setenv("LLM_TIMEOUT_S", "15")
+    monkeypatch.setenv("LLM_ORCAMENTO_S", "30")
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "")
+
+    def comportamento(modelo, config, n):
+        relogio.t += 14
+        raise ErroSDK(503, "UNAVAILABLE")
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert [t for _, _, t in _todas(criados)] == [15000, 15000, 2000]
+
+
+# ---------------- revisão PR #11 — 2: autenticação só por campo estruturado; LLM_MAX_CHAMADAS ASCII; 503 ----------------
+@pytest.mark.parametrize(
+    "erro",
+    [
+        ErroSDK(400, "INVALID_ARGUMENT", "campo x inválido; ver API_KEY_INVALID na doc", razao="BAD_FIELD"),
+        ErroSDK(400, "INVALID_ARGUMENT", "API_KEY_INVALID"),  # só no texto, sem ErrorInfo
+    ],
+)
+def test_texto_api_key_invalid_na_mensagem_nao_e_autenticacao(monkeypatch, caplog, erro):
+    def falha(m, n):
+        if m == "principal":
+            raise erro
+        return json.dumps(SAIDA_MARIA)
+
+    chamadas = _provedor(monkeypatch, falha)
+    assert extracao.extrair(RELATO_MARIA, HOJE).dinheiro.valor == 2000  # foi para a reserva
+    assert [m for m, _ in chamadas] == ["principal", "reserva"]
+    assert "API_KEY_INVALID" not in caplog.text and "campo x" not in caplog.text  # mensagem fora do log
+
+
+def test_error_info_com_razao_de_credencial_e_autenticacao(monkeypatch, caplog):
+    def falha(m, n):
+        raise ErroSDK(400, "INVALID_ARGUMENT", "texto qualquer", razao="API_KEY_EXPIRED")
+
+    chamadas = _provedor(monkeypatch, falha)
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert exc.value.motivo == "config" and [m for m, _ in chamadas] == ["principal"]
+    assert "texto qualquer" not in caplog.text
+
+
+@pytest.mark.parametrize("valor", ["²", "³", "٣", "３", "1²", " 3x"])
+def test_max_chamadas_com_digito_nao_ascii_e_erro_de_config(monkeypatch, valor):
+    monkeypatch.setenv("LLM_MAX_CHAMADAS", valor)
+    chamadas = _provedor(monkeypatch, lambda m, n: json.dumps(SAIDA_MARIA))
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert type(exc.value) is extracao.ErroIA and exc.value.motivo == "config" and chamadas == []
+
+
+@pytest.mark.parametrize("var,valor", [("LLM_MAX_CHAMADAS", "²"), ("LLM_ORCAMENTO_S", "inf"), ("LLM_TIMEOUT_S", "x"),
+                                       ("GEMINI_API_KEY", "")])
+def test_config_invalida_da_503_no_post_casos(monkeypatch, repo, var, valor):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    monkeypatch.setenv(var, valor)
+    monkeypatch.setattr(extracao, "_novo_cliente", lambda cfg: pytest.fail("não devia criar cliente"))
+    resposta = TestClient(app, raise_server_exceptions=False).post(
+        "/casos", json={"cliente_id": "fintech_a", "relato": RELATO_MARIA}
+    )
+    assert resposta.status_code == 503
+    assert repo.casos == {}  # nada foi gravado
+
+
+# ---------------- revisão PR #11 — 3: hora por extenso ----------------
+@pytest.mark.parametrize(
+    "relato,devolvido",
+    [
+        ("Ontem transferi às nove e meia.", "2026-11-27T09:30:00-03:00"),
+        ("ontem às nove fiz o pix", "2026-11-27T09:00:00-03:00"),
+        ("foi às três da tarde", "2026-11-27T15:00:00-03:00"),
+        ("mandei umas dez e quinze", "2026-11-27T10:15:00-03:00"),
+        ("lá pelas onze horas ele ligou", "2026-11-27T11:00:00-03:00"),
+        ("às vinte e duas mandei o pix", "2026-11-27T22:00:00-03:00"),
+        ("paguei ao meio-dia", "2026-11-27T12:00:00-03:00"),
+        ("paguei à meia-noite", "2026-11-27T00:00:00-03:00"),
+        ("por volta das sete da manhã", "2026-11-27T07:00:00-03:00"),
+    ],
+)
+def test_hora_por_extenso_e_preservada(monkeypatch, relato, devolvido):
+    r = _extrair_data(monkeypatch, relato, devolvido, conf=0.92)
+    assert r.dinheiro.data_hora.isoformat() == devolvido and r.confianca.data_hora == 0.92
+
+
+@pytest.mark.parametrize(
+    "relato,devolvido,esperado_hora,teto",
+    [
+        ("transferi dia 20/11", "2026-11-20T09:30:00-03:00", 12, 0.5),  # só o dia: meio-dia
+        ("fiz as duas transferências ontem", "2026-11-27T14:00:00-03:00", 12, 0.5),  # "as duas" é artigo + número
+        ("ontem à noite mandei", "2026-11-27T20:00:00-03:00", 20, 0.5),  # só período
+        ("de manhã fiz três pix", "2026-11-27T09:00:00-03:00", 9, 0.5),  # "três pix" não é hora
+    ],
+)
+def test_controles_data_sem_hora_e_periodo(monkeypatch, relato, devolvido, esperado_hora, teto):
+    r = _extrair_data(monkeypatch, relato, devolvido, conf=0.92)
+    assert r.dinheiro.data_hora.hour == esperado_hora and r.confianca.data_hora == teto
