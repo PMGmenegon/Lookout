@@ -40,7 +40,7 @@ Um cliente nunca recebe `relato`, valor nem idade da vítima de um caso de outro
 2. `extrair(relato, hoje)`; `ErroIA` vira 503.
 3. Grava em `casos`.
 4. Telefone e chave Pix não nulos: upsert em `indicadores` e vínculo em `caso_indicador`.
-5. Ligação exata: outros casos com o mesmo indicador, de qualquer cliente, entram em `ligacoes` com `score = 1.0`.
+5. Ligação exata: outros casos com o mesmo indicador, de qualquer cliente, entram em `ligacoes` com `score = 1.0`. O indicador é o vínculo da Pessoa 1 (`telefone_de_vinculo` e `chave_de_vinculo`): telefone de contato e chave Pix do tipo telefone são o mesmo indicador (motivo `telefone`), e chave de tipo desconhecido não liga.
 6. Ligação por roteiro: embedding do `roteiro_resumo` e `casos_roteiro_parecido` com `ROTEIRO_LIMIAR`. Se o embedding falhar, segue sem essa ligação.
 7. Devolve `CasoDetalhe` com o filtro de privacidade.
 

@@ -10,7 +10,7 @@ import networkx as nx
 
 from app import db
 from app.ia.extracao import FUSO, extrair
-from app.ia.normalizacao import mascarar_telefone
+from app.ia.normalizacao import chave_de_vinculo, mascarar_telefone, telefone_de_vinculo
 from app.schemas import CasoDetalhe, LigacaoResumo, RegistroCaso
 
 log = logging.getLogger(__name__)
@@ -44,8 +44,32 @@ def _gerar_embedding(texto: str) -> list[float] | None:
     return gerar_embedding(texto)
 
 
+def vinculos(registro: RegistroCaso) -> dict[str, tuple[str, str]]:
+    """Vínculo -> (motivo, valor). Só o que tem vínculo liga casos (regra da Pessoa 1).
+
+    Chave Pix do tipo telefone gera o mesmo vínculo de um telefone de contato, e a ligação sai como "telefone".
+    Chave de tipo desconhecido não gera vínculo.
+    """
+    saida = {}
+    if v := telefone_de_vinculo(registro.contato.telefone):
+        saida[v] = ("telefone", registro.contato.telefone)
+    if v := chave_de_vinculo(registro.dinheiro.chave_pix, registro.dinheiro.tipo_chave):
+        saida.setdefault(v, ("telefone" if v.startswith("telefone:") else "chave_pix", registro.dinheiro.chave_pix))
+    return saida
+
+
+def valor_em_comum(a: RegistroCaso, b: RegistroCaso, motivo: str) -> str | None:
+    """O telefone ou a chave que liga os dois casos, para mascarar. None se não houver."""
+    de_b = vinculos(b)
+    return next((valor for v, (m, valor) in vinculos(a).items() if m == motivo and v in de_b), None)
+
+
+def mascarar(motivo: str, valor: str | None) -> str | None:
+    return mascarar_telefone(valor) if motivo == "telefone" else mascarar_chave(valor)
+
+
 def _ligar_por_indicadores(caso_id: str, registro: RegistroCaso) -> None:
-    indicadores = [("telefone", registro.contato.telefone), ("chave_pix", registro.dinheiro.chave_pix)]
+    indicadores = [(motivo, vinculo) for vinculo, (motivo, _) in vinculos(registro).items()]
     novas = []
     for tipo, valor in indicadores:
         if not valor:
@@ -54,7 +78,8 @@ def _ligar_por_indicadores(caso_id: str, registro: RegistroCaso) -> None:
         outros = [c for c in db.repo.casos_do_indicador(indicador_id) if c != caso_id]
         db.repo.vincular_indicador(caso_id, indicador_id)
         novas += [{"caso_origem": caso_id, "caso_destino": c, "motivo": tipo, "score": 1.0} for c in outros]
-    db.repo.inserir_ligacoes(novas)
+    # Telefone de contato e chave do tipo telefone podem levar ao mesmo caso pelo mesmo motivo.
+    db.repo.inserir_ligacoes(list({(l["caso_destino"], l["motivo"]): l for l in novas}.values()))
 
 
 def _ligar_por_roteiro(caso_id: str, roteiro: str) -> None:
@@ -81,16 +106,13 @@ def _montar_detalhe(caso: dict) -> CasoDetalhe:
     ligacoes = db.repo.ligacoes_do_caso(caso["id"])
     outro_id = lambda l: l["caso_destino"] if l["caso_origem"] == caso["id"] else l["caso_origem"]  # noqa: E731
     outros = {c["id"]: c for c in db.repo.obter_casos(list({outro_id(l) for l in ligacoes}))}
-    mascaras = {
-        "telefone": mascarar_telefone(registro.contato.telefone),
-        "chave_pix": mascarar_chave(registro.dinheiro.chave_pix),
-    }
     resumos, vistos = [], set()
     for l in ligacoes:
         outro = outros.get(outro_id(l))
         if not outro or (outro["id"], l["motivo"]) in vistos:
             continue
         vistos.add((outro["id"], l["motivo"]))
+        do_outro = RegistroCaso.model_validate(outro["registro"])
         resumos.append(
             LigacaoResumo(
                 caso_id=outro["id"],
@@ -98,9 +120,9 @@ def _montar_detalhe(caso: dict) -> CasoDetalhe:
                 motivo=l["motivo"],
                 score=l["score"],
                 outro_cliente=outro["cliente_id"] != caso["cliente_id"],
-                tipologia=RegistroCaso.model_validate(outro["registro"]).contato.tipologia,
+                tipologia=do_outro.contato.tipologia,
                 criado_em=outro["criado_em"],
-                indicador_mascarado=mascaras.get(l["motivo"]),
+                indicador_mascarado=mascarar(l["motivo"], valor_em_comum(registro, do_outro, l["motivo"])),
             )
         )
     resumos.sort(key=lambda r: (r.motivo == "roteiro", -r.score, r.criado_em))
@@ -142,7 +164,7 @@ def obter_caso(caso_id: str, cliente_id: str) -> CasoDetalhe:
 
 def _no_indicador(tipo: str, valor: str) -> dict:
     """Nó de telefone ou chave. O id é um hash para o valor completo nunca sair da API."""
-    mascara = mascarar_telefone(valor) if tipo == "telefone" else mascarar_chave(valor)
+    mascara = mascarar(tipo, valor)
     return {
         "id": f"{tipo}-{hashlib.sha1(valor.encode()).hexdigest()[:10]}",
         "type": tipo,
@@ -184,8 +206,7 @@ def montar_grafo(caso_id: str, cliente_id: str, profundidade: int = 2) -> dict:
         if motivo == "roteiro":
             g.add_edge(par[0], par[1], label="roteiro")
             continue
-        r = registros[par[0]]
-        valor = r.contato.telefone if motivo == "telefone" else r.dinheiro.chave_pix
+        valor = valor_em_comum(registros[par[0]], registros[par[1]], motivo)
         if not valor:
             continue
         no = _no_indicador(motivo, valor)

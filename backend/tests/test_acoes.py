@@ -28,7 +28,7 @@ def test_acoes_sem_conta_laranja(cadeia):  # noqa: F811
 
 
 def test_acoes_com_conta_laranja_do_cliente(cadeia, repo):  # noqa: F811
-    repo.contas["b@exemplo.com"] = "fintech_a"  # conta da Fintech A que recebeu de vítimas de outra instituição
+    repo.contas["email:b@exemplo.com"] = "fintech_a"  # conta da Fintech A que recebeu de vítimas de outra instituição
     por_id = {a["id"]: a for a in acoes(cadeia["origem"]).json()}
     assert por_id["bloqueio"]["titulo"] == "Bloqueio cautelar de 1 conta laranja na Fintech A"
     assert por_id["bloqueio"]["porque"] == "Receberam R$ 7.000 de 2 vítimas da rede."

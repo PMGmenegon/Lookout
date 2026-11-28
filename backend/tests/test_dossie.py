@@ -41,7 +41,7 @@ def test_dossie_com_texto_fixo_quando_gemini_falha(cadeia):  # noqa: F811
 
 
 def test_evidencias_existem_na_rede(cadeia, repo):  # noqa: F811
-    repo.contas["b@exemplo.com"] = "fintech_a"
+    repo.contas["email:b@exemplo.com"] = "fintech_a"
     ids = set(cadeia.values())
     insights = dossie(cadeia["origem"]).json()["insights"]
     assert len(insights) == 2 and "R$ 7.000" in insights[1]["texto"]

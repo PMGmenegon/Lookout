@@ -14,6 +14,7 @@ import sys
 import uuid
 from datetime import datetime, timedelta
 
+from app.casos import vinculos as vinculos_do_registro
 from app.ia.extracao import FUSO
 from app.schemas import Confianca, Contato, Dinheiro, RegistroCaso
 
@@ -112,14 +113,18 @@ def gerar(sc: dict) -> dict:
 
     indicadores, vinculos = {}, []
     for c in casos:
-        chave = c.pop("_chave")
-        for tipo, valor, conta in (("telefone", c.pop("_telefone"), None), ("chave_pix", chave["valor"], chave["conta"])):
+        chave, conta = c.pop("_chave"), None
+        c.pop("_telefone")
+        # Mesma regra do POST /casos: o indicador guarda o vínculo ("telefone:+55...", "email:...").
+        for valor, (tipo, _) in vinculos_do_registro(RegistroCaso.model_validate(c["registro"])).items():
+            conta = chave["conta"] if tipo == "chave_pix" else None
             # Igual ao POST /casos: o caso novo se liga a todos os anteriores com o mesmo indicador.
             anteriores = [v["caso_id"] for v in vinculos if v["indicador"] == (tipo, valor)]
             ligacoes += [{"caso_origem": c["id"], "caso_destino": a, "motivo": tipo, "score": 1.0} for a in anteriores]
             indicadores[(tipo, valor)] = {"tipo": tipo, "valor": valor, "conta_cliente_id": conta}
             vinculos.append({"caso_id": c["id"], "indicador": (tipo, valor)})
         del c["_dia"]
+    ligacoes = list({(l["caso_origem"], l["caso_destino"], l["motivo"]): l for l in ligacoes}.values())
     return {"casos": casos, "indicadores": list(indicadores.values()), "vinculos": vinculos, "ligacoes": ligacoes}
 
 
@@ -143,6 +148,10 @@ def main() -> None:
     banco = get_db()
     if "--limpar" in sys.argv:
         banco.table("casos").delete().not_.is_("rede_codigo", "null").execute()
+        sobras = banco.table("indicadores").select("id,caso_indicador(caso_id)").execute().data
+        orfaos = [i["id"] for i in sobras if not i["caso_indicador"]]
+        if orfaos:
+            banco.table("indicadores").delete().in_("id", orfaos).execute()
         print("Casos da carga anterior apagados.")
     for sc in CENARIOS:
         rede = gerar(sc)

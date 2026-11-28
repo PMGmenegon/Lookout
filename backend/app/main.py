@@ -65,7 +65,8 @@ def criar_caso(entrada: NovoCaso):
         raise HTTPException(422, "Escreva um pouco mais sobre o que aconteceu.")
     try:
         return casos.criar_caso(entrada.cliente_id, relato)
-    except ErroIA:
+    except ErroIA as erro:
+        log.warning("POST /casos: IA falhou (motivo=%s)", erro.motivo)  # "config" = chave ou variável errada
         raise HTTPException(503, "A IA demorou para responder. Tente de novo.") from None
 
 

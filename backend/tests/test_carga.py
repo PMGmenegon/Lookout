@@ -42,9 +42,10 @@ def test_carga_so_tem_dados_ficticios_e_e_deterministica():
         rede = gerar(sc)
         assert rede == gerar(sc)
         for i in rede["indicadores"]:
-            if i["tipo"] == "telefone":
-                assert i["valor"].startswith("+55") and "0050" <= i["valor"][-4:] <= "0059"
-            elif "@" in i["valor"]:
-                assert i["valor"].endswith("@exemplo.com")
+            tipo, valor = i["valor"].split(":", 1)  # o indicador guarda o vínculo, ex.: "telefone:+55..."
+            if tipo == "telefone":
+                assert i["tipo"] == "telefone" and valor.startswith("+55") and "0050" <= valor[-4:] <= "0059"
+            elif tipo == "email":
+                assert valor.endswith("@exemplo.com")
     todos = [i["valor"] for sc in CENARIOS for i in gerar(sc)["indicadores"]]
     assert len(todos) == len(set(todos))  # nenhuma rede encosta na outra

@@ -5,6 +5,7 @@ Se o Gemini falhar ou mudar algum número, o dossiê sai com o texto fixo. Nunca
 
 import json
 import logging
+import os
 import re
 
 from app import redes
@@ -13,6 +14,7 @@ from app.schemas import Dossie, Insight
 
 log = logging.getLogger(__name__)
 
+TIMEOUT_MS = 8000  # a tela não espera mais que isso pelo texto; depois sai o texto fixo
 LIMITES = [
     "As ligações por roteiro são por semelhança de texto e precisam de revisão do analista.",
     "Valores e idades cobrem só os casos do próprio cliente; os de outras instituições não são compartilhados.",
@@ -105,13 +107,18 @@ def _numeros(texto: str) -> set[str]:
 
 
 def _chamar_llm(conclusao: str, textos: list[str]) -> str:
-    """Uma chamada ao Gemini; devolve o JSON cru. Separada para ser mockada nos testes."""
+    """Uma chamada ao Gemini; devolve o JSON cru. Separada para ser mockada nos testes.
+
+    Cliente próprio, sem depender das funções internas da extração (Pessoa 1).
+    """
+    from google import genai
     from google.genai import types
 
-    from app.ia.extracao import _cliente_gemini, _config
-
-    resposta = _cliente_gemini().models.generate_content(
-        model=_config()["modelo"],
+    cliente = genai.Client(
+        api_key=os.environ["GEMINI_API_KEY"], http_options=types.HttpOptions(timeout=TIMEOUT_MS)
+    )
+    resposta = cliente.models.generate_content(
+        model=os.getenv("LLM_MODEL") or "gemini-3.5-flash-lite",
         contents=json.dumps({"conclusao": conclusao, "itens": textos}, ensure_ascii=False),
         config=types.GenerateContentConfig(
             system_instruction=PROMPT, response_mime_type="application/json", temperature=0

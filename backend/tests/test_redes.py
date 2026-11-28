@@ -57,8 +57,8 @@ def test_privacidade_na_rede(cadeia):
 
 
 def test_indicadores_da_rede(cadeia, repo):
-    repo.contas["a@exemplo.com"] = "fintech_a"
-    repo.contas["b@exemplo.com"] = "fintech_b"
+    repo.contas["email:a@exemplo.com"] = "fintech_a"
+    repo.contas["email:b@exemplo.com"] = "fintech_b"
     corpo = rede(cadeia["origem"]).json()
     ids = {i["id"] for i in corpo["indicadores"]}
     for c in corpo["casos"]:
