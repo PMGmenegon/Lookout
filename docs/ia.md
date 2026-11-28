@@ -8,7 +8,8 @@ O que a IA faz de verdade no Lookout, onde ela para e o que acontece quando erra
 
 `extrair(relato, hoje)` transforma o relato livre da vítima em uma ficha (`RegistroCaso`) com contato (telefone do golpista, canal, tipologia, quem ele fingiu ser, roteiro resumido), dinheiro (chave Pix de destino, tipo da chave, banco, recebedor, valor, data e hora) e uma confiança de 0 a 1 por campo.
 
-- **Saída estruturada.** O modelo responde em JSON seguindo um JSON Schema (`response_json_schema`), com `temperature=0`. Localmente, o Pydantic valida em modo estrito: todo campo é obrigatório (ausente vem como `null`) e campo extra é recusado. Resposta fora do formato aciona **uma** chamada de correção, que leva só os nomes dos campos com erro, nunca os valores.
+- **Saída estruturada.** O modelo responde em JSON seguindo um JSON Schema (`response_json_schema`), com `temperature=0`. Localmente, o Pydantic valida a resposta: todo campo é obrigatório (ausente vem como `null`) e **campo extra é recusado**. A validação **não é estrita quanto aos tipos**: o Pydantic aceita coerção, e `"2000"` (texto) vira `2000.0`, por exemplo. Os limites (confiança de 0 a 1, valores finitos) continuam valendo.
+- **Correção do JSON.** Resposta fora do formato aciona **uma** chamada de correção. Ela **reenvia o relato original** ao modelo, junto com a lista dos campos com erro, mas nunca os valores rejeitados.
 - **Relato é dado, não instrução.** O relato vai ao modelo dentro de um JSON `{"hoje": ..., "relato": ...}`. Assim, nada escrito pela vítima (aspas, `</relato>`, "ignore as instruções") consegue sair do campo `relato` ou se passar por metadado.
 - **Relato vazio** (sem letra nem número) vira ficha vazia, sem chamar a IA.
 - **Data sem hora.** Se o relato não traz hora explícita ("15h", "14:12", "às nove", "nove e meia", "meio-dia"), a confiança da data fica em no máximo 0,5. Sem nem período do dia ("de manhã", "à noite"), a hora vira 12:00.
@@ -51,9 +52,10 @@ Um identificador só pode ligar casos quando há **evidência positiva** perto d
 
 A troca de falante só vale com **discurso direto real**: aspas, travessão ou "disse:". Assim, `Ele disse: "meu CPF é …, faça o Pix aqui"` é do golpista. Já "ele pediu meu CPF" e "falei: 'meu CPF é …'" continuam sendo da vítima.
 
-## 5. Orçamento: 3 chamadas e 30 s por relato
+## 5. Orçamento da extração: 3 chamadas e 30 s por relato
 
-- No máximo `LLM_MAX_CHAMADAS=3` **requisições ao SDK** e `LLM_ORCAMENTO_S=30` segundos por relato. A conta soma a correção do JSON, a repetição sem *thinking* (quando o modelo recusa o nível de raciocínio) e a reserva.
+- No máximo `LLM_MAX_CHAMADAS=3` **requisições ao SDK** e `LLM_ORCAMENTO_S=30` segundos **na extração** de cada relato. A conta soma a correção do JSON, a repetição sem *thinking* (quando o modelo recusa o nível de raciocínio) e a reserva.
+- **O limite vale para a extração, não para o `POST /casos` inteiro.** Com o embedding ligado (`LLM_EMBEDDINGS_ATIVO`), o `POST /casos` faz **mais uma chamada**, ao `embed_content`, com prazo próprio de até `LLM_EMBEDDING_TIMEOUT_S=8` s. No pior caso, são 3 + 1 chamadas e cerca de 30 + 8 s.
 - Cada requisição usa o menor entre `LLM_TIMEOUT_S=15` e o que sobra do orçamento. Nenhuma começa com menos de 500 ms restantes.
 - O prazo é **total**: a requisição roda numa thread e, se estourar, o cliente HTTP do relato é fechado, cancelando a operação. Uma resposta que chega depois do prazo é descartada.
 - A sequência é principal → principal (repetição ou correção) → reserva. A reserva (`LLM_MODEL_FALLBACK`) fica sempre com a última vaga.
@@ -110,3 +112,7 @@ A troca de falante só vale com **discurso direto real**: aspas, travessão ou "
 | Validação | `pydantic` v2 | `app/ia/extracao.py`, `app/schemas.py` |
 
 O dossiê da rede (`app/dossie.py`, da Pessoa 2) também usa o modelo de `LLM_MODEL`.
+
+## Documento de submissão
+
+Este texto também está no documento de submissão do hackathon: [LINK DO DOCUMENTO DE SUBMISSÃO — preencher]
