@@ -241,13 +241,24 @@ def _pedido_correcao(campos: list[str]) -> str:
     )
 
 
+# Status canônicos do Google (google.rpc.Code). O SDK copia `status` da resposta do provedor,
+# então só entra no log o que estiver nesta lista fechada.
+_STATUS_CONHECIDOS = frozenset({
+    "CANCELLED", "UNKNOWN", "INVALID_ARGUMENT", "DEADLINE_EXCEEDED", "NOT_FOUND", "ALREADY_EXISTS",
+    "PERMISSION_DENIED", "UNAUTHENTICATED", "RESOURCE_EXHAUSTED", "FAILED_PRECONDITION", "ABORTED",
+    "OUT_OF_RANGE", "UNIMPLEMENTED", "INTERNAL", "UNAVAILABLE", "DATA_LOSS",
+})
+
+
 def _descrever_erro(e: Exception) -> str:
-    """Classe + código/status HTTP do provedor, sem a mensagem (que pode trazer o corpo da resposta)."""
+    """Classe + código HTTP numérico + status da lista fechada. Nunca a mensagem nem texto livre do provedor."""
     partes = [type(e).__name__]
-    for attr in ("code", "status"):
-        v = getattr(e, attr, None)
-        if isinstance(v, (int, str)) and len(str(v)) <= 40:
-            partes.append(str(v))
+    code = getattr(e, "code", None)
+    if isinstance(code, int) and not isinstance(code, bool) and 100 <= code <= 599:
+        partes.append(str(code))
+    status = getattr(e, "status", None)
+    if isinstance(status, str) and status in _STATUS_CONHECIDOS:
+        partes.append(status)
     return " ".join(partes)
 
 

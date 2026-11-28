@@ -824,3 +824,36 @@ def test_cliente_real_sem_chave_nao_chega_a_rede(monkeypatch):
     with pytest.raises(extracao.ErroIA) as exc:
         extracao.extrair(RELATO_MARIA, HOJE)  # _chamar_llm real, sem mock
     assert exc.value.motivo == "config"
+
+
+# ---------------- revisão PR #8 — 5: só código numérico e status de lista fechada no log ----------------
+@pytest.mark.parametrize(
+    "code,status,esperado",
+    [
+        (503, "UNAVAILABLE", "ErroProvedor 503 UNAVAILABLE"),
+        (429, "RESOURCE_EXHAUSTED", "ErroProvedor 429 RESOURCE_EXHAUSTED"),
+        (500, MARCADOR, "ErroProvedor 500"),  # status com texto livre do provedor
+        (500, "unavailable", "ErroProvedor 500"),  # fora da lista (caixa diferente)
+        ("500 " + MARCADOR, "INTERNAL", "ErroProvedor INTERNAL"),  # code não numérico
+        (True, None, "ErroProvedor"),  # bool não é código HTTP
+        (99999, None, "ErroProvedor"),  # fora da faixa HTTP
+        (None, None, "ErroProvedor"),
+    ],
+)
+def test_log_do_provedor_so_tem_codigo_numerico_e_status_conhecido(monkeypatch, caplog, code, status, esperado):
+    class ErroProvedor(Exception):
+        pass
+
+    erro = ErroProvedor("corpo " + MARCADOR)
+    erro.code, erro.status = code, status
+    monkeypatch.setenv("LLM_MODEL_FALLBACK", "")
+
+    def falso(modelo, texto):
+        raise erro
+
+    monkeypatch.setattr(extracao, "_chamar_llm", falso)
+    with caplog.at_level("DEBUG"), pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    linhas = [r.getMessage() for r in caplog.records if "falha no" in r.getMessage()]
+    assert linhas and all(linha.endswith(": " + esperado) for linha in linhas)
+    assert MARCADOR not in caplog.text
