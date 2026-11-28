@@ -21,6 +21,10 @@ em `FRONTEND_URL`. Erros têm o formato `{"detail": "mensagem em português"}`.
 | GET | `/redes/{codigo}/dossie?cliente_id=` | — | `Dossie` |
 | GET | `/redes/{codigo}/acoes?cliente_id=` | — | `Acao[]` |
 | POST | `/acoes/{acao_id}/execucoes` | `ExecucaoEntrada` | 201, `Execucao` |
+| POST | `/transacoes` | `TransacaoEntrada` | `{"alerta": Alerta ou null}` |
+| GET | `/alertas?cliente_id=` | — | `Alerta[]`, novos primeiro, até 100 |
+| POST | `/alertas/{id}/decisao` | `DecisaoEntrada` | `Alerta` |
+| POST | `/demo/simular` | — | próxima transação, alerta e restantes, se habilitado |
 | POST | `/demo/reset` | — | `{"ok": true}`, se habilitado |
 
 `CasoEntrada`: `cliente_id`, `relato` e, opcionalmente, `nome_vitima` (até 80 caracteres),
@@ -38,6 +42,22 @@ sem ela, o caso é criado e só a imagem não fica guardada. Com 2 prints, a res
 `ExecucaoEntrada`: `{"cliente_id":"citibank","rede":"LK-07","analista":"Ana","passos":[true,true]}`.
 Informe um booleano para cada passo da ação e marque todos. Repetir uma execução devolve o mesmo id.
 Nenhum sistema externo é acionado.
+
+## Agente de detecção
+
+`POST /transacoes` recebe `cliente_id`, `transacao_id`, `nome_cliente`, `idade_cliente`, `valor`,
+`chave_destino`, `tipo_chave`, `quando`, `valor_medio`, `destinatario_novo` e `pix_ultima_hora`.
+Nome, idade, data e valor médio são opcionais; os dois últimos campos têm padrão `false` e `0`.
+O agente soma 0,6 por chave em rede, 0,3 por conta do próprio cliente, 0,1 por idade de 60 anos
+ou mais, 0,1 por destino novo, 0,15 por valor ao menos três vezes a média e 0,1 por três ou mais
+Pix na última hora. O score é limitado a 1: a partir de 0,7 o risco é alto, de 0,4 a 0,69 é médio;
+abaixo disso não há alerta. A análise é determinística e não usa LLM.
+
+`POST /alertas/{id}/decisao` recebe `{"cliente_id":"citibank","analista":"Ana","decisao":"confirmar"}`
+ou `decisao: "descartar"`. Confirmar cria um caso sem IA; repetir uma decisão retorna o alerta já
+decidido. Um alerta de outro cliente retorna 404. `POST /demo/simular` percorre seis transações
+fictícias; exige `DEMO_RESET_ATIVO=1`, como o reset. O reset apaga os alertas e reinicia a simulação.
+No Supabase, rode também `backend/sql/004_alertas.sql`.
 
 ## Erros
 

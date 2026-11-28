@@ -4,7 +4,7 @@ from datetime import datetime
 from enum import Enum
 from typing import Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field, field_validator
 
 
 class Canal(str, Enum):
@@ -68,6 +68,52 @@ class RegistroCaso(BaseModel):
     contato: Contato
     dinheiro: Dinheiro
     confianca: Confianca
+
+
+class TransacaoEntrada(BaseModel):
+    cliente_id: str
+    transacao_id: str
+    nome_cliente: str | None = None
+    idade_cliente: int | None = None
+    valor: float
+    chave_destino: str
+    tipo_chave: TipoChave
+    quando: datetime | None = None
+    valor_medio: float | None = None
+    destinatario_novo: bool = False
+    pix_ultima_hora: int = 0
+
+
+class Alerta(BaseModel):
+    id: str
+    criado_em: datetime
+    status: Literal["novo", "confirmado", "descartado"]
+    risco: Literal["alto", "medio"]
+    score: float
+    rede: str | None
+    motivos: list[str]
+    cliente_nome: str | None
+    cliente_idade: int | None
+    valor: float
+    chave_mascarada: str
+    quando: datetime
+    caso_id: str | None
+    analista: str | None
+    decidido_em: datetime | None
+
+
+class DecisaoEntrada(BaseModel):
+    cliente_id: str
+    analista: str = Field(min_length=1, max_length=80)
+    decisao: Literal["confirmar", "descartar"]
+
+    @field_validator("analista")
+    @classmethod
+    def validar_analista(cls, valor):
+        valor = valor.strip()
+        if not valor:
+            raise ValueError("Informe o analista.")
+        return valor
 
 
 class LigacaoResumo(BaseModel):

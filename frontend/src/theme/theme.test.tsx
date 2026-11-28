@@ -54,7 +54,7 @@ describe('tema público', () => {
     expect(localStorage.getItem('lookout-tema')).toBe('light');
     await user.click(screen.getByRole('link', { name: 'Voltar ao site' }));
     expect(document.documentElement.dataset.theme).toBe('light');
-    await user.click(screen.getByRole('link', { name: 'Criar conta' }));
+    await user.click(screen.getAllByRole('link', { name: 'Cadastrar' })[0]);
     expect(document.documentElement.dataset.theme).toBe('light');
   });
 
