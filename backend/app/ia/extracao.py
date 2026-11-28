@@ -9,6 +9,7 @@ import json
 import logging
 import math
 import os
+import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturoTimeout
@@ -159,7 +160,8 @@ def _config():
     if not math.isfinite(orcamento_ms) or not ORCAMENTO_MS_MIN <= orcamento_ms <= ORCAMENTO_MS_MAX:
         raise invalida("LLM_ORCAMENTO_S fora da faixa de 1 a 300 s")
     max_chamadas = (os.getenv("LLM_MAX_CHAMADAS") or "3").strip()
-    if not max_chamadas.isdigit() or not CHAMADAS_MIN <= int(max_chamadas) <= CHAMADAS_MAX:
+    # Só dígitos ASCII: "²".isdigit() é True, mas int("²") lança ValueError (viraria 500 no POST /casos).
+    if not re.fullmatch(r"[0-9]{1,3}", max_chamadas) or not CHAMADAS_MIN <= int(max_chamadas) <= CHAMADAS_MAX:
         raise invalida("LLM_MAX_CHAMADAS fora da faixa de 1 a 5")
     raciocinio = os.getenv("LLM_THINKING_LEVEL", "low").strip().lower()  # vazio = não enviar
     if raciocinio not in _NIVEIS_RACIOCINIO:
@@ -372,11 +374,40 @@ def _cota_estourada(e: Exception) -> bool:
     return "429" in texto or "RESOURCE_EXHAUSTED" in texto
 
 
+# google.rpc.ErrorInfo.reason que indicam credencial inválida (o Gemini responde chave inválida com 400).
+_RAZOES_AUTENTICACAO = frozenset({
+    "API_KEY_INVALID", "API_KEY_EXPIRED", "ACCESS_TOKEN_EXPIRED", "ACCESS_TOKEN_TYPE_UNSUPPORTED", "CREDENTIALS_MISSING",
+})
+
+
+def _razoes_error_info(e: Exception) -> set[str]:
+    """`reason` dos google.rpc.ErrorInfo estruturados do corpo do erro (nunca a mensagem livre)."""
+    corpo = getattr(e, "details", None)
+    if not isinstance(corpo, dict):
+        return set()
+    erro = corpo.get("error", corpo)
+    itens = erro.get("details") if isinstance(erro, dict) else None
+    if not isinstance(itens, list):
+        return set()
+    return {
+        d["reason"]
+        for d in itens
+        if isinstance(d, dict)
+        and str(d.get("@type", "")).endswith("google.rpc.ErrorInfo")
+        and isinstance(d.get("reason"), str)
+    }
+
+
 def _tipo_de_falha(e: Exception) -> str:
-    """'autenticacao' (401/403, chave inválida), 'cota' (429), 'requisicao' (400) ou 'transitoria'
-    (timeout, 5xx, rede). str(e) só é usado para detectar, nunca logado."""
+    """'autenticacao' (401/403, UNAUTHENTICATED/PERMISSION_DENIED ou ErrorInfo.reason de credencial),
+    'cota' (429), 'requisicao' (400) ou 'transitoria' (timeout, 5xx, rede). Autenticação nunca é
+    detectada por texto da mensagem."""
     code, status = getattr(e, "code", None), getattr(e, "status", None)
-    if code in (401, 403) or status in ("UNAUTHENTICATED", "PERMISSION_DENIED") or "API_KEY_INVALID" in str(e):
+    if (
+        code in (401, 403)
+        or status in ("UNAUTHENTICATED", "PERMISSION_DENIED")
+        or _razoes_error_info(e) & _RAZOES_AUTENTICACAO
+    ):
         return "autenticacao"
     if _cota_estourada(e):
         return "cota"

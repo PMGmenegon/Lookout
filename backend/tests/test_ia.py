@@ -1319,9 +1319,14 @@ def test_prazo_nao_vaza_para_fora_do_extrair(monkeypatch):
 
 
 class ErroSDK(Exception):
-    def __init__(self, code, status, mensagem=""):
-        super().__init__(f"{code} {status}. {mensagem}")
-        self.code, self.status = code, status
+    """Imita google.genai.errors.APIError: code, status e details (corpo JSON da resposta)."""
+
+    def __init__(self, code, status, mensagem="", razao=None):
+        corpo = {"error": {"code": code, "status": status, "message": mensagem, "details": []}}
+        if razao:
+            corpo["error"]["details"].append({"@type": "type.googleapis.com/google.rpc.ErrorInfo", "reason": razao})
+        super().__init__(f"{code} {status}. {corpo}")
+        self.code, self.status, self.details = code, status, corpo
 
 
 @pytest.mark.parametrize(
@@ -1329,7 +1334,7 @@ class ErroSDK(Exception):
     [
         ErroSDK(401, "UNAUTHENTICATED"),
         ErroSDK(403, "PERMISSION_DENIED"),
-        ErroSDK(400, "INVALID_ARGUMENT", "API key not valid. reason: API_KEY_INVALID"),  # como o Gemini responde
+        ErroSDK(400, "INVALID_ARGUMENT", "API key not valid.", razao="API_KEY_INVALID"),  # como o Gemini responde
     ],
 )
 def test_erro_de_autenticacao_vira_config_sem_retry(monkeypatch, caplog, erro):
@@ -1552,3 +1557,59 @@ def test_timeout_por_requisicao_usa_o_que_sobra(sdk, monkeypatch, relogio):
     with pytest.raises(extracao.ErroIA):
         extracao.extrair(RELATO_MARIA, HOJE)
     assert [t for _, _, t in _todas(criados)] == [15000, 15000, 2000]
+
+
+# ---------------- revisão PR #11 — 2: autenticação só por campo estruturado; LLM_MAX_CHAMADAS ASCII; 503 ----------------
+@pytest.mark.parametrize(
+    "erro",
+    [
+        ErroSDK(400, "INVALID_ARGUMENT", "campo x inválido; ver API_KEY_INVALID na doc", razao="BAD_FIELD"),
+        ErroSDK(400, "INVALID_ARGUMENT", "API_KEY_INVALID"),  # só no texto, sem ErrorInfo
+    ],
+)
+def test_texto_api_key_invalid_na_mensagem_nao_e_autenticacao(monkeypatch, caplog, erro):
+    def falha(m, n):
+        if m == "principal":
+            raise erro
+        return json.dumps(SAIDA_MARIA)
+
+    chamadas = _provedor(monkeypatch, falha)
+    assert extracao.extrair(RELATO_MARIA, HOJE).dinheiro.valor == 2000  # foi para a reserva
+    assert [m for m, _ in chamadas] == ["principal", "reserva"]
+    assert "API_KEY_INVALID" not in caplog.text and "campo x" not in caplog.text  # mensagem fora do log
+
+
+def test_error_info_com_razao_de_credencial_e_autenticacao(monkeypatch, caplog):
+    def falha(m, n):
+        raise ErroSDK(400, "INVALID_ARGUMENT", "texto qualquer", razao="API_KEY_EXPIRED")
+
+    chamadas = _provedor(monkeypatch, falha)
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert exc.value.motivo == "config" and [m for m, _ in chamadas] == ["principal"]
+    assert "texto qualquer" not in caplog.text
+
+
+@pytest.mark.parametrize("valor", ["²", "³", "٣", "３", "1²", " 3x"])
+def test_max_chamadas_com_digito_nao_ascii_e_erro_de_config(monkeypatch, valor):
+    monkeypatch.setenv("LLM_MAX_CHAMADAS", valor)
+    chamadas = _provedor(monkeypatch, lambda m, n: json.dumps(SAIDA_MARIA))
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert type(exc.value) is extracao.ErroIA and exc.value.motivo == "config" and chamadas == []
+
+
+@pytest.mark.parametrize("var,valor", [("LLM_MAX_CHAMADAS", "²"), ("LLM_ORCAMENTO_S", "inf"), ("LLM_TIMEOUT_S", "x"),
+                                       ("GEMINI_API_KEY", "")])
+def test_config_invalida_da_503_no_post_casos(monkeypatch, repo, var, valor):
+    from fastapi.testclient import TestClient
+
+    from app.main import app
+
+    monkeypatch.setenv(var, valor)
+    monkeypatch.setattr(extracao, "_novo_cliente", lambda cfg: pytest.fail("não devia criar cliente"))
+    resposta = TestClient(app, raise_server_exceptions=False).post(
+        "/casos", json={"cliente_id": "fintech_a", "relato": RELATO_MARIA}
+    )
+    assert resposta.status_code == 503
+    assert repo.casos == {}  # nada foi gravado
