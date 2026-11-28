@@ -273,6 +273,7 @@ def test_loader_201_sem_ligacoes_sai_com_erro_e_lista_os_pares(monkeypatch, caps
                      "registro": {"contato": {"tipologia": "outro"}}}
 
     monkeypatch.setattr(carregar_demo, "enviar", enviar)
+    monkeypatch.setattr(carregar_demo, "montar_relato", lambda r: r["relato"])  # sem transcrição (sem rede)
     codigo = carregar_demo.main(["--url", "http://teste", "--pausa", "0"])
     saida = capsys.readouterr().out
     assert codigo != 0
@@ -287,12 +288,14 @@ def test_loader_com_todas_as_ligacoes_sai_com_zero(monkeypatch):
         rid = next(r["id"] for r in carregar_demo.json.loads(carregar_demo.SEED.read_text(encoding="utf-8"))["relatos"]
                    if r["relato"] == relato)
         curtos[rid] = f"c{len(curtos):05d}"
-        ligs = {"central-2": [("central-1", "telefone")], "investimento-cpf": [("central-1", "chave_pix")]}.get(rid, [])
+        ligs = {"central-2": [("central-1", "telefone")], "investimento-cpf": [("central-1", "chave_pix")],
+                "central-com-print": [("central-3", "telefone")]}.get(rid, [])
         return 201, {"caso_id_curto": curtos[rid], "registro": {"contato": {"tipologia": "outro"}},
                      "ligacoes": [{"caso_id_curto": curtos[a], "motivo": m, "score": 1.0, "outro_cliente": False}
                                   for a, m in ligs]}
 
     monkeypatch.setattr(carregar_demo, "enviar", enviar)
+    monkeypatch.setattr(carregar_demo, "montar_relato", lambda r: r["relato"])  # sem transcrição (sem rede)
     assert carregar_demo.main(["--url", "http://teste", "--pausa", "0"]) == 0
 
 
