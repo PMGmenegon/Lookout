@@ -1,9 +1,11 @@
 /* Caixa de entrada (ESPECIFICACAO §9.1): FilaCasos | TelaCaso (Registro / Mapa do caso) | PainelCaso. */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import type { CasoDetalhe, ItemCaixa, RegistroCaso } from '../../../types/contrato'
-import { brl, CLIENTE, fone, quando, TIPO } from '../../../lib/formatos'
-import { abrirPrint, MAX_PRINTS, urlDoPrint, useLookout, type Rascunho } from '../store'
+import type { CasoDetalhe, ItemCaixa, PrintEntrada, RegistroCaso } from '../../../types/contrato'
+import { casosEmMock } from '../../../api'
+import { RELATO_COM_PRINT } from '../../../dados/relatosDemo'
+import { brl, CLIENTE, dataHora, fone, quando, TIPO } from '../../../lib/formatos'
+import { urlDoPrint, useLookout, type Rascunho } from '../store'
 import { useTopo } from '../AppShell'
 import { Selo, Status, STATUS_COR } from '../components/comum'
 import { LegendaCaso, MapaCaso } from '../components/MapaCaso'
@@ -36,6 +38,7 @@ function Ficha({ r }: { r: RegistroCaso }) {
     ['Chave Pix', d.chave_pix, k.chave_pix, true],
     ['Valor', brl(d.valor), k.valor],
     ['Tipo de golpe', c.tipologia === 'outro' ? null : TIPO[c.tipologia], k.tipologia],
+    ['Data e hora', dataHora(d.data_hora), k.data_hora],
   ]
   return (
     <div className="kv">
@@ -49,42 +52,53 @@ function Ficha({ r }: { r: RegistroCaso }) {
   )
 }
 
+function Prints({ prints }: { prints: PrintEntrada[] }) {
+  const [aberto, setAberto] = useState<number | null>(null)
+  const modal = useRef<HTMLDialogElement>(null)
+  const print = aberto === null ? undefined : prints[aberto]
+  useEffect(() => {
+    if (print && !modal.current?.open) modal.current?.showModal()
+  }, [print])
+  return (
+    <div className="prints">
+      {prints.map((p, i) => (
+        <button key={i} type="button" aria-label={`Ampliar print ${i + 1}`} onClick={() => setAberto(i)}>
+          <img src={urlDoPrint(p)} alt={`Print ${i + 1} enviado pela vítima`} />
+        </button>
+      ))}
+      {print && (
+        <dialog ref={modal} className="print-modal" aria-label="Print do relato"
+          onClose={() => setAberto(null)}
+          onCancel={(e) => { e.preventDefault(); e.currentTarget.close() }}
+          onClick={(e) => { if (e.target === e.currentTarget) e.currentTarget.close() }}>
+          <button type="button" className="b" onClick={() => modal.current?.close()}>Fechar print</button>
+          <img src={urlDoPrint(print)} alt="Print ampliado" />
+        </dialog>
+      )}
+    </div>
+  )
+}
+
 function Registro({ l, d }: { l: Linha; d?: CasoDetalhe }) {
-  const { editarRascunho, estruturar, redes, anexos, anexarPrints, removerPrint } = useLookout()
+  const { estruturar, redes, anexos } = useLookout()
   const nav = useNavigate()
   const r = l.rascunho
   if (r?.proc) return <p className="lbl" style={{ marginTop: 16 }}><span className="spin" />{r.proc === 1 ? 'Lendo o relato e montando a ficha…' : 'Procurando o mesmo golpista na base compartilhada…'}{r.lento && ' A IA está demorando, aguarde…'}</p>
   if (r) return (
-    <div className="rel">
-      <textarea aria-label="Relato da vítima" placeholder="Cole aqui o relato: texto do chat, e-mail ou transcrição de áudio" value={r.relato}
-        onChange={(e) => editarRascunho(r.key, e.target.value)}
-        onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void estruturar(r.key, r.relato) }} />
-      {r.prints.length > 0 && (
-        <div className="prints">
-          {r.prints.map((p, i) => (
-            <figure key={i}>
-              <img src={urlDoPrint(p)} alt={`Print ${i + 1} anexado ao relato`} />
-              <button type="button" aria-label={`Remover print ${i + 1}`} onClick={() => removerPrint(r.key, i)}>×</button>
-            </figure>
-          ))}
+    <>
+      {r.relato && <div className="quote">“{r.relato}”</div>}
+      {r.prints.length > 0 && <Prints key={l.key} prints={r.prints} />}
+      <div className="rel">
+        <div className="rf">
+          <span className="err" role={r.erro ? 'alert' : undefined}>{r.erro ?? ''}</span>
+          <button className="b p" onClick={() => estruturar(r.key)}>Estruturar com IA</button>
         </div>
-      )}
-      <div className="rf">
-        <span className="err" role={r.erro ? 'alert' : undefined}>{r.erro ?? ''}</span>
-        {r.prints.length < MAX_PRINTS && (
-          <label className="b anexar">
-            Anexar print
-            <input type="file" accept="image/png,image/jpeg,image/webp" multiple aria-label="Anexar print da conversa"
-              onChange={(e) => { void anexarPrints(r.key, [...(e.target.files ?? [])]); e.target.value = '' }} />
-          </label>
-        )}
-        <button className="b p" onClick={() => estruturar(r.key, r.relato)}>Estruturar com IA</button>
       </div>
-    </div>
+    </>
   )
   if (!d) return null
   const prints = anexos[d.caso_id] ?? []
-  const nPrints = prints.length ? ` · ${prints.length} ${prints.length > 1 ? 'prints' : 'print'}` : ''
+  const printDemo = casosEmMock && d.relato === RELATO_COM_PRINT.relato && prints.length > 0
   const R = redes.find((x) => x.codigo === d.rede)
   const grupos = ([['telefone', 'pelo telefone'], ['chave_pix', 'pela chave Pix'], ['roteiro', 'pelo roteiro (IA)']] as const)
     .map(([motivo, texto]) => ({ n: d.ligacoes.filter((x) => x.motivo === motivo).length, texto }))
@@ -94,28 +108,22 @@ function Registro({ l, d }: { l: Linha; d?: CasoDetalhe }) {
     <>
       {d.rede || d.ligacoes.length ? (
         <div className={`dec ${d.rede ? '' : 'neutra'}`}>
-          {d.rede && <div><b>Rede {d.rede}</b>{R && ` · ${R.n_casos} vítimas`}</div>}
+          {d.rede && <div><b>Rede {d.rede}{R ? ` · ${R.n_casos} vítimas` : ''}</b></div>}
           {resumo && <div className="lbl">Ligado a {resumo}</div>}
           {d.rede && <div className="acts">
             <button className="b p" onClick={() => nav(`/app/acoes/${d.rede}?acao=bloqueio`)}>Bloquear contas laranja</button>
             <button className="b" onClick={() => nav(`/app/acoes/${d.rede}?acao=med`)}>Abrir MED</button>
-            <button className="b" onClick={() => nav(`/app/rede/${d.rede}`)}>Ver rede</button>
+            <button className="b" onClick={() => nav(`/app/rede/${d.rede}`)}>Ver a rede</button>
           </div>}
         </div>
       ) : <p className="lbl" style={{ marginTop: 16 }}>Nenhum caso ligado ainda.</p>}
+      <p className="sec" style={{ marginTop: 16 }}>Ficha estruturada</p>
+      {printDemo && <p className="ts">Análise simulada do texto e do print: telefone, chave Pix, valor e horário vieram do print.</p>}
       <Ficha r={d.registro} />
+      {prints.length > 0 && <Prints key={l.key} prints={prints} />}
       <details className="mais" style={{ marginTop: 16 }}>
-        <summary className="sec">Relato original{nPrints}</summary>
+        <summary className="sec">Relato original</summary>
         {d.relato && <div className="quote">“{d.relato}”</div>}
-        {prints.length > 0 && (
-          <div className="prints lidos">
-            {prints.map((p, i) => (
-              <button key={i} type="button" title="Abrir o print em outra aba" onClick={() => abrirPrint(p)}>
-                <img src={urlDoPrint(p)} alt={`Print ${i + 1} enviado pela vítima`} />
-              </button>
-            ))}
-          </div>
-        )}
       </details>
     </>
   )
@@ -152,9 +160,9 @@ function PainelCaso({ l, d }: { l: Linha; d?: CasoDetalhe }) {
 }
 
 export function CaixaPage() {
-  const { rascunhos, itens, detalhes, grafos, sel, setSel, carregarCaso, novoRelato, setRedeAtual } = useLookout()
+  const { rascunhos, itens, detalhes, grafos, sel, setSel, carregarCaso, setRedeAtual } = useLookout()
   const setTopo = useTopo()
-  const [filtro, setFiltro] = useState<'novos' | 'todos'>('novos')
+  const [filtro, setFiltro] = useState<'novos' | 'todos'>(casosEmMock ? 'novos' : 'todos')
   const [aba, setAba] = useState<'registro' | 'mapa'>('registro')
   const { alertas, setAlertas, simulando, alternarSimulacao } = useAlertas()
   const [alertaSel, setAlertaSel] = useState<string | null>(null)
@@ -190,7 +198,7 @@ export function CaixaPage() {
   return (
     <section className="view v-inbox">
       <div className="list">
-        <div className="lh"><b>Caixa de entrada</b><button className="b" onClick={() => { novoRelato(); setFiltro('novos'); setAba('registro') }}>+ Novo relato</button></div>
+        <div className="lh"><b>Caixa de entrada</b></div>
         <div className="seg" role="tablist">
           <button role="tab" aria-selected={filtro === 'novos'} className={filtro === 'novos' ? 'on' : ''} onClick={() => setFiltro('novos')}>Novos · {rascunhos.length}</button>
           <button role="tab" aria-selected={filtro === 'todos'} className={filtro === 'todos' ? 'on' : ''} onClick={() => setFiltro('todos')}>Todos · {rascunhos.length + itens.length}</button>
@@ -211,7 +219,7 @@ export function CaixaPage() {
         {alerta ? (
           <AlertaDetalhe a={alerta} onDecidido={(n) => { setAlertas((xs) => xs.map((x) => (x.id === n.id ? n : x))); if (n.caso_id) { setAlertaSel(null); setSel(n.caso_id) } }} />
         ) : !l ? (
-          <div className="vazio"><b>Nenhum relato selecionado</b>Escolha um relato na caixa de entrada ou cole um novo.</div>
+          <div className="vazio"><b>Nenhum relato selecionado</b>Escolha um relato na caixa de entrada.</div>
         ) : (
           <>
             <div className="ch">

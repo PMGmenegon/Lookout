@@ -6,7 +6,7 @@ import type {
   LigacaoResumo, Motivo, Nivel, RegistroCaso, Rede, RedeResumo, StatusRede, TipoChave, Tipologia,
 } from '../../types/contrato'
 import { brl, CLIENTE, DIAS, mascChave, mascFone, TIPO } from '../../lib/formatos'
-import { RELATOS_DEMO } from '../../dados/relatosDemo'
+import { RELATO_COM_PRINT, RELATOS_DEMO } from '../../dados/relatosDemo'
 
 const ROTEIRO_LIMIAR = 0.8
 
@@ -92,6 +92,11 @@ function gerarCasosRede(R: DefRede): CasoDb[] {
 /* ---------- §4 IA simulada (no real: Gemini em backend/app/ia/) ---------- */
 const ROT_GD = REDES[0].roteiro
 export const REG_DEMO: Record<string, () => RegistroCaso> = {
+  [RELATO_COM_PRINT.id]: () => ({
+    contato: { telefone: '+5511912345678', telefone_bruto: '(11) 91234-5678', canal: 'ligacao', tipologia: 'falsa_central', se_apresentou_como: 'Central do banco', roteiro_resumo: 'Falsa central alega clonagem do cartão e induz a vítima a fazer um Pix.' },
+    dinheiro: { chave_pix: 'suporte@exemplo.invalid', tipo_chave: 'email', banco_destino: null, nome_recebedor: null, valor: 350, data_hora: iso(DIAS - 2, 15, 10) },
+    confianca: { telefone: 1, canal: 1, tipologia: 1, chave_pix: 1, valor: 1, data_hora: 0.9 },
+  }),
   maria: () => ({ contato: { telefone: '+5583998120050', telefone_bruto: '(83) 99812-0050', canal: 'ligacao', tipologia: 'falsa_central', se_apresentou_como: 'Central do banco', roteiro_resumo: ROT_GD }, dinheiro: { chave_pix: 'suporte.protecao@exemplo.com', tipo_chave: 'email', banco_destino: null, nome_recebedor: null, valor: 2000, data_hora: iso(DIAS - 2, 15) }, confianca: { telefone: 0.97, canal: 0.95, tipologia: 0.93, chave_pix: 0.96, valor: 0.9, data_hora: 0.72 } }),
   joao: () => ({ contato: { telefone: '+5583998120050', telefone_bruto: '83 9 9812 0050', canal: 'ligacao', tipologia: 'falsa_central', se_apresentou_como: 'Setor de segurança do banco', roteiro_resumo: ROT_GD }, dinheiro: { chave_pix: '+5511987650012', tipo_chave: 'telefone', banco_destino: null, nome_recebedor: null, valor: 3500, data_hora: iso(DIAS - 1, 9) }, confianca: { telefone: 0.95, canal: 0.96, tipologia: 0.92, chave_pix: 0.9, valor: 0.98, data_hora: 0.6 } }),
   ana: () => ({ contato: { telefone: '+5583988770051', telefone_bruto: '(83) 98877-0051', canal: 'ligacao', tipologia: 'falsa_central', se_apresentou_como: 'Antifraude do banco', roteiro_resumo: 'Golpista diz ser do antifraude do banco, alega cartão clonado e compra em outro estado e pede que a vítima passe todo o dinheiro para uma conta temporária.' }, dinheiro: { chave_pix: '7f3c9a2e-0000-4b1d-9e55-000000000051', tipo_chave: 'aleatoria', banco_destino: null, nome_recebedor: null, valor: 1200, data_hora: null }, confianca: { telefone: 0.96, canal: 0.94, tipologia: 0.88, chave_pix: 0.93, valor: 0.82, data_hora: 0 } }),
@@ -106,8 +111,8 @@ export const AVULSOS = [
 ]
 
 const norm = (s: string) => s.trim().replace(/\s+/g, ' ')
-export function extrair(relato: string): { registro: RegistroCaso; demoId: string | null } {
-  const d = RELATOS_DEMO.find((x) => norm(x.relato) === norm(relato))
+export function extrair(relato: string, comPrintDemo = false): { registro: RegistroCaso; demoId: string | null } {
+  const d = (comPrintDemo ? [...RELATOS_DEMO, RELATO_COM_PRINT] : RELATOS_DEMO).find((x) => norm(x.relato) === norm(relato))
   if (d) return { registro: REG_DEMO[d.id](), demoId: d.id }
   const t = relato.toLowerCase()
   const tm = relato.match(/\(?\b\d{2}\)?[\s-]?9?\s?\d{4}[\s-]?\d{4}\b/), td = tm ? tm[0].replace(/\D/g, '') : ''
@@ -215,8 +220,8 @@ export function listarCasos(): ItemCaixa[] {
     .map((c) => ({ caso_id: c.id, caso_id_curto: c.id.slice(0, 6), nome_vitima: c.nome, canal_entrada: c.canalEntrada ?? null, criado_em: c.criado_em, tipologia: c.tipologia, valor: c.valor, n_ligacoes: ligacoesDe(c).length, rede: c.rede }))
 }
 
-export function criarCaso(relato: string, meta: { nome?: string | null; idade?: number | null; canal?: string | null }): CasoDetalhe {
-  const { registro: r, demoId } = extrair(relato)
+export function criarCaso(relato: string, meta: { nome?: string | null; idade?: number | null; canal?: string | null }, comPrintDemo = false): CasoDetalhe {
+  const { registro: r, demoId } = extrair(relato, comPrintDemo)
   const c: CasoDb = {
     id: uid(), cliente_id: CLIENTE.id, d: DIAS - 1, criado_em: new Date().toISOString(), valor: r.dinheiro.valor,
     telefone: r.contato.telefone, chave: r.dinheiro.chave_pix, tipo_chave: r.dinheiro.tipo_chave, tipologia: r.contato.tipologia,

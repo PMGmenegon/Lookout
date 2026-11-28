@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { StrictMode } from "react";
 import { App as RoutedApp } from "./App";
@@ -226,6 +226,58 @@ describe("landing pública", () => {
     unmount();
     render(<App path="/app" />);
     expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Maria S.");
+  });
+
+  it("mostra o print que veio com o relato, amplia na página e inclui seus dados na ficha simulada", async () => {
+    const user = userEvent.setup();
+    const proto = HTMLDialogElement.prototype;
+    const anterior = Object.getOwnPropertyDescriptors(proto);
+    Object.defineProperties(proto, {
+      showModal: { configurable: true, value(this: HTMLDialogElement) { this.open = true; } },
+      close: { configurable: true, value(this: HTMLDialogElement) {
+        this.open = false;
+        this.dispatchEvent(new Event("close"));
+      } },
+    });
+    try {
+      const { container } = render(<App path="/app" />);
+      expect(screen.queryByRole("button", { name: /novo relato/i })).toBeNull();
+      expect(container.querySelector("input[type=file]")).toBeNull();
+      await user.click(screen.getByRole("button", { name: /Relato com print/ }));
+      expect(screen.getByRole("img", { name: "Print 1 enviado pela vítima" }).getAttribute("src")).toMatch(/^data:image\/png;base64,iVBORw0KGgo/);
+      const ampliar = screen.getByRole("button", { name: "Ampliar print 1" });
+      await user.click(ampliar);
+      const dialog = screen.getByRole("dialog", { name: "Print do relato" });
+      expect(within(dialog).getByRole("img", { name: "Print ampliado" })).toBeTruthy();
+      fireEvent(dialog, new Event("cancel", { cancelable: true }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await user.click(ampliar);
+      await user.click(screen.getByRole("button", { name: "Fechar print" }));
+      expect(screen.queryByRole("dialog")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Estruturar com IA" }));
+      expect(await screen.findByText("Ficha estruturada", {}, { timeout: 3500 })).toBeTruthy();
+      expect(screen.getByText("+55 11 91234-5678")).toBeTruthy();
+      expect(screen.getByText("suporte@exemplo.invalid")).toBeTruthy();
+      expect(screen.getByText(/^R\$\s*350$/)).toBeTruthy();
+      expect(screen.getByText(/15:10/)).toBeTruthy();
+      expect(screen.getByText(/telefone, chave Pix, valor e horário vieram do print/)).toBeTruthy();
+      expect(screen.getByRole("button", { name: "Ampliar print 1" })).toBeTruthy();
+    } finally {
+      for (const nome of ["showModal", "close"]) {
+        if (anterior[nome]) Object.defineProperty(proto, nome, anterior[nome]);
+        else Reflect.deleteProperty(proto, nome);
+      }
+    }
+  });
+
+  it("preserva os quatro vínculos de Maria S. e o acesso à rede LK-07", async () => {
+    const user = userEvent.setup();
+    render(<App path="/app" />);
+    expect(screen.getByRole("heading", { name: "Maria S." })).toBeTruthy();
+    await user.click(screen.getByRole("button", { name: "Estruturar com IA" }));
+    expect(await screen.findByText(/Ligado a 4 casos/, {}, { timeout: 3500 })).toBeTruthy();
+    expect(screen.getByText("Rede LK-07")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ver a rede" })).toBeTruthy();
   });
 
   it("leva o CTA final ao cadastro e volta ao site pelas telas de autenticação", async () => {
