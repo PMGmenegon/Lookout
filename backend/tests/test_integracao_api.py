@@ -1,6 +1,6 @@
 """Integração da base fictícia com o contrato do frontend."""
 
-from datetime import datetime
+from datetime import date, datetime
 
 from fastapi.testclient import TestClient
 
@@ -18,6 +18,21 @@ def test_montar_carga():
     assert all(sum(c["rede_codigo"] == r["codigo"] for c in carga["casos"]) == 24 for r in carga["redes"])
     assert sum(l["motivo"] == "roteiro" for l in carga["ligacoes"]) == 8
     assert len(carga["execucoes"]) == 13
+
+
+def test_ligacoes_da_carga_sao_unicas():
+    dados = ler_base()
+    primeiro = dados["ligacoes_roteiro"][0]
+    dados["ligacoes_roteiro"].append({**primeiro, "score": 0.01})
+    carga = montar_carga(dados, date(2026, 11, 28))
+    ids = {c["carga_ref"]: c["id"] for c in carga["casos"]}
+    chaves = [(l["caso_origem"], l["caso_destino"], l["motivo"]) for l in carga["ligacoes"]]
+    assert len(chaves) == len(set(chaves))
+    assert chaves.count((ids["LK-07#04"], ids["LK-07#03"], "telefone")) == 1
+    roteiro = next(l for l in carga["ligacoes"]
+                   if (l["caso_origem"], l["caso_destino"], l["motivo"])
+                   == (ids[primeiro["a"]], ids[primeiro["b"]], "roteiro"))
+    assert roteiro["score"] == primeiro["score"]
 
 
 def test_fluxo_integrado(repo, monkeypatch):

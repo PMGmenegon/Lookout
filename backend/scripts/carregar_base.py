@@ -59,8 +59,12 @@ def montar_carga(dados: dict, hoje: date) -> dict:
     for l in dados["ligacoes_roteiro"]:
         ligacoes.append({"caso_origem": por_ref[l["a"]], "caso_destino": por_ref[l["b"]],
                          "motivo": "roteiro", "score": l["score"]})
+    unicas = {}
+    for ligacao in ligacoes:
+        chave = (ligacao["caso_origem"], ligacao["caso_destino"], ligacao["motivo"])
+        unicas.setdefault(chave, ligacao)
     return {"redes": redes, "casos": linhas, "indicadores": list(indicadores.values()),
-            "vinculos": vinculos, "ligacoes": ligacoes, "execucoes": montar_execucoes(dados, hoje)}
+            "vinculos": vinculos, "ligacoes": list(unicas.values()), "execucoes": montar_execucoes(dados, hoje)}
 
 
 def inserir_execucoes_iniciais(banco, execucoes):
