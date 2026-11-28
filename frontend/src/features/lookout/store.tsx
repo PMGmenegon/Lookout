@@ -20,6 +20,14 @@ export interface PrintLocal {
 /** Imagem em base64 pronta para <img src>. */
 export const urlDoPrint = (p: { mime: string; dados: string }) => `data:${p.mime};base64,${p.dados}`
 
+/** Abre o print em outra aba. O navegador bloqueia link direto para "data:", então vai por um blob temporário. */
+export function abrirPrint(p: { mime: string; dados: string }) {
+  const bytes = Uint8Array.from(atob(p.dados), (c) => c.charCodeAt(0))
+  const url = URL.createObjectURL(new Blob([bytes], { type: p.mime }))
+  window.open(url, '_blank', 'noopener')
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+}
+
 const lerArquivo = (f: File) => new Promise<string>((ok, falha) => {
   const leitor = new FileReader()
   leitor.onload = () => ok(String(leitor.result).split(',')[1] ?? '')
