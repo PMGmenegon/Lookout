@@ -174,7 +174,10 @@ _MAX_GRUPOS = 6  # "+55 83 9 9812 0000" = 5 grupos separados por espaço
 _POSSE_VITIMA = re.compile(
     r"\b(?:meu|minha)\s+(?:n[uú]mero|telefone|tel|celular|cel|whats\w*|zap|contato|cpf|cnpj|documento|"
     r"e-?mail|chave(?:\s+pix)?|pix)"
-    r"(?:\s+(?:pessoal|de\s+contato))?\s*(?:é|e|eh|:|=|-)?\s*(?:o\s+)?\(?\s*$",
+    # Qualificadores de uma lista fechada: "meu WhatsApp novo é", "minha chave pix antiga é".
+    r"(?:\s+(?:nov[oa]|antig[oa]|atual|pessoal|principal|particular|reserva|fixo|comercial|verdadeir[oa]|"
+    r"de\s+contato|do\s+trabalho|de\s+casa)){0,2}"
+    r"\s*(?:é|e|eh|era|:|=|-)?\s*(?:o\s+)?\(?\s*$",
     re.IGNORECASE,
 )
 # Troca de falante só com discurso direto real: aspas, travessão de fala, "disse:".
@@ -183,7 +186,14 @@ _DISCURSO_DIRETO = re.compile(
     r"[\"“”«»]|(?:^|[\s:])'|(?:^|\s)[—–]|\b(?:disse|diz|falou|escreveu|respondeu|mandou|afirmou|perguntou)\s*:",
     re.IGNORECASE,
 )
-_FALA_DA_VITIMA = re.compile(r"\beu\s+(?:disse|falei|escrevi|mandei|respondi|passei|informei)\b", re.IGNORECASE)
+# Quem fala é decidido pelo ÚLTIMO verbo de fala antes da citação: 1ª pessoa (com ou sem "eu",
+# "falei: '...'") é a vítima; "disse"/"diz" só é 1ª pessoa com "eu" explícito.
+_VERBO_FALA = re.compile(
+    r"\b(?:(eu)\s+)?(falei|escrevi|respondi|mandei|passei|informei|perguntei|expliquei|digitei|"
+    r"disse|diz|falou|escreveu|respondeu|mandou|afirmou|perguntou|passou|informou)\b",
+    re.IGNORECASE,
+)
+_PRIMEIRA_PESSOA = {"falei", "escrevi", "respondi", "mandei", "passei", "informei", "perguntei", "expliquei", "digitei"}
 # "O (83) 99111-2222 é o meu número": posse da vítima DEPOIS do token.
 _POSSE_DEPOIS = re.compile(r"\s*[,)]?\s*(?:é|e|eh|era|:)\s+(?:o\s+|a\s+)?(?:meu|minha)\b", re.IGNORECASE)
 # Evidência positiva de que o identificador é do recebedor/golpista.
@@ -372,6 +382,18 @@ def chave_dos_tokens(achados: list[Ocorrencia], relato: str) -> tuple[ChaveNorma
     return ChaveNormalizada(r.bruto, r.valor, TipoChave.desconhecida, None), len(validos) > 1
 
 
+def _fala_do_golpista(fala: str) -> bool:
+    """A posse está dentro de discurso direto de OUTRA pessoa? Exige marca de discurso direto e que o
+    último verbo de fala antes dela não seja da vítima ("falei:", "respondi:", "eu disse:")."""
+    if not _DISCURSO_DIRETO.search(fala):
+        return False
+    verbos = list(_VERBO_FALA.finditer(fala))
+    if not verbos:
+        return True  # 'Ele: “meu celular é ...”'
+    ultimo = verbos[-1]
+    return not (ultimo.group(1) or ultimo.group(2).lower() in _PRIMEIRA_PESSOA)
+
+
 def _papel_da_ocorrencia(o: Ocorrencia, relato: str) -> str:
     """'vitima', 'outro' (evidência positiva de recebedor/golpista) ou 'incerto' para UMA ocorrência."""
     antes = relato[max(0, o.inicio - 80) : o.inicio]
@@ -379,13 +401,10 @@ def _papel_da_ocorrencia(o: Ocorrencia, relato: str) -> str:
     frase = _FIM_DE_FRASE.split(antes)[-1]  # só a frase do token
     posse = _POSSE_VITIMA.search(antes)
     if posse:
-        fala = _FIM_DE_FRASE.split(antes[: posse.start()])[-1]
-        if _FALA_DA_VITIMA.search(fala):
-            return "vitima"  # eu disse "meu número é ..."
         # Dentro de discurso direto do golpista ("Ele disse: 'Meu CPF é ...'"), a posse é dele.
-        return "outro" if _DISCURSO_DIRETO.search(fala) else "vitima"
+        return "outro" if _fala_do_golpista(_FIM_DE_FRASE.split(antes[: posse.start()])[-1]) else "vitima"
     if _POSSE_DEPOIS.match(depois):
-        return "outro" if _DISCURSO_DIRETO.search(frase) else "vitima"
+        return "outro" if _fala_do_golpista(frase) else "vitima"
     if _PISTA_ANTES.search(frase) or _PISTA_DEPOIS.match(depois):
         return "outro"
     return "incerto"

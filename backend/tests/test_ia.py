@@ -456,7 +456,6 @@ def test_evidencia_compara_cada_numero_separado(valor, relato, teto):
     [
         'ele disse "meu WhatsApp é 11 98765 4321" e pediu o pix',
         "o golpista falou: meu número é 11 98765 4321, pode chamar",
-        "mandou mensagem dizendo meu whats novo é 11 98765 4321",
         "Ele: “meu celular é (11) 98765-4321”",
     ],
 )
@@ -1051,3 +1050,59 @@ def test_rotulos_negativos_pareados_continuam_sem_vinculo(monkeypatch, relato, v
     responder(monkeypatch, saida(telefone_golpista=valor, telefone_trecho=relato, chave_pix=valor, chave_pix_trecho=relato,
                                  confianca=dict(SAIDA_MARIA["confianca"])))
     assert _vinculos(extracao.extrair(relato, HOJE)) == (None, None)
+
+
+# ---------------- extras: sujeito oculto e posse com qualificador ----------------
+@pytest.mark.parametrize(
+    "relato",
+    [
+        "Ele pediu um documento e falei: 'Meu CPF é 529.982.247-25'. Depois fiz o pix pra outra pessoa.",
+        "falei: “Meu CPF é 529.982.247-25”",
+        "Respondi: 'meu CPF é 529.982.247-25' e ele desligou",
+        "Ele perguntou e eu disse: “meu CPF é 529.982.247-25”",
+        "Ele disse: 'manda seu documento' e escrevi: 'meu CPF é 529.982.247-25'",  # último verbo é da vítima
+    ],
+)
+def test_fala_da_propria_vitima_com_sujeito_oculto_nao_gera_vinculo(monkeypatch, relato):
+    r = _extrair_chave(monkeypatch, relato, "52998224725", trecho="CPF é 529.982.247-25")
+    assert _vinculos(r)[1] is None and r.confianca.chave_pix == 0
+
+
+@pytest.mark.parametrize(
+    "relato",
+    [
+        "Ele disse: 'Meu CPF é 529.982.247-25, faça o Pix aqui'",
+        "Eu perguntei de quem era a conta e ele respondeu: 'meu CPF é 529.982.247-25, pode mandar'",  # último verbo é dele
+    ],
+)
+def test_fala_do_golpista_continua_gerando_vinculo(monkeypatch, relato):
+    r = _extrair_chave(monkeypatch, relato, "52998224725", trecho="CPF é 529.982.247-25")
+    assert _vinculos(r)[1] == "cpf:52998224725"
+
+
+@pytest.mark.parametrize(
+    "relato,da_vitima",
+    [
+        ("Meu WhatsApp novo é (83) 99111-2222 e ele ligou do (81) 98765-4321", "(83) 99111-2222"),
+        ("Minha chave pix antiga é vitima@exemplo.com, mas mandei pra chave golpe@exemplo.com", "vitima@exemplo.com"),
+        ("meu número pessoal é 83 99111-2222; ele ligou do 81 98765-4321", "83 99111-2222"),
+        ("mandou mensagem dizendo meu whats novo é 11 98765 4321", "11 98765 4321"),  # indireto: fica com a vítima
+    ],
+)
+def test_posse_com_qualificador_e_da_vitima(monkeypatch, relato, da_vitima):
+    responder(monkeypatch, saida(telefone_golpista=da_vitima, telefone_trecho=relato, chave_pix=da_vitima,
+                                 chave_pix_trecho=relato, confianca=dict(SAIDA_MARIA["confianca"])))
+    assert _vinculos(extracao.extrair(relato, HOJE)) == (None, None)
+
+
+def test_posse_com_qualificador_nao_derruba_o_destino(monkeypatch):
+    relato = "Minha chave pix antiga é vitima@exemplo.com, mas mandei pra chave golpe@exemplo.com"
+    r = _extrair_chave(monkeypatch, relato, "golpe@exemplo.com", trecho="mandei pra chave golpe@exemplo.com")
+    assert _vinculos(r)[1] == "email:golpe@exemplo.com"
+
+
+def test_discurso_direto_do_golpista_com_qualificador(monkeypatch):
+    relato = 'Ele disse: "meu WhatsApp novo é 11 98765 4321, sou seu filho"'
+    responder(monkeypatch, saida(telefone_golpista="11 98765 4321", telefone_trecho="meu WhatsApp novo é 11 98765 4321",
+                                 canal="whatsapp", confianca=dict(SAIDA_MARIA["confianca"])))
+    assert _vinculos(extracao.extrair(relato, HOJE))[0] == "telefone:+5511987654321"
