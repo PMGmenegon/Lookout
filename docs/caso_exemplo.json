@@ -1,0 +1,55 @@
+{
+  "caso_id": "b7e2c914-3f0a-4d6e-9a51-2c8d7f1e0a42",
+  "caso_id_curto": "b7e2c9",
+  "cliente_id": "fintech_b",
+  "criado_em": "2026-11-28T10:12:00-03:00",
+  "relato": "oi, ontem umas 3 da tarde me ligaram do 83 9 9812 0050 dizendo q eram da central de seguranca do banco, que tinha uma compra estranha no meu cartao em sp. o cara sabia meu nome e meu cpf. ele disse pra eu passar o dinheiro pra uma conta segura e eu fiz um pix de 3.500 pra chave seguranca.central@exemplo.com. depois nao atenderam mais",
+  "registro": {
+    "contato": {
+      "telefone": "+5583998120050",
+      "telefone_bruto": "83 9 9812 0050",
+      "canal": "ligacao",
+      "tipologia": "falsa_central",
+      "se_apresentou_como": "central de segurança do banco",
+      "roteiro_resumo": "Golpista se passa pela central de segurança do banco, alerta sobre compra suspeita no cartão em outro estado, mostra dados reais da vítima e pede que ela transfira o saldo para uma conta segura."
+    },
+    "dinheiro": {
+      "chave_pix": "seguranca.central@exemplo.com",
+      "tipo_chave": "email",
+      "banco_destino": null,
+      "nome_recebedor": null,
+      "valor": 3500.0,
+      "data_hora": "2026-11-27T15:00:00-03:00"
+    },
+    "confianca": {
+      "telefone": 0.97,
+      "canal": 0.95,
+      "tipologia": 0.92,
+      "chave_pix": 0.96,
+      "valor": 0.94,
+      "data_hora": 0.7
+    }
+  },
+  "ligacoes": [
+    {
+      "caso_id": "a1b2c3d4-5e6f-4a7b-8c9d-0e1f2a3b4c5d",
+      "caso_id_curto": "a1b2c3",
+      "motivo": "telefone",
+      "score": 1.0,
+      "outro_cliente": true,
+      "tipologia": "falsa_central",
+      "criado_em": "2026-11-26T09:40:00-03:00",
+      "indicador_mascarado": "+55 83 9****-0050"
+    },
+    {
+      "caso_id": "f9e8d7c6-b5a4-4321-8fed-cba987654321",
+      "caso_id_curto": "f9e8d7",
+      "motivo": "roteiro",
+      "score": 0.87,
+      "outro_cliente": false,
+      "tipologia": "falsa_central",
+      "criado_em": "2026-11-27T16:05:00-03:00",
+      "indicador_mascarado": null
+    }
+  ]
+}
