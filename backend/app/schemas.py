@@ -1,7 +1,8 @@
 """Contrato da ficha (Pessoa 1). Mudou algo aqui? Avise o time antes do merge."""
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import Enum
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -88,3 +89,88 @@ class CasoDetalhe(BaseModel):
     relato: str  # só do próprio cliente
     registro: RegistroCaso
     ligacoes: list[LigacaoResumo]
+
+
+# --- Rede, dossiê e ações (handoff do protótipo v2). Espelho de frontend/src/types/contrato.ts ---
+
+
+class Indicador(BaseModel):
+    id: str
+    tipo: Literal["telefone", "chave_pix"]
+    label: str  # sempre mascarado
+    conta_propria: bool  # chave que é conta de um cliente de quem consulta (conta laranja interna)
+
+
+class CasoRede(BaseModel):
+    id: str
+    proprio: bool
+    dia: date
+    hora: int
+    tipologia: Tipologia
+    valor: float | None  # None se for de outro cliente
+    idade_vitima: int | None  # None se for de outro cliente
+    telefone_id: str | None  # None quando o relato não trouxe telefone
+    chave_id: str | None  # None quando o relato não trouxe chave
+    nivel: Literal[1, 2, 3, 4]  # 1 caso atual · 2 indicador direto · 3 cadeia · 4 só roteiro
+    roteiro_similar_a: str | None = None  # id do caso, quando nivel = 4
+    similaridade: float | None = None
+    instituicao: str  # nome do próprio cliente ou "Outra instituição"
+
+
+class Rede(BaseModel):
+    id: str  # ex.: "LK-07"
+    titulo: str
+    caso_origem: str
+    casos: list[CasoRede]
+    indicadores: list[Indicador]
+    roteiro_resumo: str
+
+
+class Insight(BaseModel):
+    texto: str
+    confianca: Literal["alta", "media", "hipotese"]
+    rotulo: str | None = None
+    evidencias: list[str]  # ids de CasoRede
+
+
+class Dossie(BaseModel):
+    rede_id: str
+    conclusao: str
+    insights: list[Insight]
+    modus_operandi: list[str]
+    limites: list[str]
+
+
+class PassoAcao(BaseModel):
+    texto: str
+    sistema: str
+
+
+class Documento(BaseModel):
+    titulo: str
+    corpo: str
+
+
+class Tela(BaseModel):
+    tela: Literal["pix", "push"]
+
+
+class Acao(BaseModel):
+    id: str
+    grupo: Literal["micro", "macro"]  # "Proteger agora" | "Desmontar a rede"
+    titulo: str
+    porque: str
+    quem: str
+    prazo: str
+    base: str  # referência regulatória para o jurídico conferir
+    disponibilidade: Literal["hoje", "roadmap"]
+    passos: list[PassoAcao]
+    documento: Documento | Tela
+    efeito: Literal["contas", "med", "pix", "push", "chaves", "inst", "coaf", "policia", "tels"]
+
+
+class Execucao(BaseModel):
+    acao_id: str
+    analista: str
+    executada_em: datetime
+    passos_marcados: list[bool]

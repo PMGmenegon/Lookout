@@ -14,8 +14,8 @@ Mudou algo aqui? Avise o time antes do merge. Os modelos citados estão em `back
 | GET | `/health` | — | `{"ok": true}` | pronta |
 | POST | `/casos` | `{"cliente_id": "...", "relato": "..."}` | `201` + `CasoDetalhe` | pronta |
 | GET | `/casos/{id}?cliente_id=` | — | `CasoDetalhe` | pronta |
-| GET | `/casos/{id}/grafo?cliente_id=` | — | `{"nodes": [...], "edges": [...]}` | a fazer |
-| GET | `/redes/{caso_id}?cliente_id=` | — | `Rede` | a fazer |
+| GET | `/casos/{id}/grafo?cliente_id=` | — | `{"nodes": [...], "edges": [...]}` | pronta |
+| GET | `/redes/{caso_id}?cliente_id=` | — | `Rede` | pronta |
 | GET | `/redes/{caso_id}/dossie?cliente_id=` | — | `Dossie` | a fazer |
 | GET | `/redes/{caso_id}/acoes?cliente_id=` | — | `Acao[]` | a fazer |
 | POST | `/acoes/{acao_id}/execucoes` | `{"cliente_id", "caso_id", "analista", "passos_marcados": [bool]}` | `201` + `Execucao` | a fazer |
@@ -48,7 +48,9 @@ Um cliente nunca recebe `relato`, valor nem idade da vítima de um caso de outro
 
 - `nodes`: `{id, type: "caso"|"telefone"|"chave_pix"|"roteiro", label, proprio}`. Rótulo de caso: `#a1b2c3 · Fintech A · falsa central`. Telefone sempre mascarado.
 - `edges`: `{id, source, target, label: "telefone"|"chave"|"roteiro"}`.
-- Componente conexo do caso até profundidade 2. Sem posições: o front faz o layout.
+- Casos ligados até profundidade 2. Telefone e chave em comum viram nós; roteiro parecido é aresta direta entre os dois casos.
+- Caso de outro cliente aparece como "Outra instituição". O `id` dos nós de indicador é um hash, nunca o valor.
+- Sem posições: o front faz o layout.
 
 ## `GET /redes/{caso_id}`
 
@@ -61,7 +63,9 @@ Busca em largura nas ligações a partir do caso. `nivel` de cada `CasoRede`:
 | 3 | Cadeia de indicadores (ligado a um caso de nível 2 ou 3) |
 | 4 | Só pelo roteiro (`roteiro_similar_a` e `similaridade` preenchidos) |
 
-Caso de outro cliente: `valor` e `idade_vitima` vêm `null`.
+Caso de outro cliente: `valor` e `idade_vitima` vêm `null` e `instituicao` vem "Outra instituição".
+
+`telefone_id` e `chave_id` vêm `null` quando o relato não trouxe o dado. `dia` e `hora` saem da data do Pix; sem ela, da criação do caso. Sem `rede_codigo` no caso, o `id` da rede é `LK-` mais 4 caracteres do id do caso.
 
 ## `GET /redes/{caso_id}/dossie`
 

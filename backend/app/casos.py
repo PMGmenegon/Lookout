@@ -1,9 +1,12 @@
 """Criar caso, indicadores, ligações e privacidade entre clientes (Pessoa 2)."""
 
+import hashlib
 import logging
 import os
 import uuid
 from datetime import datetime
+
+import networkx as nx
 
 from app import db
 from app.ia.extracao import FUSO, extrair
@@ -131,3 +134,65 @@ def obter_caso(caso_id: str, cliente_id: str) -> CasoDetalhe:
     if not casos or casos[0]["cliente_id"] != cliente_id:
         raise CasoNaoEncontrado
     return _montar_detalhe(casos[0])
+
+
+def _no_indicador(tipo: str, valor: str) -> dict:
+    """Nó de telefone ou chave. O id é um hash para o valor completo nunca sair da API."""
+    mascara = mascarar_telefone(valor) if tipo == "telefone" else mascarar_chave(valor)
+    return {
+        "id": f"{tipo}-{hashlib.sha1(valor.encode()).hexdigest()[:10]}",
+        "type": tipo,
+        "label": mascara or "****",
+        "proprio": False,
+    }
+
+
+def montar_grafo(caso_id: str, cliente_id: str, profundidade: int = 2) -> dict:
+    """Fluxo do GET /casos/{id}/grafo: casos ligados até a profundidade dada e os indicadores em comum."""
+    obter_caso(caso_id, cliente_id)
+
+    ligacoes, distancia, fronteira = {}, {caso_id: 0}, [caso_id]
+    for nivel in range(1, profundidade + 1):
+        proxima = []
+        for atual in fronteira:
+            for l in db.repo.ligacoes_do_caso(atual):
+                par = tuple(sorted((l["caso_origem"], l["caso_destino"])))
+                ligacoes[(par, l["motivo"])] = l
+                outro = par[0] if par[1] == atual else par[1]
+                if outro not in distancia:
+                    distancia[outro] = nivel
+                    proxima.append(outro)
+        fronteira = proxima
+
+    casos = {c["id"]: c for c in db.repo.obter_casos(list(distancia))}
+    registros = {i: RegistroCaso.model_validate(c["registro"]) for i, c in casos.items()}
+
+    g = nx.Graph()
+    for i, c in casos.items():
+        proprio = c["cliente_id"] == cliente_id
+        dono = CLIENTES.get(c["cliente_id"], "Outra instituição") if proprio else "Outra instituição"
+        tipologia = registros[i].contato.tipologia.value.replace("_", " ")
+        g.add_node(i, type="caso", label=f"#{i[:6]} · {dono} · {tipologia}", proprio=proprio)
+
+    for (par, motivo), _ in ligacoes.items():
+        if par[0] not in casos or par[1] not in casos:
+            continue
+        if motivo == "roteiro":
+            g.add_edge(par[0], par[1], label="roteiro")
+            continue
+        r = registros[par[0]]
+        valor = r.contato.telefone if motivo == "telefone" else r.dinheiro.chave_pix
+        if not valor:
+            continue
+        no = _no_indicador(motivo, valor)
+        g.add_node(no["id"], **{k: v for k, v in no.items() if k != "id"})
+        for c in par:
+            g.add_edge(c, no["id"], label="telefone" if motivo == "telefone" else "chave")
+
+    componente = g.subgraph(nx.node_connected_component(g, caso_id))
+    nodes = [{"id": n, **d} for n, d in componente.nodes(data=True)]
+    edges = [
+        {"id": f"{min(a, b)}--{max(a, b)}", "source": a, "target": b, "label": d["label"]}
+        for a, b, d in componente.edges(data=True)
+    ]
+    return {"nodes": nodes, "edges": edges}
