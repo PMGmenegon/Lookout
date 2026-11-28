@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { CasoDetalhe, ItemCaixa, RegistroCaso } from '../../../types/contrato'
-import { brl, CANAL, CLIENTE, dataHora, fone, hora, MOTIVO, quando, TCHAVE, TIPO } from '../../../lib/formatos'
+import { brl, CLIENTE, dataHora, fone, hora, MOTIVO, quando, TIPO } from '../../../lib/formatos'
 import { MAX_PRINTS, urlDoPrint, useLookout, type Rascunho } from '../store'
 import { useTopo } from '../AppShell'
 import { Evento, Selo, Status, STATUS_COR } from '../components/comum'
@@ -32,13 +32,10 @@ function Ficha({ r }: { r: RegistroCaso }) {
   const c = r.contato, d = r.dinheiro, k = r.confianca
   const campos: [string, string | null, number | undefined, boolean?][] = [
     ['Telefone do golpista', fone(c.telefone), k.telefone, true],
-    ['Canal', c.canal === 'desconhecido' ? null : CANAL[c.canal], k.canal],
     ['Tipo de golpe', c.tipologia === 'outro' ? null : TIPO[c.tipologia], k.tipologia],
     ['Chave Pix', d.chave_pix, k.chave_pix, true],
     ['Valor', brl(d.valor), k.valor],
     ['Data e hora', dataHora(d.data_hora), k.data_hora],
-    ['Apresentou-se como', c.se_apresentou_como, undefined],
-    ['Tipo da chave', d.tipo_chave === 'desconhecida' ? null : TCHAVE[d.tipo_chave], undefined],
   ]
   return (
     <>
@@ -50,7 +47,6 @@ function Ficha({ r }: { r: RegistroCaso }) {
           </div>
         ))}
       </div>
-      {c.roteiro_resumo && <div className="rot">Roteiro: {c.roteiro_resumo}</div>}
     </>
   )
 }
@@ -134,8 +130,9 @@ function Registro({ l, d }: { l: Linha; d?: CasoDetalhe }) {
       ev.push(
         <Evento key="rede" h={t} cor="var(--red)" titulo={<span style={{ color: 'var(--redInk)' }}>Faz parte da rede {d.rede}{R ? ` · ${R.n_casos} vítimas em 19 dias` : ''}</span>} sub={R ? `${R.nome} · ${R.status}` : undefined}>
           <div className="acts">
-            <button className="b p" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Abrir a rede</button>
-            <button className="b" onClick={() => nav(`/app/acoes/${d.rede}`)}>Ver ações</button>
+            <button className="b p" onClick={() => nav(`/app/acoes/${d.rede}?acao=bloqueio`)}>Bloquear contas laranja</button>
+            <button className="b" onClick={() => nav(`/app/acoes/${d.rede}?acao=med`)}>Abrir MED</button>
+            <button className="b" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Ver a rede</button>
           </div>
         </Evento>,
       )
