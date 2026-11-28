@@ -21,7 +21,12 @@ def normalizar_telefone(bruto: str | None) -> str | None:
     # "0 83 9..." (prefixo de longa distância) e "55..." sem o "+".
     if len(digitos) in (11, 12) and digitos.startswith("0"):
         digitos = digitos.lstrip("0")
-    texto = "+" + digitos if digitos.startswith("55") and len(digitos) in (12, 13) else digitos
+    if str(bruto).strip().startswith(("+", "00")) and not digitos.startswith("55"):
+        texto = "+" + digitos.removeprefix("00")  # internacional explícito (+1 ..., 00351 ...)
+    elif digitos.startswith("55") and len(digitos) in (12, 13):
+        texto = "+" + digitos
+    else:
+        texto = digitos
     try:
         num = phonenumbers.parse(texto, "BR")
     except phonenumbers.NumberParseException:
