@@ -5,6 +5,7 @@ from datetime import datetime
 from threading import Lock
 
 from app import casos, db
+from app.acoes import reais
 from app.ia.extracao import FUSO
 from app.ia.normalizacao import chave_de_vinculo
 from app.schemas import Alerta, Confianca, Contato, Dinheiro, RegistroCaso, TransacaoEntrada
@@ -90,9 +91,9 @@ def decidir(alerta_id: str, cliente_id: str, analista: str, decisao: str) -> Ale
                                 roteiro_resumo=""),
                 dinheiro=Dinheiro(chave_pix=transacao.chave_destino, tipo_chave=transacao.tipo_chave,
                                   valor=transacao.valor, data_hora=transacao.quando),
-                confianca=Confianca(chave_pix=1.0, valor=1.0, data_hora=1.0),
+                confianca=Confianca(tipologia=1.0 if rede else 0.0, chave_pix=1.0, valor=1.0, data_hora=1.0),
             )
-            relato = (f"Detectado pelo Lookout: Pix de R$ {transacao.valor} para "
+            relato = (f"Detectado pelo Lookout: Pix de {reais(transacao.valor)} para "
                       f"{casos.mascarar_chave(transacao.chave_destino)}. Sem relato da vítima.")
             caso = casos.criar_caso_de_registro(cliente_id, relato, registro, transacao.nome_cliente,
                                                   transacao.idade_cliente, "Lookout (automático)")

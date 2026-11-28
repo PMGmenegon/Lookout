@@ -95,11 +95,14 @@ def test_confirmar_cria_caso_e_decisao_e_idempotente(cliente, repo, monkeypatch)
     caso_id = confirmado["caso_id"]
     detalhe = cliente.get(f"/casos/{caso_id}", params={"cliente_id": "citibank"}).json()
     assert detalhe["rede"] == "LK-07" and detalhe["nome_vitima"] == "Rita M."
+    assert detalhe["relato"] == (
+        f"Detectado pelo Lookout: Pix de R$ 2.300 para {alerta['chave_mascarada']}. Sem relato da vítima."
+    )
     assert detalhe["idade_vitima"] == 67 and detalhe["canal_entrada"] == "Lookout (automático)"
     assert detalhe["registro"]["contato"]["tipologia"] == "falsa_central"
     assert detalhe["registro"]["contato"]["roteiro_resumo"] == ""
     assert detalhe["registro"]["confianca"] == {
-        "telefone": 0, "canal": 0, "tipologia": 0, "chave_pix": 1, "valor": 1, "data_hora": 1,
+        "telefone": 0, "canal": 0, "tipologia": 1, "chave_pix": 1, "valor": 1, "data_hora": 1,
     }
     assert caso_id in [c["caso_id"] for c in cliente.get("/casos", params={"cliente_id": "citibank"}).json()]
     rede = cliente.get("/redes/LK-07", params={"cliente_id": "citibank"}).json()
@@ -107,6 +110,20 @@ def test_confirmar_cria_caso_e_decisao_e_idempotente(cliente, repo, monkeypatch)
     quantidade = len(repo.casos)
     assert cliente.post(f"/alertas/{alerta['id']}/decisao", json={**corpo, "decisao": "descartar"}).json() == confirmado
     assert len(repo.casos) == quantidade
+
+
+def test_confirmar_sem_rede_mantem_confianca_da_tipologia_baixa(cliente):
+    for _ in range(5):
+        alerta = cliente.post("/demo/simular").json()["alerta"]
+    assert alerta["rede"] is None
+    resposta = cliente.post(f"/alertas/{alerta['id']}/decisao",
+                            json={"cliente_id": "citibank", "analista": "Ana", "decisao": "confirmar"})
+    assert resposta.status_code == 200
+    caso_id = resposta.json()["caso_id"]
+    detalhe = cliente.get(f"/casos/{caso_id}", params={"cliente_id": "citibank"}).json()
+    assert detalhe["registro"]["contato"]["tipologia"] == "outro"
+    assert detalhe["registro"]["confianca"]["tipologia"] == 0
+    assert "Pix de R$ 4.000" in detalhe["relato"]
 
 
 def test_descartar_privacidade_validacao_e_reset(cliente, repo, monkeypatch):
