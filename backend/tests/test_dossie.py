@@ -8,6 +8,7 @@ from test_casos import RELATO_JOAO, RELATO_MARIA, cliente, criar, extrator, regi
 from test_redes import CODIGO, cadeia, marcar_rede  # noqa: F401
 
 from app import dossie as modulo
+from app import casos
 
 
 def dossie(codigo=CODIGO, cliente_id="citibank"):
@@ -100,3 +101,27 @@ def test_dossie_nao_vaza_e_respeita_cliente(cadeia):  # noqa: F811
         assert proibido not in r.text
     assert dossie(cliente_id="inst_b").status_code == 200
     assert dossie("inexistente").status_code == 404
+
+
+def test_dossie_de_caso_ligado_so_por_roteiro(extrator, repo, monkeypatch):  # noqa: F811
+    extrator += [
+        registro(telefone="+5583998120051", chave="b@exemplo.com"),
+        registro(telefone="+5583998120051", chave="c@exemplo.com"),
+        registro(telefone="+5583998120057", chave="novo@exemplo.com"),
+    ]
+    vizinho = criar("inst_b", RELATO_JOAO).json()["caso_id"]
+    parecido = criar("inst_b", RELATO_JOAO).json()["caso_id"]
+    marcar_rede(repo, [vizinho, parecido])
+    monkeypatch.setattr(casos, "_gerar_embedding", lambda texto: [0.1] * 768)
+    repo.parecidos = [{"id": parecido, "cliente_id": "inst_b", "similaridade": 0.94}]
+    origem = criar("citibank", RELATO_MARIA).json()["caso_id"]
+    repo.inserir_ligacoes([{"caso_origem": vizinho, "caso_destino": parecido,
+                            "motivo": "roteiro", "score": 0.99}])
+    resposta = dossie()
+    assert resposta.status_code == 200
+    insight = resposta.json()["insights"][0]
+    assert insight["confianca"] == "media"
+    assert insight["rotulo"] == "Confiança média: ligação só pelo roteiro"
+    assert "Este caso usa telefone e chave novos" in insight["texto"]
+    assert "roteiro é o mesmo de 1 caso da rede (até 94% de similaridade)" in insight["texto"]
+    assert insight["evidencias"] == [parecido] and origem not in insight["evidencias"]

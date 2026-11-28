@@ -3,7 +3,9 @@
 from types import SimpleNamespace
 
 from app import db
+from app import casos
 from app.repo_memoria import RepoMemoria
+from scripts import carregar_base
 from scripts.carregar_base import gravar, ler_base, montar_carga
 
 
@@ -66,3 +68,36 @@ def test_roteiros_por_cosseno_e_override():
     assert repo.roteiros_parecidos([1.0, 0.0], 0.9, "a")[0]["id"] == "b"
     repo.parecidos = []
     assert repo.roteiros_parecidos([1.0, 0.0], 0.9, "a") == []
+
+
+def test_carga_tenta_embeddings_por_padrao_e_avisa_uma_vez(monkeypatch, capsys):
+    import sys
+    from datetime import date
+
+    import dotenv
+
+    dados = ler_base()
+    carga = montar_carga(dados, date(2026, 11, 28))
+    sem_vetor = dados["redes"][0]["roteiro"]
+    chamadas = []
+    repo = RepoMemoria()
+    monkeypatch.setattr(sys, "argv", ["carregar_base"])
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda: None)
+    monkeypatch.setattr(db, "get_db", lambda: object())
+    monkeypatch.setattr(db, "repo", repo)
+    monkeypatch.setattr(carregar_base, "ler_base", lambda: dados)
+    monkeypatch.setattr(carregar_base, "montar_carga", lambda dados, hoje: carga)
+    monkeypatch.setattr(carregar_base, "gravar", lambda banco, carga: None)
+    monkeypatch.setattr(casos, "_texto_do_roteiro", lambda r: r.contato.roteiro_resumo)
+
+    def gerar(texto):
+        chamadas.append(texto)
+        return None if texto == sem_vetor else [1.0, 0.0]
+
+    monkeypatch.setattr(casos, "_gerar_embedding", gerar)
+    carregar_base.main()
+    assert len(chamadas) == len(set(chamadas))
+    assert sem_vetor in chamadas
+    assert all((c["id"] in repo.embeddings) == (c["roteiro_resumo"] != sem_vetor) for c in carga["casos"])
+    assert ("AVISO: sem embedding do roteiro em LK-07. "
+            "Ligue LLM_EMBEDDINGS_ATIVO=1 no .env e rode de novo.") in capsys.readouterr().out

@@ -16,7 +16,7 @@ Os dois JSON saem do mesmo motor que o front usa no modo mock (`frontend/src/api
 - **`registro` já vem pronto:** não chame o Gemini. Preencha `dinheiro.data_hora` com o `criado_em`.
 - **`ref` (ex.: `LK-07#03`) identifica cada caso da carga:** o UUID é determinístico, para não duplicar ao recarregar.
 - **Ligações exatas:** saem dos indicadores em comum (telefone e chave), como no `POST /casos`.
-- **Ligações por roteiro:** use as de `ligacoes_roteiro`. Todos os casos de uma rede têm o mesmo `roteiro_resumo`, então **não** crie ligações por roteiro entre eles a partir dos embeddings. Grave o embedding se `EMBED_MODEL` existir, para os relatos novos (Ana) acharem a rede.
+- **Ligações por roteiro:** use as de `ligacoes_roteiro`. Todos os casos de uma rede têm o mesmo `roteiro_resumo`, então **não** crie ligações por roteiro entre eles a partir dos embeddings. A carga tenta gravar embeddings por padrão; ative `LLM_EMBEDDINGS_ATIVO=1` para os relatos novos (Ana) acharem a rede.
 - **`execucoes_iniciais`:** deixam a LK-19 "em contenção" (5 ações) e a LK-15 "contida" (8 ações).
 
 ## Conferir o back

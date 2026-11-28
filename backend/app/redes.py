@@ -60,10 +60,13 @@ def _montar(codigo, cliente_id):
         else:
             adj[a].add(b)
             adj[b].add(a)
-    proprios_novos = [c for c in linhas if c["cliente_id"] == cliente_id and c.get("carga_ref") is None and adj[c["id"]]]
+    proprios_novos = [c for c in linhas if c["cliente_id"] == cliente_id and c.get("carga_ref") is None]
+    proprios_exatos = [c for c in proprios_novos if adj[c["id"]]]
     com_ligacao = [c for c in linhas if adj[c["id"]]]
-    if proprios_novos:
-        raiz = min(proprios_novos, key=lambda c: _data(c["criado_em"]))["id"]
+    if proprios_exatos:
+        raiz = min(proprios_exatos, key=lambda c: _data(c["criado_em"]))["id"]
+    elif proprios_novos:
+        raiz = max(proprios_novos, key=lambda c: _data(c["criado_em"]))["id"]
     elif com_ligacao:
         raiz = max(com_ligacao, key=lambda c: _data(c["criado_em"]))["id"]
     elif linhas:

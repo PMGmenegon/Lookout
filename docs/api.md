@@ -47,9 +47,14 @@ os membros restantes nível 4. Ligações por roteiro aparecem separadamente. O 
 execuções do cliente e da data dos casos. O dossiê usa números calculados no backend e texto fixo
 quando a IA falha.
 
+Cada caso tem no máximo cinco ligações por roteiro, apenas com casos ainda não ligados por telefone
+ou chave. Elas exigem `LLM_EMBEDDINGS_ATIVO=1`; com embeddings desligados ou indisponíveis, o caso
+é salvo sem essas ligações.
+
 ## Carga
 
 No Supabase SQL Editor, rode `backend/sql/001_schema.sql`, `002_roteiro.sql` e `003_integracao.sql`.
-Depois, em `backend/`, rode `python -m scripts.carregar_base --limpar`. A opção `--embeddings`
-calcula embeddings dos roteiros sintéticos. A base vem de `dados/redes.json`; veja `dados/README.md`.
-Para usar memória sem Supabase, defina `LOOKOUT_BANCO=memoria`. O reset exige `DEMO_RESET_ATIVO=1`.
+Depois, em `backend/`, rode `python -m scripts.carregar_base --limpar`. A carga tenta gerar embeddings
+dos roteiros sintéticos e os grava quando `LLM_EMBEDDINGS_ATIVO=1`. A base vem de `dados/redes.json`;
+veja `dados/README.md`. Para usar memória sem Supabase, defina `LOOKOUT_BANCO=memoria`. O reset exige
+`DEMO_RESET_ATIVO=1`.

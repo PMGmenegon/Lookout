@@ -93,6 +93,19 @@ def test_ligacao_por_roteiro(extrator, repo, monkeypatch):
     assert [(l["motivo"], l["score"], l["indicador_mascarado"]) for l in lig] == [("roteiro", 0.93, None)]
 
 
+def test_roteiro_nao_repete_quem_ja_ligou_e_tem_teto(extrator, repo, monkeypatch):
+    extrator += [registro()] + [registro(telefone=f"+558398877006{i}", chave=f"k{i}@exemplo.com") for i in range(7)]
+    extrator.append(registro())  # o caso novo: mesmo telefone e chave do primeiro
+    mesmo = criar("citibank", RELATO_MARIA).json()["caso_id"]
+    outros = [criar("inst_b", RELATO_JOAO).json()["caso_id"] for _ in range(7)]
+    monkeypatch.setattr(casos, "_gerar_embedding", lambda texto: [0.1] * 768)
+    repo.parecidos = [{"id": i, "cliente_id": "inst_b", "similaridade": 0.95} for i in [mesmo, *outros]]
+    lig = criar("citibank", RELATO_MARIA).json()["ligacoes"]
+    por_roteiro = [l for l in lig if l["motivo"] == "roteiro"]
+    assert len(por_roteiro) == casos.MAX_ROTEIRO
+    assert {l["motivo"] for l in lig if l["caso_id"] == mesmo} == {"telefone", "chave_pix"}
+
+
 def test_falha_no_embedding_nao_derruba_o_caso(extrator, monkeypatch):
     extrator.append(registro())
     monkeypatch.setattr(casos, "_gerar_embedding", lambda texto: 1 / 0)

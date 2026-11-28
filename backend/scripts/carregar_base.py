@@ -1,4 +1,4 @@
-"""Carga da base fictícia: python -m scripts.carregar_base [--limpar] [--embeddings]."""
+"""Carga da base fictícia: python -m scripts.carregar_base [--limpar]."""
 
 import argparse
 import copy
@@ -116,13 +116,25 @@ def gravar(banco, carga):
     inserir_execucoes_iniciais(banco, carga["execucoes"])
 
 
+def salvar_embeddings(carga, repositorio):
+    cache, sem_vetor = {}, set()
+    for linha in carga["casos"]:
+        texto = casos._texto_do_roteiro(RegistroCaso.model_validate(linha["registro"]))
+        if texto not in cache:
+            cache[texto] = casos._gerar_embedding(texto)
+        if cache[texto] is not None:
+            repositorio.salvar_embedding(linha["id"], cache[texto])
+        elif linha["rede_codigo"]:
+            sem_vetor.add(linha["rede_codigo"])
+    return [r["codigo"] for r in carga["redes"] if r["codigo"] in sem_vetor]
+
+
 def main():
     from dotenv import load_dotenv
 
     load_dotenv()
     parser = argparse.ArgumentParser()
     parser.add_argument("--limpar", action="store_true")
-    parser.add_argument("--embeddings", action="store_true")
     args = parser.parse_args()
     banco = db.get_db()
     if args.limpar:
@@ -133,17 +145,13 @@ def main():
         banco.table("execucoes").delete().not_.is_("id", "null").execute()
     carga = montar_carga(ler_base(), datetime.now(FUSO).date())
     gravar(banco, carga)
-    if args.embeddings:
-        cache = {}
-        for linha in carga["casos"]:
-            texto = casos._texto_do_roteiro(RegistroCaso.model_validate(linha["registro"]))
-            if texto not in cache:
-                cache[texto] = casos._gerar_embedding(texto)
-            if cache[texto] is not None:
-                db.repo.salvar_embedding(linha["id"], cache[texto])
+    sem_vetor = salvar_embeddings(carga, db.repo)
     for rede in carga["redes"]:
         n = sum(c["rede_codigo"] == rede["codigo"] for c in carga["casos"])
         print(f"{rede['codigo']} · {rede['nome']}: {n} casos.")
+    if sem_vetor:
+        print(f"AVISO: sem embedding do roteiro em {', '.join(sem_vetor)}. "
+              "Ligue LLM_EMBEDDINGS_ATIVO=1 no .env e rode de novo.")
 
 
 if __name__ == "__main__":

@@ -40,13 +40,14 @@ As etapas estão na ordem do que mais travava a integração.
   - `Indicador` usa `rotulo` (antes `label`) e ganhou `contido`. O id é `t:`/`k:` mais um hash, nunca o valor.
   - A conta laranja aparece mascarada como `Ag 0001 · ****0074`.
   - `status` é calculado pelas execuções do cliente: 8 ou mais → `contida`; 5 ou mais → `em contenção`; com caso nos últimos 2 dias → `crescendo`; senão `ativa`.
-- A rede é formada pelos casos com o mesmo `rede_codigo`. O caso raiz é o caso mais antigo criado pela API, do próprio
-  cliente e com ligação exata (no palco, a Maria). Os níveis 2 e 3 saem da busca em largura pelas ligações exatas, e o nível 4 é quem só entra pelo roteiro.
+- A rede é formada pelos casos com o mesmo `rede_codigo`. A raiz prefere o caso mais antigo criado pela API, do próprio
+  cliente e com ligação exata; sem ele, usa o caso próprio criado pela API mais recente. Os níveis 2 e 3 saem da busca em largura pelas ligações exatas, e o nível 4 é quem só entra pelo roteiro.
 - Tabela nova `redes` (`codigo, ordem, nome, titulo, tipologia, roteiro, extras`). `extras` guarda o público, os horários e os textos de Pix e push que as ações usam.
 - **Carga única:** `backend/scripts/carregar_base.py` lê `dados/redes.json` (a mesma base do mock do front).
   `scripts/carregar_redes.py` e `tests/test_carga.py` foram **removidos**. Os telefones e chaves da demo agora são os do front: a Maria liga pelo `(83) 99812-0050`.
 - **Banco em memória:** com `LOOKOUT_BANCO=memoria`, o back sobe sem Supabase, já com `dados/redes.json` carregado
   (`app/repo_memoria.py`). Os testes usam o mesmo repositório.
+- O #26 do P2 foi portado: teto de cinco ligações por roteiro e caso ligado só por roteiro traz a rede inteira.
 
 ## 4. Ações, execuções e reset
 
@@ -73,7 +74,7 @@ As etapas estão na ordem do que mais travava a integração.
 1. No SQL Editor do Supabase, rode `backend/sql/003_integracao.sql` (depois de 001 e 002; pode rodar de novo).
 2. Preencha `backend/.env` (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY` e `GEMINI_API_KEY`). Para a demo, use também `DEMO_RESET_ATIVO=1`.
 3. Em `backend/`, rode `python -m scripts.carregar_base --limpar`, de preferência no dia da demo (as datas são relativas a hoje).
-   Com `--embeddings` (e `LLM_EMBEDDINGS_ATIVO=1`), grava também os embeddings, para a Ana se ligar só pelo roteiro.
+   A carga tenta embeddings por padrão e os grava com `LLM_EMBEDDINGS_ATIVO=1`, para a Ana se ligar só pelo roteiro.
 4. Em `backend/`, rode `uvicorn app.main:app --reload`. O CORS libera `FRONTEND_URL`, que por padrão é `http://localhost:5173`.
 5. Em `frontend/.env.local`, coloque `VITE_USE_MOCK=false` e rode `npm run dev`. Para integrar aos poucos,
    use `VITE_USE_MOCK=true` com `VITE_API_HTTP=casos,redes`.
