@@ -33,7 +33,7 @@ def test_dossie_com_texto_fixo_quando_gemini_falha(cadeia):  # noqa: F811
     primeiro = corpo["insights"][0]
     assert primeiro["texto"] == (
         "É uma única operação, não 4 golpes soltos. 3 casos se ligam por 3 números e 3 chaves em comum; "
-        "1 outro entra só pelo roteiro (86% de similaridade)."
+        "1 outro entra só pelo roteiro (92% de similaridade)."
     )
     assert primeiro["confianca"] == "alta"
     assert set(primeiro["evidencias"]) == {cadeia["origem"], cadeia["c2"], cadeia["c3"]}

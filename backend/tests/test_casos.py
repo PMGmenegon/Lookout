@@ -88,9 +88,9 @@ def test_ligacao_por_roteiro(extrator, repo, monkeypatch):
     extrator += [registro(), registro(telefone="+5583988770051", chave="outra@exemplo.com")]
     maria = criar("fintech_a", RELATO_MARIA).json()
     monkeypatch.setattr(casos, "_gerar_embedding", lambda texto: [0.1] * 768)
-    repo.parecidos = [{"id": maria["caso_id"], "cliente_id": "fintech_a", "similaridade": 0.87}]
+    repo.parecidos = [{"id": maria["caso_id"], "cliente_id": "fintech_a", "similaridade": 0.93}]
     lig = criar("fintech_b", RELATO_JOAO).json()["ligacoes"]
-    assert [(l["motivo"], l["score"], l["indicador_mascarado"]) for l in lig] == [("roteiro", 0.87, None)]
+    assert [(l["motivo"], l["score"], l["indicador_mascarado"]) for l in lig] == [("roteiro", 0.93, None)]
 
 
 def test_falha_no_embedding_nao_derruba_o_caso(extrator, monkeypatch):
