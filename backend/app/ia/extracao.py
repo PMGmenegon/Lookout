@@ -10,6 +10,8 @@ import logging
 import math
 import os
 import time
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturoTimeout
 from contextvars import ContextVar
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -131,6 +133,7 @@ TIMEOUT_MS_MIN, TIMEOUT_MS_MAX = 1_000, 120_000  # faixa explícita, já em mili
 # Orçamento único por relato, somando correção de JSON e reserva.
 ORCAMENTO_MS_MIN, ORCAMENTO_MS_MAX = 1_000, 300_000  # 1 s a 5 min
 CHAMADAS_MIN, CHAMADAS_MAX = 1, 5
+MIN_UTIL_MS = 500  # não inicia requisição com menos que isso de orçamento
 
 
 def _config():
@@ -172,8 +175,39 @@ def _config():
     }
 
 
-# Prazo (relógio monotônico) do relato em andamento; cada chamada usa no máximo o que sobra dele.
-_prazo: ContextVar[float | None] = ContextVar("prazo_ia", default=None)
+class _OrcamentoEsgotado(Exception):
+    """Sem vaga ou sem tempo útil para mais uma requisição, ou resposta chegou depois do prazo."""
+
+
+class _Orcamento:
+    """Orçamento de UM relato: vagas (requisições ao SDK, inclusive a repetição sem thinking) e prazo."""
+
+    def __init__(self, cfg: dict):
+        self.cfg = cfg
+        self.max = cfg["max_chamadas"]
+        self.prazo = _agora() + cfg["orcamento_ms"] / 1000
+        self.feitas = 0
+        self.cliente = None  # um cliente por relato: fechá-lo cancela só a requisição deste relato
+
+    def restante_ms(self) -> int:
+        return int((self.prazo - _agora()) * 1000)
+
+    def vagas(self) -> int:
+        return self.max - self.feitas
+
+    def reservar(self) -> None:
+        """Ocupa uma vaga; sem vaga ou com menos de MIN_UTIL_MS, não inicia a requisição."""
+        if self.feitas >= self.max or self.restante_ms() < MIN_UTIL_MS:
+            raise _OrcamentoEsgotado
+        self.feitas += 1
+
+    def fechar(self) -> None:
+        if self.cliente is not None:
+            _fechar_cliente(self.cliente)
+            self.cliente = None
+
+
+_orcamento: ContextVar[_Orcamento | None] = ContextVar("orcamento_ia", default=None)
 
 
 def _agora() -> float:
@@ -181,66 +215,98 @@ def _agora() -> float:
 
 
 def _timeout_da_chamada_ms(cfg: dict) -> int:
-    """Timeout desta chamada: o menor entre LLM_TIMEOUT_S e o que resta do orçamento do relato."""
-    prazo = _prazo.get()
-    if prazo is None:
+    """Timeout desta requisição: o menor entre LLM_TIMEOUT_S e o que resta do orçamento do relato."""
+    orc = _orcamento.get()
+    if orc is None:
         return cfg["timeout_ms"]
-    return max(1, min(cfg["timeout_ms"], int((prazo - _agora()) * 1000)))
+    return max(1, min(cfg["timeout_ms"], orc.restante_ms()))
 
 
 _sem_raciocinio: set[str] = set()  # modelos que recusaram o thinking_level
 
 
-_cliente = None
+def _novo_cliente(cfg: dict):
+    """Cliente do Gemini. Separado para os testes trocarem por um stub de models.generate_content."""
+    from google import genai
+    from google.genai import types
+
+    return genai.Client(api_key=os.environ["GEMINI_API_KEY"], http_options=types.HttpOptions(timeout=cfg["timeout_ms"]))
 
 
-def _cliente_gemini():
-    global _cliente
-    if _cliente is None:
-        from google import genai
-        from google.genai import types
+def _fechar_cliente(cliente) -> None:
+    try:
+        cliente.close()  # fecha o httpx: a requisição em andamento é abortada na thread que espera por ela
+    except Exception:  # noqa: BLE001 - fechar é melhor-esforço
+        log.warning("IA: falha ao fechar o cliente")
 
-        cfg = _config()  # valida (inclui GEMINI_API_KEY) antes de criar o cliente
-        _cliente = genai.Client(
-            api_key=os.environ["GEMINI_API_KEY"],
-            http_options=types.HttpOptions(timeout=cfg["timeout_ms"]),
-        )
-    return _cliente
+
+def _executar_com_prazo(funcao, prazo_s: float, ao_estourar):
+    """Roda `funcao` numa thread e espera no máximo `prazo_s` (prazo TOTAL; o timeout do httpx é por fase).
+    Estourou: chama `ao_estourar` (fecha o cliente, cancelando o HTTP) e lança _OrcamentoEsgotado."""
+    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="ia")
+    futuro = executor.submit(funcao)
+    try:
+        return futuro.result(timeout=max(prazo_s, 0))
+    except FuturoTimeout:
+        ao_estourar()
+        raise _OrcamentoEsgotado from None
+    finally:
+        executor.shutdown(wait=False, cancel_futures=True)
+
+
+def _requisitar(modelo: str, texto: str, com_raciocinio: bool, cfg: dict):
+    """UMA requisição ao SDK, dentro do prazo do relato (se houver) e com o cliente dele."""
+    from google.genai import types
+
+    extra = {}
+    if com_raciocinio:
+        extra["thinking_config"] = types.ThinkingConfig(thinking_level=cfg["raciocinio"].upper())
+    config = types.GenerateContentConfig(
+        system_instruction=PROMPT_SISTEMA,
+        response_mime_type="application/json",
+        response_json_schema=SCHEMA_API,
+        temperature=0,
+        http_options=types.HttpOptions(timeout=_timeout_da_chamada_ms(cfg)),
+        **extra,
+    )
+    orc = _orcamento.get()
+    if orc is None:  # chamada avulsa (fora do extrair): cliente próprio, só o timeout do SDK
+        cliente = _novo_cliente(cfg)
+        try:
+            return cliente.models.generate_content(model=modelo, contents=texto, config=config)
+        finally:
+            _fechar_cliente(cliente)
+    if orc.cliente is None:
+        orc.cliente = _novo_cliente(cfg)
+    cliente = orc.cliente
+    resp = _executar_com_prazo(
+        lambda: cliente.models.generate_content(model=modelo, contents=texto, config=config),
+        orc.restante_ms() / 1000,
+        orc.fechar,
+    )
+    if _agora() > orc.prazo:
+        raise _OrcamentoEsgotado  # resposta depois do prazo: descartada
+    return resp
 
 
 def _chamar_llm(modelo: str, texto: str) -> str:
-    """Uma chamada ao Gemini; devolve o JSON cru. Separada para ser mockada nos testes."""
-    from google.genai import types
-
+    """Uma tentativa no modelo; devolve o JSON cru. Dentro do extrair(), a 1ª requisição usa a vaga
+    que o laço já reservou; a repetição sem thinking reserva outra (conta e respeita o prazo)."""
     cfg = _config()
-
-    def gerar(com_raciocinio: bool):
-        extra = {}
-        if com_raciocinio:
-            extra["thinking_config"] = types.ThinkingConfig(thinking_level=cfg["raciocinio"].upper())
-        return _cliente_gemini().models.generate_content(
-            model=modelo,
-            contents=texto,
-            config=types.GenerateContentConfig(
-                system_instruction=PROMPT_SISTEMA,
-                response_mime_type="application/json",
-                response_json_schema=SCHEMA_API,
-                temperature=0,
-                http_options=types.HttpOptions(timeout=_timeout_da_chamada_ms(cfg)),
-                **extra,
-            ),
-        )
-
     usar = bool(cfg["raciocinio"]) and modelo not in _sem_raciocinio
     try:
-        resp = gerar(usar)
+        resp = _requisitar(modelo, texto, usar, cfg)
+    except _OrcamentoEsgotado:
+        raise
     except Exception as e:
-        # Nível de raciocínio não aceito pelo modelo -> repete sem o parâmetro (não queima tentativa).
+        # Nível de raciocínio não aceito pelo modelo -> repete sem o parâmetro, numa vaga nova.
         if not (usar and "thinking" in str(e).lower()):
             raise
         log.warning("IA: %s recusou thinking_level=%s; seguindo sem", modelo, cfg["raciocinio"])
         _sem_raciocinio.add(modelo)
-        resp = gerar(False)
+        if (orc := _orcamento.get()) is not None:
+            orc.reservar()
+        resp = _requisitar(modelo, texto, False, cfg)
     if not resp.text:
         raise ValueError("resposta vazia do modelo")
     return resp.text
@@ -320,56 +386,57 @@ def _tipo_de_falha(e: Exception) -> str:
 
 
 def _obter_saida(relato: str, hoje: datetime) -> SaidaLLM:
-    """Até LLM_MAX_CHAMADAS chamadas e LLM_ORCAMENTO_S no total, somando correção e reserva:
-    principal -> principal (repetição ou correção do JSON) -> reserva.
-    Autenticação -> ErroIA("config") sem retry; 400/429 -> pula direto para a reserva."""
+    """Até LLM_MAX_CHAMADAS requisições e LLM_ORCAMENTO_S no total, somando correção, repetição sem
+    thinking e reserva. A correção ocupa a vaga corrente; a reserva fica SEMPRE com a última vaga
+    (ou antes, depois de 400/429/correção que não resolveu). Autenticação -> ErroIA("config")."""
     cfg = _config()  # ErroIA("config") aqui sai antes de qualquer chamada ao modelo
-    plano = [cfg["modelo"], cfg["modelo"]] + ([cfg["reserva"]] if cfg["reserva"] else [])
-    prazo = _agora() + cfg["orcamento_ms"] / 1000
-    token = _prazo.set(prazo)
+    principal, reserva = cfg["modelo"], cfg["reserva"]
+    orc = _Orcamento(cfg)
+    token = _orcamento.set(orc)
     pedido_correcao: str | None = None
     motivo = "provedor"
-    corrigiu = False
-    chamadas = 0
-    i = 0
-
-    def pular_mesmo_modelo():
-        nonlocal i
-        while i + 1 < len(plano) and plano[i + 1] == plano[i]:
-            i += 1
-
+    corrigiu = ir_para_reserva = False
     try:
-        while i < len(plano):
-            if chamadas >= cfg["max_chamadas"] or _agora() >= prazo:
-                log.warning("IA: orçamento esgotado (%d chamadas)", chamadas)
+        while True:
+            ultima_vaga = orc.vagas() == 1 and orc.max > 1
+            if ir_para_reserva and not reserva:
+                break  # repetir o mesmo modelo não adianta e não há reserva
+            modelo = reserva if reserva and (ir_para_reserva or ultima_vaga) else principal
+            try:
+                orc.reservar()
+            except _OrcamentoEsgotado:
+                log.warning("IA: orçamento esgotado (%d requisições)", orc.feitas)
                 break
-            modelo = plano[i]
-            chamadas += 1
             try:
                 bruto = _chamar_llm(modelo, _montar_entrada(relato, hoje, pedido_correcao))
                 return SaidaLLM.model_validate_json(bruto)
+            except _OrcamentoEsgotado:
+                log.warning("IA: orçamento esgotado no %s (%d requisições)", modelo, orc.feitas)
+                break
             except ValidationError as e:
                 motivo = "validacao"
                 campos = _campos_com_erro(e)
-                log.warning("IA: JSON inválido do %s (chamada %d): campos=%s", modelo, chamadas, campos)
-                if not corrigiu:  # 1 chamada de correção mandando só os campos com erro
+                log.warning("IA: JSON inválido do %s (requisição %d): campos=%s", modelo, orc.feitas, campos)
+                if not corrigiu:  # a próxima vaga leva só os campos com erro
                     corrigiu = True
                     pedido_correcao = _pedido_correcao(campos)
-                    continue
-                pular_mesmo_modelo()  # a correção não resolveu: repetir o mesmo modelo não adianta
+                else:
+                    ir_para_reserva = True  # a correção não resolveu
             except ErroIA:
                 raise  # config (ex.: cliente sem chave): repetir não adianta
             except Exception as e:  # noqa: BLE001 - timeout, 429, 5xx, rede (qualquer erro do SDK)
                 motivo = "provedor"
                 tipo = _tipo_de_falha(e)
-                log.warning("IA: falha no %s (chamada %d, %s): %s", modelo, chamadas, tipo, _descrever_erro(e))
+                log.warning("IA: falha no %s (requisição %d, %s): %s", modelo, orc.feitas, tipo, _descrever_erro(e))
                 if tipo == "autenticacao":
                     raise ErroIA("config") from None  # chave errada não melhora com retry nem na reserva
                 if tipo in ("cota", "requisicao"):
-                    pular_mesmo_modelo()
-            i += 1
+                    ir_para_reserva = True
+            if reserva and modelo == reserva:
+                break  # a reserva é a última tentativa
     finally:
-        _prazo.reset(token)
+        _orcamento.reset(token)
+        orc.fechar()
     # from None: o erro original (com corpo da resposta/valores) não vai junto no traceback.
     raise ErroIA(motivo) from None
 

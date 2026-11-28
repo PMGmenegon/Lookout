@@ -2,6 +2,8 @@
 
 import json
 import sys
+import threading
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -818,7 +820,6 @@ def test_erro_de_config_dentro_da_chamada_nao_e_repetido(monkeypatch):
 
 
 def test_cliente_real_sem_chave_nao_chega_a_rede(monkeypatch):
-    monkeypatch.setattr(extracao, "_cliente", None)
     monkeypatch.delenv("GEMINI_API_KEY")
     with pytest.raises(extracao.ErroIA) as exc:
         extracao.extrair(RELATO_MARIA, HOJE)  # _chamar_llm real, sem mock
@@ -1279,7 +1280,7 @@ def test_max_chamadas_configuravel(monkeypatch):
     chamadas = _provedor(monkeypatch, falha)
     with pytest.raises(extracao.ErroIA):
         extracao.extrair(RELATO_MARIA, HOJE)
-    assert [m for m, _ in chamadas] == ["principal", "principal"]  # a reserva não cabe no orçamento
+    assert [m for m, _ in chamadas] == ["principal", "reserva"]  # a reserva fica com a última vaga
 
 
 def test_orcamento_de_tempo_corta_as_chamadas_e_o_timeout_de_cada_uma(monkeypatch, relogio):
@@ -1313,7 +1314,7 @@ def test_orcamento_de_tempo_esgotado_nao_faz_nova_chamada(monkeypatch, relogio):
 def test_prazo_nao_vaza_para_fora_do_extrair(monkeypatch):
     _provedor(monkeypatch, lambda m, n: json.dumps(SAIDA_MARIA))
     extracao.extrair(RELATO_MARIA, HOJE)
-    assert extracao._prazo.get() is None
+    assert extracao._orcamento.get() is None
     assert extracao._timeout_da_chamada_ms(extracao._config()) == 15000
 
 
@@ -1380,3 +1381,174 @@ def test_orcamento_invalido_e_erro_de_config_sem_chamar(monkeypatch, var, valor)
 def test_orcamento_padrao():
     cfg = extracao._config()
     assert (cfg["max_chamadas"], cfg["orcamento_ms"]) == (3, 30000)
+
+
+# ---------------- revisão PR #11 — 1: orçamento por requisição ao SDK (stub de models.generate_content) ----------------
+class _Resposta:
+    def __init__(self, text):
+        self.text = text
+
+
+class ClienteFalso:
+    """Stub do genai.Client: só models.generate_content(model, contents, config) e close()."""
+
+    def __init__(self, comportamento):
+        self.comportamento = comportamento  # (modelo, config, n) -> texto | lança
+        self.requisicoes = []  # (modelo, com_thinking, timeout_ms)
+        self.fechado = threading.Event()
+        self.models = self
+
+    def generate_content(self, model, contents, config):
+        self.requisicoes.append((model, config.thinking_config is not None, config.http_options.timeout))
+        return _Resposta(self.comportamento(model, config, len(self.requisicoes)))
+
+    def close(self):
+        self.fechado.set()
+
+
+@pytest.fixture
+def sdk(monkeypatch):
+    """Instala um ClienteFalso no lugar do genai.Client (o _chamar_llm continua o real)."""
+    monkeypatch.setenv("LLM_MODEL", "principal")
+    monkeypatch.setenv("LLM_MODEL_FALLBACK", "reserva")
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "low")
+    monkeypatch.setattr(extracao, "_sem_raciocinio", set())
+    criados = []
+
+    def instalar(comportamento):
+        def novo(cfg):
+            cliente = ClienteFalso(comportamento)
+            criados.append(cliente)
+            return cliente
+
+        monkeypatch.setattr(extracao, "_novo_cliente", novo)
+        return criados
+
+    return instalar
+
+
+def _todas(criados):
+    return [r for c in criados for r in c.requisicoes]
+
+
+def test_repeticao_sem_thinking_conta_no_orcamento(sdk):
+    def comportamento(modelo, config, n):
+        if config.thinking_config is not None:
+            raise ErroSDK(400, "INVALID_ARGUMENT", "thinking_level is not supported")
+        raise ErroSDK(503, "UNAVAILABLE")
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    reqs = _todas(criados)
+    assert len(reqs) == 3  # antes: 5 requisições com limite 3
+    assert [(m, t) for m, t, _ in reqs] == [("principal", True), ("principal", False), ("reserva", True)]
+
+
+def test_erro_misto_503_json_invalido_e_falha_chama_a_reserva(sdk):
+    def comportamento(modelo, config, n):
+        if n == 1:
+            raise ErroSDK(503, "UNAVAILABLE")
+        if n == 2:
+            return "{lixo"
+        assert modelo == "reserva"
+        raise ErroSDK(500, "INTERNAL")
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert [m for m, _, _ in _todas(criados)] == ["principal", "principal", "reserva"]
+
+
+def test_erro_misto_reserva_resolve_com_a_correcao(sdk):
+    def comportamento(modelo, config, n):
+        return {1: "{lixo", 2: "{lixo"}.get(n, json.dumps(SAIDA_MARIA))
+
+    criados = sdk(comportamento)
+    assert extracao.extrair(RELATO_MARIA, HOJE).dinheiro.valor == 2000
+    assert [m for m, _, _ in _todas(criados)] == ["principal", "principal", "reserva"]
+
+
+@pytest.mark.parametrize(
+    "maximo,esperado",
+    [("1", ["principal"]), ("2", ["principal", "reserva"]), ("3", ["principal", "principal", "reserva"]),
+     ("5", ["principal", "principal", "principal", "principal", "reserva"])],
+)
+def test_reserva_sempre_na_ultima_vaga(sdk, monkeypatch, maximo, esperado):
+    monkeypatch.setenv("LLM_MAX_CHAMADAS", maximo)
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "")
+
+    def comportamento(modelo, config, n):
+        raise ErroSDK(503, "UNAVAILABLE")
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert [m for m, _, _ in _todas(criados)] == esperado
+
+
+def test_resposta_depois_do_prazo_e_descartada(sdk, monkeypatch, relogio):
+    monkeypatch.setenv("LLM_ORCAMENTO_S", "30")
+
+    def comportamento(modelo, config, n):
+        relogio.t += 31  # a resposta (válida!) chega depois dos 30 s
+        return json.dumps(SAIDA_MARIA)
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert len(_todas(criados)) == 1  # e nenhuma nova requisição depois do prazo
+
+
+def test_nao_inicia_requisicao_sem_tempo_minimo_util(sdk, monkeypatch, relogio):
+    monkeypatch.setenv("LLM_ORCAMENTO_S", "30")
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "")
+
+    def comportamento(modelo, config, n):
+        relogio.t += 29.6  # sobram 400 ms (< MIN_UTIL_MS)
+        raise ErroSDK(503, "UNAVAILABLE")
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert len(_todas(criados)) == 1
+    assert extracao.MIN_UTIL_MS > 400
+
+
+def test_prazo_total_cancela_requisicao_em_andamento(sdk, monkeypatch):
+    # Relógio REAL: o stub fica pendurado (como um httpx lendo devagar, fase a fase) até o cliente ser fechado.
+    monkeypatch.setenv("LLM_ORCAMENTO_S", "1")
+    monkeypatch.setenv("LLM_TIMEOUT_S", "1")
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "")
+    def pendurado(modelo, config, n):
+        criados[0].fechado.wait(10)
+        raise ConnectionError("conexão fechada")
+
+    criados = sdk(pendurado)
+    inicio = time.monotonic()
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert time.monotonic() - inicio < 2  # não esperou os 10 s
+    assert criados[0].fechado.is_set()  # o cliente foi fechado: a requisição em andamento foi abortada
+    assert len(_todas(criados)) == 1
+
+
+def test_cliente_do_relato_e_fechado_no_fim(sdk):
+    criados = sdk(lambda modelo, config, n: json.dumps(SAIDA_MARIA))
+    extracao.extrair(RELATO_MARIA, HOJE)
+    assert len(criados) == 1 and criados[0].fechado.is_set()
+
+
+def test_timeout_por_requisicao_usa_o_que_sobra(sdk, monkeypatch, relogio):
+    monkeypatch.setenv("LLM_TIMEOUT_S", "15")
+    monkeypatch.setenv("LLM_ORCAMENTO_S", "30")
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "")
+
+    def comportamento(modelo, config, n):
+        relogio.t += 14
+        raise ErroSDK(503, "UNAVAILABLE")
+
+    criados = sdk(comportamento)
+    with pytest.raises(extracao.ErroIA):
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert [t for _, _, t in _todas(criados)] == [15000, 15000, 2000]
