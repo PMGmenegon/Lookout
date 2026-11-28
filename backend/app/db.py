@@ -22,3 +22,50 @@ def get_db():
             raise RuntimeError("SUPABASE_URL e SUPABASE_SERVICE_KEY precisam estar no .env")
         _cliente = create_client(_url_base(url), chave)
     return _cliente
+
+
+_COLUNAS_CASO = "id,cliente_id,relato,registro,idade_vitima,rede_codigo,rede_titulo,criado_em"
+
+
+class Repo:
+    """Acesso ao banco em funções pequenas, para os testes trocarem por uma versão em memória."""
+
+    def inserir_caso(self, cliente_id: str, relato: str, registro: dict, roteiro_resumo: str) -> dict:
+        linha = {"cliente_id": cliente_id, "relato": relato, "registro": registro, "roteiro_resumo": roteiro_resumo}
+        return get_db().table("casos").insert(linha).execute().data[0]
+
+    def obter_casos(self, ids: list[str]) -> list[dict]:
+        if not ids:
+            return []
+        return get_db().table("casos").select(_COLUNAS_CASO).in_("id", ids).execute().data
+
+    def upsert_indicador(self, tipo: str, valor: str) -> str:
+        r = get_db().table("indicadores").upsert({"tipo": tipo, "valor": valor}, on_conflict="tipo,valor").execute()
+        return r.data[0]["id"]
+
+    def vincular_indicador(self, caso_id: str, indicador_id: str) -> None:
+        linha = {"caso_id": caso_id, "indicador_id": indicador_id}
+        get_db().table("caso_indicador").upsert(linha, on_conflict="caso_id,indicador_id").execute()
+
+    def casos_do_indicador(self, indicador_id: str) -> list[str]:
+        r = get_db().table("caso_indicador").select("caso_id").eq("indicador_id", indicador_id).execute()
+        return [x["caso_id"] for x in r.data]
+
+    def inserir_ligacoes(self, ligacoes: list[dict]) -> None:
+        if ligacoes:
+            get_db().table("ligacoes").upsert(ligacoes, on_conflict="caso_origem,caso_destino,motivo").execute()
+
+    def ligacoes_do_caso(self, caso_id: str) -> list[dict]:
+        filtro = f"caso_origem.eq.{caso_id},caso_destino.eq.{caso_id}"
+        return get_db().table("ligacoes").select("caso_origem,caso_destino,motivo,score").or_(filtro).execute().data
+
+    def salvar_embedding(self, caso_id: str, embedding: list[float]) -> None:
+        get_db().table("casos").update({"roteiro_embedding": embedding}).eq("id", caso_id).execute()
+
+    def roteiros_parecidos(self, embedding: list[float], limiar: float, excluir: str) -> list[dict]:
+        """Lista de {id, cliente_id, similaridade} (função SQL da Pessoa 1)."""
+        params = {"consulta": embedding, "limiar": limiar, "excluir": excluir}
+        return get_db().rpc("casos_roteiro_parecido", params).execute().data
+
+
+repo = Repo()
