@@ -2097,6 +2097,13 @@ figcaption {
     margin-left: -8px;
   }
 }
+@media (forced-colors: active) {
+  .gradient-text {
+    background: none;
+    color: CanvasText;
+    -webkit-text-fill-color: currentColor;
+  }
+}
 .stat-number .count-value {
   display: inline;
   font-size: inherit;
