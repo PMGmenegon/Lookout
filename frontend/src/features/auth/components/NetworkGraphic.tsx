@@ -31,28 +31,45 @@ const EDGES: Array<[number, number]> = [
 // Vínculo detectado entre casos: 4 arestas destacadas.
 const LINK_PATH = 'M160 120 L250 170 L360 110 L440 200 L330 260';
 
+// Raios em unidades do viewBox. Ampliado em tela cheia (slice), o SVG escala ~2–3×;
+// os traços usam non-scaling-stroke para continuarem finos.
+const RADIUS: Record<Kind, number> = { hub: 2.5, mid: 1.6, edge: 1.1 };
+
+/**
+ * Grafo de conexões decorativo, ampliado para cobrir a área inteira (como
+ * background-size: cover). Opacidades e animações ficam no CSS (.network__*),
+ * para variarem por largura de tela e respeitarem prefers-reduced-motion.
+ */
 export function NetworkGraphic({ className }: { className?: string }) {
   return (
     <svg
       className={['network', className ?? ''].filter(Boolean).join(' ')}
       viewBox="0 0 480 360"
+      preserveAspectRatio="xMidYMid slice"
       aria-hidden="true"
       focusable="false"
     >
-      <defs>
-        <pattern id="network-dots" width="24" height="24" patternUnits="userSpaceOnUse">
-          <circle cx="1" cy="1" r="1" fill="#A9BCCB" />
-        </pattern>
-      </defs>
-      <rect width="480" height="360" fill="url(#network-dots)" opacity="0.06" />
-
-      <g stroke="#A9BCCB" strokeOpacity="0.18" strokeWidth="1">
+      <g className="network__edges" stroke="#A9BCCB" strokeWidth="1">
         {EDGES.map(([a, b]) => (
-          <line key={`${a}-${b}`} x1={NODES[a].x} y1={NODES[a].y} x2={NODES[b].x} y2={NODES[b].y} />
+          <line
+            key={`${a}-${b}`}
+            x1={NODES[a].x}
+            y1={NODES[a].y}
+            x2={NODES[b].x}
+            y2={NODES[b].y}
+            vectorEffect="non-scaling-stroke"
+          />
         ))}
       </g>
 
-      <path className="network__link" d={LINK_PATH} fill="none" stroke="#13BFA5" strokeOpacity="0.6" strokeWidth="1.25" />
+      <path
+        className="network__link"
+        d={LINK_PATH}
+        fill="none"
+        stroke="#13BFA5"
+        strokeWidth="1"
+        vectorEffect="non-scaling-stroke"
+      />
 
       {NODES.map((n, i) => {
         if (n.k === 'hub') {
@@ -60,19 +77,20 @@ export function NetworkGraphic({ className }: { className?: string }) {
             <g key={i}>
               <circle
                 className="network__halo"
-                style={{ animationDelay: `${(i % 3) * 1}s` }}
+                style={{ animationDelay: `${(i % 3) * 1.3}s` }}
                 cx={n.x}
                 cy={n.y}
-                r="14"
+                r={RADIUS.hub * 2.4}
                 fill="#13BFA5"
-                opacity="0.15"
               />
-              <circle cx={n.x} cy={n.y} r="6" fill="#13BFA5" />
+              <circle className="network__node network__node--hub" cx={n.x} cy={n.y} r={RADIUS.hub} fill="#13BFA5" />
             </g>
           );
         }
-        if (n.k === 'mid') return <circle key={i} cx={n.x} cy={n.y} r="4" fill="#36A9E1" opacity="0.8" />;
-        return <circle key={i} cx={n.x} cy={n.y} r="2.5" fill="#A9BCCB" opacity="0.5" />;
+        if (n.k === 'mid') {
+          return <circle key={i} className="network__node network__node--mid" cx={n.x} cy={n.y} r={RADIUS.mid} fill="#36A9E1" />;
+        }
+        return <circle key={i} className="network__node network__node--edge" cx={n.x} cy={n.y} r={RADIUS.edge} fill="#A9BCCB" />;
       })}
     </svg>
   );

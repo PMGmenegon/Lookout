@@ -1,0 +1,431 @@
+/* =========================================================================
+   Cena das telas de autenticação: rede em tela cheia (canvas), mini-painéis
+   ancorados, frase no canto, "Ambiente de demonstração" e faixa de eventos.
+   Regras que reposicionam peças de auth.css usam ".auth .x" para vencer sem
+   depender da ordem de carregamento dos arquivos.
+   Hierarquia de contraste: cartão > frase > painéis > rede.
+   ========================================================================= */
+
+.auth {
+  --auth-mono: 'IBM Plex Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* ---------- Rede (atrás de tudo, cobrindo a página inteira) ---------- */
+.auth-scene {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--lk-bg);
+}
+
+.auth-scene__canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ---------- Layout: cartão no centro, frase no canto inferior esquerdo ---------- */
+.auth .auth__main {
+  grid-template-columns: minmax(0, 440px);
+}
+
+.auth .auth__card {
+  grid-column: 1;
+  justify-self: center;
+}
+
+/* Ancorada no fim da PRIMEIRA tela (acima da faixa), não no fim da página:
+   com o cartão alto do cadastro a página rola, e a frase continua inteira. */
+.auth .auth__aside {
+  position: absolute;
+  top: calc(100vh - 36px - var(--lk-s-10));
+  top: calc(100dvh - 36px - var(--lk-s-10));
+  left: var(--lk-s-8);
+  max-width: 360px;
+  transform: translateY(-100%);
+}
+
+.auth .auth__pitch {
+  font-size: var(--lk-fs-h1);
+}
+
+.auth .auth__pitch-text {
+  max-width: 340px;
+  margin-top: var(--lk-s-3);
+  font-size: 0.9375rem;
+  line-height: 1.6;
+}
+
+/* ---------- Mini-painéis (decorativos, parados; só as linhas se mexem) ---------- */
+.auth-panel {
+  position: absolute;
+  width: 232px;
+  padding: 12px 14px;
+  /* Opaco (≈ #0D0F13): a rede não cruza o texto. */
+  background: color-mix(in srgb, var(--lk-text) 2.5%, var(--lk-bg));
+  border: 1px solid var(--lk-border-subtle);
+  border-radius: var(--lk-r-md);
+  animation: lk-rise-in 400ms var(--lk-ease) backwards;
+}
+
+.auth-panel--teal {
+  --tone: var(--lk-teal-500);
+}
+.auth-panel--cyan {
+  --tone: var(--lk-cyan-500);
+}
+.auth-panel--mint {
+  --tone: var(--lk-teal-300);
+}
+
+.auth-panel--l1 {
+  top: 18%;
+  left: 6vw;
+}
+.auth-panel--l2 {
+  top: 40%;
+  left: calc(6vw + 40px);
+  animation-delay: 160ms;
+}
+.auth-panel--r1 {
+  top: 24%;
+  right: 6vw;
+  animation-delay: 80ms;
+}
+.auth-panel--r2 {
+  top: 58%;
+  right: calc(6vw + 24px);
+  animation-delay: 240ms;
+}
+
+/* Overline e legenda em text-3 (6,3:1), valor em text-2 (8,9:1): o off-white
+   fica reservado ao cartão e à frase. */
+.auth-panel__overline {
+  display: flex;
+  align-items: center;
+  gap: var(--lk-s-2);
+  font-size: 0.6875rem;
+  line-height: 16px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--lk-text-3);
+}
+
+.auth-panel__overline::before {
+  content: '';
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.auth-panel__value {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--lk-s-3);
+  margin-top: 6px;
+  font-family: var(--auth-mono);
+  font-size: 0.8125rem;
+  line-height: 18px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--lk-text-2);
+}
+
+.auth-panel__metric {
+  color: var(--lk-cyan-500); /* 7,2:1 */
+}
+
+.auth-panel__caption {
+  margin-top: 2px;
+  font-size: 0.75rem;
+  line-height: 16px;
+  color: var(--lk-text-3);
+}
+
+.auth-panel__bar {
+  height: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+  background: var(--lk-border-subtle);
+  border-radius: 2px;
+}
+
+.auth-panel__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--tone);
+}
+
+/* ---------- "● Ambiente de demonstração" (informação real, não decoração) ---------- */
+.auth-demo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lk-s-2);
+  font-size: 0.75rem;
+  font-weight: 500;
+  white-space: nowrap;
+  color: var(--lk-text-2);
+}
+
+.auth-demo::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lk-warning); /* âmbar: "não é produção" */
+}
+
+/* Divisor 1×16 entre o aviso e o selo. */
+.auth-demo::after {
+  content: '';
+  width: 1px;
+  height: 16px;
+  margin-left: var(--lk-s-3);
+  background: var(--lk-border-subtle);
+}
+
+.auth-demo__short {
+  display: none;
+}
+
+.auth-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Faixa de eventos (rodapé) ---------- */
+/* Fixa no rodapé (sticky): com o cartão alto do cadastro a página rola, e o
+   botão de pausa continua sempre à vista. */
+.auth-ticker {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  height: 36px;
+  border-top: 1px solid var(--lk-border-subtle);
+  /* Levemente translúcida: a rede continua de borda a borda por baixo. */
+  background: rgba(7, 9, 13, 0.88);
+  font-size: 0.75rem;
+  color: var(--lk-text-3);
+}
+
+.auth-ticker__label {
+  flex: none;
+  padding: 0 var(--lk-s-4) 0 var(--lk-s-8);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.auth-ticker__viewport {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
+
+.auth-ticker__track {
+  display: flex;
+  width: max-content;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  /* ~28 px/s para a largura de uma volta (~2,7 mil px). */
+  animation: auth-ticker-scroll 96s linear infinite;
+}
+
+.auth-ticker:hover .auth-ticker__track,
+.auth-ticker:focus-within .auth-ticker__track,
+.auth-ticker--paused .auth-ticker__track {
+  animation-play-state: paused;
+}
+
+@keyframes auth-ticker-scroll {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.auth-ticker__item {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lk-s-2);
+  padding-right: 65px;
+  font-family: var(--auth-mono);
+  white-space: nowrap;
+}
+
+/* Separador 1×12 com 32px de cada lado. */
+.auth-ticker__item::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 32px;
+  width: 1px;
+  height: 12px;
+  margin-top: -6px;
+  background: var(--lk-border-subtle);
+}
+
+.auth-ticker__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--kind);
+}
+
+.auth-ticker__item--link {
+  --kind: var(--lk-teal-500);
+}
+.auth-ticker__item--similar {
+  --kind: var(--lk-cyan-500);
+}
+.auth-ticker__item--ring {
+  --kind: var(--lk-teal-300);
+}
+.auth-ticker__item--alert {
+  --kind: var(--lk-warning);
+}
+
+.auth-ticker__id {
+  color: var(--lk-text-2);
+}
+
+.auth-ticker__toggle {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: 0 var(--lk-s-6) 0 var(--lk-s-2);
+  padding: 0;
+  font: inherit;
+  font-size: 0.625rem;
+  color: var(--lk-text-3);
+  background: transparent;
+  border: 1px solid var(--lk-border-input); /* 3,1:1: a área clicável fica visível */
+  border-radius: var(--lk-r-sm);
+  cursor: pointer;
+}
+
+/* Área de toque de 44×44 sem aumentar o botão. */
+.auth-ticker__toggle::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.auth-ticker__toggle:hover {
+  color: var(--lk-text);
+}
+
+.auth-ticker__sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-panel,
+  .auth-ticker__track {
+    animation: none;
+  }
+  /* Faixa parada: sem o que pausar. */
+  .auth-ticker__toggle {
+    display: none;
+  }
+}
+
+/* ---------- Telas baixas: menos peças para não competir com o cartão ---------- */
+@media (max-height: 759px) {
+  .auth-panel--l2,
+  .auth-panel--r2 {
+    display: none;
+  }
+}
+
+@media (max-height: 679px) {
+  .auth-panel,
+  .auth .auth__aside {
+    display: none;
+  }
+}
+
+/* ---------- 1280–1439: frase um pouco menor ---------- */
+@media (max-width: 1439px) {
+  .auth .auth__pitch {
+    font-size: 1.5rem;
+  }
+}
+
+/* ---------- 1024–1279: um painel por lado, frase curta ---------- */
+@media (max-width: 1279px) {
+  .auth-panel {
+    width: 216px;
+  }
+  .auth-panel--l2,
+  .auth-panel--r2 {
+    display: none;
+  }
+  .auth-panel--l1 {
+    left: var(--lk-s-6);
+  }
+  .auth-panel--r1 {
+    right: var(--lk-s-6);
+  }
+  .auth .auth__aside {
+    left: var(--lk-s-6);
+    max-width: 240px;
+  }
+  .auth .auth__pitch {
+    font-size: 1.25rem;
+  }
+  .auth .auth__pitch-text {
+    display: none;
+  }
+}
+
+/* ---------- Abaixo de 1024: só rede, cartão e faixa ---------- */
+@media (max-width: 1023px) {
+  .auth-panel {
+    display: none;
+  }
+}
+
+/* ---------- Celular: rede mais esparsa (no canvas), sem faixa ---------- */
+@media (max-width: 767px) {
+  .auth-ticker {
+    display: none;
+  }
+  .auth-demo__full {
+    display: none;
+  }
+  .auth-demo__short {
+    display: inline;
+  }
+  .auth-demo::after {
+    display: none;
+  }
+}

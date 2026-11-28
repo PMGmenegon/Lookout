@@ -1,34 +1,208 @@
-/* ---------- Estrutura ---------- */
-.auth {
-  display: grid;
-  grid-template-columns: 5fr 7fr;
-  min-height: 100vh;
-  min-height: 100dvh;
-}
+/* =========================================================================
+   Autenticação — fundo único #07090D do canto à borda, cartão central e,
+   no desktop, frase + mini-painéis ao lado. Toda a decoração fica numa
+   camada fixa atrás do conteúdo (aria-hidden, sem eventos de ponteiro).
+   ========================================================================= */
 
-.auth__main {
+.auth {
+  position: relative;
+  isolation: isolate; /* camadas com z-index negativo ficam acima do fundo */
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  padding: var(--lk-s-12);
-  background: var(--lk-surface);
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* clip (não hidden): corta o brilho que passa das bordas sem criar rolagem. */
+  overflow: clip;
+  background: var(--lk-bg);
 }
 
-.auth__content {
+/* ---------- Fundo: grade + grafo ---------- */
+.auth-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  overflow: hidden;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(169, 188, 203, 0.05) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+.auth-backdrop__graph {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.auth .network__edges {
+  stroke-opacity: 0.07;
+}
+.auth .network__node--edge {
+  opacity: 0.18;
+}
+.auth .network__node--mid {
+  opacity: 0.22;
+}
+.auth .network__node--hub {
+  opacity: 0.3;
+}
+.auth .network__halo {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: lk-halo 4s var(--lk-ease) infinite;
+}
+.auth .network__link {
+  stroke-opacity: 0.22;
+  stroke-dasharray: 4 6;
+  animation: lk-link-flow 14s linear infinite;
+}
+
+@keyframes lk-halo {
+  0% {
+    transform: scale(1);
+    opacity: 0.08;
+  }
+  100% {
+    transform: scale(1.6);
+    opacity: 0;
+  }
+}
+
+@keyframes lk-link-flow {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+/* ---------- Barra do topo ---------- */
+.auth__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lk-s-4);
+  height: 64px;
+  padding: 0 var(--lk-s-8);
+}
+
+.auth .wordmark {
+  font-size: 1.25rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--lk-text);
+}
+
+.auth .wordmark__dot {
+  color: var(--lk-teal-500);
+}
+
+.auth__bar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--lk-s-5);
+}
+
+/* Wordmark leva de volta à landing (/). */
+.auth .auth__home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px; /* alvo de toque */
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--lk-r-sm);
+}
+
+/* "← Voltar ao site": discreto, sem sublinhado até o hover. */
+.auth .auth__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px; /* alvo de toque */
+  padding: 0 4px;
+  font-size: var(--lk-fs-label);
+  font-weight: 500;
+  color: var(--lk-text-2);
+  text-decoration: none;
+}
+
+.auth .auth__back:hover {
+  color: var(--lk-text);
+  text-decoration: underline;
+}
+
+.auth__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--lk-s-2);
+  height: 24px;
+  padding: 0 10px;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--lk-text-3);
+  border: 1px solid var(--lk-border-subtle);
+  border-radius: var(--lk-r-full);
+}
+
+.auth__badge::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--lk-teal-500);
+}
+
+/* ---------- Área principal ---------- */
+.auth__main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 420px) auto;
+  justify-content: center;
+  align-items: center;
+  column-gap: 96px;
+  width: min(1200px, 100% - 64px);
+  margin-inline: auto;
+  padding-block: var(--lk-s-8);
+}
+
+/* ---------- Cartão ---------- */
+.auth__card {
+  /* Sem z-index de propósito: o brilho (::before, z-index -1) fica entre o
+     fundo e o cartão, nunca por cima dele. */
+  position: relative;
+  grid-column: 2;
+  grid-row: 1;
   width: 100%;
   display: flex;
   flex-direction: column;
   gap: var(--lk-s-8);
-  animation: rise-in var(--lk-dur-slow) var(--lk-ease);
+  /* Sem card visual (fundo, borda, cantos e sombra removidos). O padding e a
+     borda de 1px transparente ficam para não mudar posição nem tamanho de
+     campos e botões. A rede do AuthScene já deixa uma zona livre em volta
+     deste bloco, então ela não passa por trás dos campos. */
+  padding: var(--lk-s-10);
+  border: 1px solid transparent;
+  animation: lk-rise-in var(--lk-dur-slow) var(--lk-ease);
 }
 
-.auth__content--narrow {
+.auth__card--narrow {
   max-width: 400px;
 }
 
-.auth__content--wide {
+.auth__card--wide {
   max-width: 440px;
+}
+
+/* Único brilho da tela: radial suave em verde-água atrás do cartão. */
+.auth__card::before {
+  content: '';
+  position: absolute;
+  inset: -160px;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse 50% 50% at 50% 45%, rgba(19, 191, 165, 0.07), transparent 70%);
 }
 
 .auth__header {
@@ -74,138 +248,144 @@
   border-top: 1px solid var(--lk-border-subtle);
 }
 
-/* Recursos repetidos no rodapé: só aparecem no mobile, onde o painel encolhe. */
-.auth__capabilities {
-  display: none;
-}
-
-/* ---------- Painel de marca ---------- */
-.auth-brand {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100dvh;
+/* ---------- Frase + mini-painéis (ao lado do cartão) ---------- */
+.auth__aside {
+  grid-column: 1;
+  grid-row: 1;
   display: flex;
   flex-direction: column;
-  gap: var(--lk-s-8);
-  padding: var(--lk-s-16);
-  overflow: hidden;
-  color: var(--lk-on-dark);
-  background:
-    radial-gradient(120% 70% at 100% 0%, var(--lk-navy-700) 0%, transparent 60%),
-    var(--lk-navy-900);
+  max-width: 420px;
 }
 
-.wordmark {
-  font-size: 1.25rem;
+.auth__pitch {
+  max-width: 420px;
+  font-size: var(--lk-fs-h1);
   font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--lk-on-dark);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: var(--lk-text);
 }
 
-.wordmark__dot {
+.auth__pitch-dot {
   color: var(--lk-teal-500);
 }
 
-.auth-brand__top {
+.auth__pitch-text {
+  max-width: 400px;
+  margin-top: var(--lk-s-4);
+  line-height: 1.625;
+  color: var(--lk-text-2);
+}
+
+.auth .insights {
   display: flex;
   flex-direction: column;
   gap: var(--lk-s-3);
+  margin-top: var(--lk-s-10);
 }
 
-.auth-brand__overline {
-  font-size: var(--lk-fs-overline);
+.auth .insights__label {
+  font-size: 0.75rem;
+  line-height: 16px;
+  color: var(--lk-text-3);
+}
+
+/* Discretos pela cor (text-3) e tamanho, nunca por opacity: o texto mantém o contraste. */
+.auth .insight {
+  width: 260px;
+  padding: 14px var(--lk-s-4);
+  /* Opaco (≈ off-white a 2,5% sobre o preto): o grafo não cruza o texto. */
+  background: color-mix(in srgb, var(--lk-text) 2.5%, var(--lk-bg));
+  border: 1px solid var(--lk-border-subtle);
+  border-radius: 12px;
+  animation: lk-rise-in 400ms var(--lk-ease) backwards;
+}
+
+.auth .insight:nth-of-type(2) {
+  margin-left: var(--lk-s-8);
+  animation-delay: 80ms;
+}
+
+.auth .insight:nth-of-type(3) {
+  margin-left: var(--lk-s-4);
+  animation-delay: 160ms;
+}
+
+.auth .insight__overline {
+  display: flex;
+  align-items: center;
+  gap: var(--lk-s-2);
+  font-size: 0.6875rem;
+  line-height: 16px;
   font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--lk-teal-500);
+  color: var(--lk-text-3);
 }
 
-.auth-brand__copy {
-  display: flex;
-  flex-direction: column;
-  gap: var(--lk-s-4);
-  max-width: 36ch;
-  margin-top: auto;
-}
-
-.auth-brand__headline {
-  font-size: var(--lk-fs-display);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.02em;
-}
-
-.auth-brand__text {
-  color: var(--lk-on-dark-2);
-}
-
-.auth-brand__graphic {
-  width: 100%;
-  max-width: 480px;
-  height: auto;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-.auth-brand__chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--lk-s-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--lk-s-2);
-  padding: 6px var(--lk-s-3);
-  font-size: var(--lk-fs-small);
-  color: var(--lk-on-dark-3);
-  border: 1px solid rgba(169, 188, 203, 0.25);
-  border-radius: var(--lk-r-full);
-}
-
-.chip::before {
+.auth .insight__overline::before {
   content: '';
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--lk-teal-500);
+  background: var(--insight-tone);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--insight-tone) 15%, transparent);
 }
 
-/* ---------- Grafo ---------- */
-.network__halo {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: halo 3.2s var(--lk-ease) infinite;
+.auth .insight--teal {
+  --insight-tone: var(--lk-teal-500);
+}
+.auth .insight--cyan {
+  --insight-tone: var(--lk-cyan-500);
+}
+.auth .insight--mint {
+  --insight-tone: var(--lk-teal-300);
 }
 
-.network__link {
-  stroke-dasharray: 6 6;
-  animation: link-flow 6s linear infinite;
+.auth .insight__value {
+  margin-top: 6px;
+  font-size: var(--lk-fs-label);
+  line-height: 20px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--lk-text);
 }
 
-@keyframes halo {
-  0% {
-    transform: scale(1);
-    opacity: 0.15;
-  }
-  100% {
-    transform: scale(1.4);
-    opacity: 0;
-  }
+.auth .insight__caption {
+  font-size: 0.75rem;
+  line-height: 16px;
+  color: var(--lk-text-3);
 }
 
-@keyframes link-flow {
-  to {
-    stroke-dashoffset: -120;
-  }
+.auth .insight__bar {
+  height: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+  background: var(--lk-border-subtle);
+  border-radius: 2px;
 }
 
-@keyframes rise-in {
+.auth .insight__bar > span {
+  display: block;
+  height: 100%;
+  background: var(--insight-tone);
+}
+
+/* ---------- Rodapé ---------- */
+.auth__legal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 var(--lk-s-4);
+  font-size: 0.75rem;
+  line-height: 16px;
+  text-align: center;
+  color: var(--lk-text-3);
+}
+
+@keyframes lk-rise-in {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -217,98 +397,124 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .network__halo,
-  .network__link {
+  .auth .network__halo,
+  .auth .network__link,
+  .auth__card,
+  .auth .insight {
     animation: none;
   }
-  .network__link {
+  .auth .network__link {
     stroke-dasharray: none;
   }
 }
 
-/* ---------- Tablet ---------- */
-@media (max-width: 1023px) {
-  .auth {
-    grid-template-columns: 4fr 6fr;
-  }
-  .auth-brand {
-    padding: var(--lk-s-10);
-  }
-  .auth-brand__headline {
-    font-size: 1.75rem;
-  }
-  .auth-brand__text,
-  .auth-brand__chips {
+/* ---------- Telas baixas: menos painéis para não competir com o cartão ---------- */
+@media (max-height: 820px) {
+  .auth .insight:nth-of-type(3) {
     display: none;
-  }
-  .auth__main {
-    padding: var(--lk-s-10);
   }
 }
 
-/* ---------- Mobile ---------- */
+@media (max-height: 820px) {
+  .auth__main:has(.auth__card--wide) .insights {
+    display: none;
+  }
+}
+
+@media (max-height: 720px) {
+  .auth .insights {
+    display: none;
+  }
+}
+
+/* ---------- Desktop compacto (1024–1279) ---------- */
+@media (max-width: 1279px) {
+  .auth__main {
+    column-gap: var(--lk-s-16);
+  }
+  .auth .insight {
+    width: 240px;
+  }
+  .auth .insight:nth-of-type(3) {
+    display: none;
+  }
+}
+
+/* ---------- Tablet (768–1023): só o cartão central e o título da frase ---------- */
+@media (max-width: 1023px) {
+  .auth__bar {
+    padding: 0 var(--lk-s-6);
+  }
+  .auth__main {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: center;
+    width: 100%;
+    padding: var(--lk-s-4) var(--lk-s-6);
+  }
+  .auth__aside {
+    display: none;
+  }
+  .auth__card {
+    grid-column: 1;
+    justify-self: center;
+  }
+}
+
+/* ---------- Celular (até 767px): marca no topo e cartão logo abaixo ---------- */
 @media (max-width: 767px) {
-  .auth {
-    grid-template-columns: 1fr;
+  .auth-backdrop {
+    background-image: radial-gradient(rgba(169, 188, 203, 0.035) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .auth .network__edges {
+    stroke-opacity: 0.045;
+  }
+  .auth .network__node--edge {
+    opacity: 0.11;
+  }
+  .auth .network__node--mid {
+    opacity: 0.13;
+  }
+  .auth .network__node--hub {
+    opacity: 0.18;
+  }
+  .auth .network__link {
+    stroke-opacity: 0.14;
+  }
+  .auth .network__halo {
+    animation: none;
   }
 
-  .auth-brand {
-    position: relative;
-    height: auto;
-    min-height: 160px;
-    gap: var(--lk-s-4);
-    padding: var(--lk-s-6);
+  .auth__bar {
+    height: 56px;
+    padding: 0 var(--lk-s-4);
   }
-
-  .auth-brand__top {
-    gap: var(--lk-s-1);
-    position: relative;
-    z-index: 1;
-  }
-
-  .auth-brand__copy {
-    position: relative;
-    z-index: 1;
-    margin-top: 0;
-  }
-
-  .auth-brand__headline {
-    font-size: 1.25rem;
-  }
-
-  .auth-brand__graphic {
-    position: absolute;
-    right: -60px;
-    bottom: -40px;
-    width: 340px;
-    max-width: none;
-    opacity: 0.3;
+  .auth__badge {
+    display: none;
   }
 
   .auth__main {
-    justify-content: flex-start;
-    padding: var(--lk-s-8) var(--lk-s-6) var(--lk-s-6);
+    align-content: start;
+    padding: var(--lk-s-2) var(--lk-s-4) var(--lk-s-4);
   }
-
-  .auth__content {
+  .auth__aside {
+    display: none;
+  }
+  .auth__card {
+    grid-row: 1;
+    max-width: none;
     gap: var(--lk-s-6);
+    padding: var(--lk-s-6) var(--lk-s-5);
   }
-
+  .auth__card::before {
+    inset: -80px;
+    background: radial-gradient(ellipse 50% 50% at 50% 30%, rgba(19, 191, 165, 0.05), transparent 70%);
+  }
   .auth__title {
     font-size: 1.5rem;
   }
-
-  .auth__capabilities {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--lk-s-1) var(--lk-s-4);
-    width: 100%;
-    margin: var(--lk-s-10) 0 0;
-    padding: var(--lk-s-6) 0 0;
-    list-style: none;
-    font-size: var(--lk-fs-small);
-    color: var(--lk-text-2);
-    border-top: 1px solid var(--lk-border-subtle);
+  .auth__legal {
+    min-height: 40px;
   }
 }

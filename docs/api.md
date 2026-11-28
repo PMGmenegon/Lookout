@@ -14,11 +14,11 @@ Mudou algo aqui? Avise o time antes do merge. Os modelos citados estão em `back
 | GET | `/health` | — | `{"ok": true}` | pronta |
 | POST | `/casos` | `{"cliente_id": "...", "relato": "..."}` | `201` + `CasoDetalhe` | pronta |
 | GET | `/casos/{id}?cliente_id=` | — | `CasoDetalhe` | pronta |
-| GET | `/casos/{id}/grafo?cliente_id=` | — | `{"nodes": [...], "edges": [...]}` | a fazer |
-| GET | `/redes/{caso_id}?cliente_id=` | — | `Rede` | a fazer |
-| GET | `/redes/{caso_id}/dossie?cliente_id=` | — | `Dossie` | a fazer |
-| GET | `/redes/{caso_id}/acoes?cliente_id=` | — | `Acao[]` | a fazer |
-| POST | `/acoes/{acao_id}/execucoes` | `{"cliente_id", "caso_id", "analista", "passos_marcados": [bool]}` | `201` + `Execucao` | a fazer |
+| GET | `/casos/{id}/grafo?cliente_id=` | — | `{"nodes": [...], "edges": [...]}` | pronta |
+| GET | `/redes/{caso_id}?cliente_id=` | — | `Rede` | pronta |
+| GET | `/redes/{caso_id}/dossie?cliente_id=` | — | `Dossie` | pronta |
+| GET | `/redes/{caso_id}/acoes?cliente_id=` | — | `Acao[]` | pronta |
+| POST | `/acoes/{acao_id}/execucoes` | `{"cliente_id", "caso_id", "analista", "passos_marcados": [bool]}` | `201` + `Execucao` | pronta |
 
 ## Erros
 
@@ -40,7 +40,7 @@ Um cliente nunca recebe `relato`, valor nem idade da vítima de um caso de outro
 2. `extrair(relato, hoje)`; `ErroIA` vira 503.
 3. Grava em `casos`.
 4. Telefone e chave Pix não nulos: upsert em `indicadores` e vínculo em `caso_indicador`.
-5. Ligação exata: outros casos com o mesmo indicador, de qualquer cliente, entram em `ligacoes` com `score = 1.0`.
+5. Ligação exata: outros casos com o mesmo indicador, de qualquer cliente, entram em `ligacoes` com `score = 1.0`. O indicador é o vínculo da Pessoa 1 (`telefone_de_vinculo` e `chave_de_vinculo`): telefone de contato e chave Pix do tipo telefone são o mesmo indicador (motivo `telefone`), e chave de tipo desconhecido não liga.
 6. Ligação por roteiro: embedding do `roteiro_resumo` e `casos_roteiro_parecido` com `ROTEIRO_LIMIAR`. Se o embedding falhar, segue sem essa ligação.
 7. Devolve `CasoDetalhe` com o filtro de privacidade.
 
@@ -48,7 +48,9 @@ Um cliente nunca recebe `relato`, valor nem idade da vítima de um caso de outro
 
 - `nodes`: `{id, type: "caso"|"telefone"|"chave_pix"|"roteiro", label, proprio}`. Rótulo de caso: `#a1b2c3 · Fintech A · falsa central`. Telefone sempre mascarado.
 - `edges`: `{id, source, target, label: "telefone"|"chave"|"roteiro"}`.
-- Componente conexo do caso até profundidade 2. Sem posições: o front faz o layout.
+- Casos ligados até profundidade 2. Telefone e chave em comum viram nós; roteiro parecido é aresta direta entre os dois casos.
+- Caso de outro cliente aparece como "Outra instituição". O `id` dos nós de indicador é um hash, nunca o valor.
+- Sem posições: o front faz o layout.
 
 ## `GET /redes/{caso_id}`
 
@@ -61,7 +63,9 @@ Busca em largura nas ligações a partir do caso. `nivel` de cada `CasoRede`:
 | 3 | Cadeia de indicadores (ligado a um caso de nível 2 ou 3) |
 | 4 | Só pelo roteiro (`roteiro_similar_a` e `similaridade` preenchidos) |
 
-Caso de outro cliente: `valor` e `idade_vitima` vêm `null`.
+Caso de outro cliente: `valor` e `idade_vitima` vêm `null` e `instituicao` vem "Outra instituição".
+
+`telefone_id` e `chave_id` vêm `null` quando o relato não trouxe o dado. `dia` e `hora` saem da data do Pix; sem ela, da criação do caso. Sem `rede_codigo` no caso, o `id` da rede é `LK-` mais 4 caracteres do id do caso.
 
 ## `GET /redes/{caso_id}/dossie`
 
@@ -71,6 +75,31 @@ Contagens, somas, janelas e tickets são calculados em Python. O Gemini só redi
 
 Modelos fixos em Python preenchidos com os números da rede. Sem LLM.
 
+- `bloqueio` e `coaf` só aparecem se a rede tiver conta do próprio cliente; `rc6` só se houver caso de outra instituição; `operadora` só se houver telefone.
+- Somas em reais usam só casos do próprio cliente, mais o que entrou em contas dele.
+
 ## `POST /acoes/{acao_id}/execucoes`
 
+Entrada: `{"caso_id", "cliente_id", "analista", "passos_marcados": [bool]}`. Responde 201 com `Execucao`; 422 se a ação não existir nessa rede ou se o número de passos não bater; 404 se o caso não for do cliente.
+
 Grava o registro de decisões na tabela `execucoes`. Não chama nenhum sistema externo: quem executa é o cliente, nos sistemas dele.
+
+## Carga das redes da demo
+
+`backend/scripts/carregar_redes.py` grava 4 redes fictícias (LK-07, LK-11, LK-15 e LK-19), com 24 casos cada, em instituições de A a E. Rode dentro de `backend/`:
+
+```
+python -m scripts.carregar_redes            # pode rodar de novo sem duplicar
+python -m scripts.carregar_redes --limpar   # apaga os casos da carga antes de gravar
+```
+
+O 25º caso de cada rede é o relato colado na demo. Ele precisa trazer o telefone e a chave do cenário para se ligar à rede:
+
+| Rede | Telefone | Chave |
+|---|---|---|
+| LK-07 falsa central | (84) 99877-0055 | contato.seguranca@exemplo.com |
+| LK-11 falso parente | (81) 98765-0055 | pagamentos.rapidos@exemplo.com |
+| LK-15 falso emprego | (83) 99654-0055 | 4f2a9c1e-0000-4c7b-8e21-000000000055 |
+| LK-19 falsa venda | (81) 99123-0055 | vendas.imports@exemplo.com |
+
+Valores, idades e contas da carga são simulados.
