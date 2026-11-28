@@ -21,6 +21,14 @@ from app.schemas import TipoChave
 HOJE = datetime(2026, 11, 28, 10, 0, tzinfo=extracao.FUSO)
 
 
+@pytest.fixture(autouse=True)
+def _config_valida(monkeypatch):
+    """Config mínima válida (chave falsa; _chamar_llm é sempre mockado). Cada teste pode sobrescrever."""
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-de-teste")
+    for var in ("LLM_TIMEOUT_S", "LLM_THINKING_LEVEL"):
+        monkeypatch.delenv(var, raising=False)
+
+
 # ---------------- normalização ----------------
 @pytest.mark.parametrize("bruto", ["(83) 9 9812-0000", "83998120000", "+55 83 99812 0000", "83 9 9812 0000", "5583998120000", "083 99812-0000"])
 def test_telefone_mesmo_e164(bruto):
@@ -765,3 +773,54 @@ def test_contexto_do_relato_desempata_cpf_x_celular(monkeypatch):
     assert _vinculos(r)[1] == "cpf:83998120050"
     r = _extrair_chave(monkeypatch, "mandei pro celular dele 83998120050", "83998120050", trecho="celular dele 83998120050")
     assert _vinculos(r)[1] == "telefone:+5583998120050"
+
+
+# ---------------- revisão PR #8 — 4: erro de configuração (via extrair) ----------------
+@pytest.mark.parametrize(
+    "ambiente",
+    [
+        {"GEMINI_API_KEY": None},
+        {"GEMINI_API_KEY": ""},
+        {"LLM_TIMEOUT_S": "quinze"},
+        {"LLM_TIMEOUT_S": "nan"},
+        {"LLM_TIMEOUT_S": "-1"},
+        {"LLM_THINKING_LEVEL": "turbo"},
+    ],
+)
+def test_config_invalida_vira_erro_ia_config_sem_chamar_o_modelo(monkeypatch, caplog, ambiente):
+    for var, valor in ambiente.items():
+        if valor is None:
+            monkeypatch.delenv(var, raising=False)
+        else:
+            monkeypatch.setenv(var, valor)
+    chamadas = []
+    monkeypatch.setattr(extracao, "_chamar_llm", lambda m, t: chamadas.append(m) or json.dumps(SAIDA_MARIA))
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert type(exc.value) is extracao.ErroIA and exc.value.motivo == "config"
+    assert str(exc.value) == extracao.ErroIA.MENSAGEM and exc.value.__cause__ is None
+    assert chamadas == []
+    assert "quinze" not in caplog.text and "turbo" not in caplog.text  # o valor nunca vai pro log
+
+
+def test_erro_de_config_dentro_da_chamada_nao_e_repetido(monkeypatch):
+    # Ex.: o cliente lança ErroIA("config"); não pode virar "provedor" nem ser tentado de novo/na reserva.
+    monkeypatch.setenv("LLM_MODEL_FALLBACK", "reserva")
+    chamadas = []
+
+    def falso(modelo, texto):
+        chamadas.append(modelo)
+        raise extracao.ErroIA("config")
+
+    monkeypatch.setattr(extracao, "_chamar_llm", falso)
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)
+    assert exc.value.motivo == "config" and len(chamadas) == 1
+
+
+def test_cliente_real_sem_chave_nao_chega_a_rede(monkeypatch):
+    monkeypatch.setattr(extracao, "_cliente", None)
+    monkeypatch.delenv("GEMINI_API_KEY")
+    with pytest.raises(extracao.ErroIA) as exc:
+        extracao.extrair(RELATO_MARIA, HOJE)  # _chamar_llm real, sem mock
+    assert exc.value.motivo == "config"

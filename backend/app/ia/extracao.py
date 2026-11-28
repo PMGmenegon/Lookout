@@ -7,6 +7,7 @@ Uso pela Pessoa 2:
 
 import json
 import logging
+import math
 import os
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -121,13 +122,33 @@ Regras:
 """
 
 
+_NIVEIS_RACIOCINIO = {"", "minimal", "low", "medium", "high"}
+
+
 def _config():
+    """Lê e valida a configuração. Qualquer problema vira ErroIA("config"): sem retry e sem
+    detalhe na mensagem (o nome da variável vai só para o log; o valor, nunca)."""
+    def invalida(variavel: str):
+        log.error("IA: configuração inválida: %s", variavel)
+        return ErroIA("config")
+
+    if not os.getenv("GEMINI_API_KEY"):
+        raise invalida("GEMINI_API_KEY ausente")
+    try:
+        timeout_s = float(os.getenv("LLM_TIMEOUT_S") or "15")
+    except ValueError:
+        raise invalida("LLM_TIMEOUT_S não numérico") from None
+    if not math.isfinite(timeout_s) or timeout_s <= 0:
+        raise invalida("LLM_TIMEOUT_S fora do intervalo")
+    raciocinio = os.getenv("LLM_THINKING_LEVEL", "low").strip().lower()  # vazio = não enviar
+    if raciocinio not in _NIVEIS_RACIOCINIO:
+        raise invalida("LLM_THINKING_LEVEL desconhecido")
     return {
         # Plano gratuito: lite direto (o flash vive dando 503). Com o plano pago, trocar via .env.
         "modelo": os.getenv("LLM_MODEL") or "gemini-3.5-flash-lite",
         "reserva": os.getenv("LLM_MODEL_FALLBACK") or None,
-        "timeout_s": float(os.getenv("LLM_TIMEOUT_S", "15")),
-        "raciocinio": os.getenv("LLM_THINKING_LEVEL", "low"),  # vazio = não enviar
+        "timeout_s": timeout_s,
+        "raciocinio": raciocinio,
     }
 
 
@@ -143,12 +164,10 @@ def _cliente_gemini():
         from google import genai
         from google.genai import types
 
-        chave = os.getenv("GEMINI_API_KEY")
-        if not chave:
-            raise ErroIA("config")
+        cfg = _config()  # valida (inclui GEMINI_API_KEY) antes de criar o cliente
         _cliente = genai.Client(
-            api_key=chave,
-            http_options=types.HttpOptions(timeout=int(_config()["timeout_s"] * 1000)),
+            api_key=os.environ["GEMINI_API_KEY"],
+            http_options=types.HttpOptions(timeout=int(cfg["timeout_s"] * 1000)),
         )
     return _cliente
 
@@ -240,7 +259,7 @@ def _cota_estourada(e: Exception) -> bool:
 
 
 def _obter_saida(relato: str, hoje: datetime) -> SaidaLLM:
-    cfg = _config()
+    cfg = _config()  # ErroIA("config") aqui sai antes de qualquer chamada ao modelo
     tentativas = [cfg["modelo"], cfg["modelo"]] + ([cfg["reserva"]] if cfg["reserva"] else [])
     pedido_correcao: str | None = None
     motivo = "provedor"
@@ -259,6 +278,8 @@ def _obter_saida(relato: str, hoje: datetime) -> SaidaLLM:
                 corrigiu = True
                 pedido_correcao = _pedido_correcao(campos)
                 continue
+        except ErroIA:
+            raise  # config (ex.: cliente sem chave): repetir não adianta
         except Exception as e:  # noqa: BLE001 - timeout, 429, 5xx, rede (qualquer erro do SDK)
             motivo = "provedor"
             log.warning("IA: falha no %s (tentativa %d): %s", modelo, i + 1, _descrever_erro(e))
