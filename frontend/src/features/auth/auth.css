@@ -23,7 +23,7 @@
   z-index: -2;
   overflow: hidden;
   pointer-events: none;
-  background-image: radial-gradient(rgba(169, 188, 203, 0.05) 1px, transparent 1px);
+  background-image: radial-gradient(var(--lk-grid) 1px, transparent 1px);
   background-size: 24px 24px;
 }
 
@@ -202,7 +202,7 @@
   inset: -160px;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(ellipse 50% 50% at 50% 45%, rgba(19, 191, 165, 0.07), transparent 70%);
+  background: radial-gradient(ellipse 50% 50% at 50% 45%, var(--lk-backdrop-glow), transparent 70%);
 }
 
 .auth__header {
@@ -464,7 +464,7 @@
 /* ---------- Celular (até 767px): marca no topo e cartão logo abaixo ---------- */
 @media (max-width: 767px) {
   .auth-backdrop {
-    background-image: radial-gradient(rgba(169, 188, 203, 0.035) 1px, transparent 1px);
+    background-image: radial-gradient(var(--lk-grid-mobile) 1px, transparent 1px);
     background-size: 20px 20px;
   }
   .auth .network__edges {
@@ -509,7 +509,7 @@
   }
   .auth__card::before {
     inset: -80px;
-    background: radial-gradient(ellipse 50% 50% at 50% 30%, rgba(19, 191, 165, 0.05), transparent 70%);
+    background: radial-gradient(ellipse 50% 50% at 50% 30%, var(--lk-backdrop-glow-mobile), transparent 70%);
   }
   .auth__title {
     font-size: 1.5rem;

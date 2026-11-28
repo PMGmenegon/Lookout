@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { AuthScene } from './AuthScene';
 import { AuthTicker } from './AuthTicker';
 import { Wordmark } from './Wordmark';
+import { ThemeToggle } from '../../../theme/ThemeToggle';
 
 interface AuthLayoutProps {
   /** Título da aba do navegador. */
@@ -34,6 +35,7 @@ export function AuthLayout({ pageTitle, title, subtitle, width = 'narrow', child
           <Wordmark />
         </Link>
         <div className="auth__bar-end">
+          <ThemeToggle />
           <Link className="auth__back" to="/">
             <span aria-hidden="true">←</span> Voltar ao site
           </Link>

@@ -2,8 +2,7 @@
    Branco puro (#FFFFFF) não é usado: o texto claro é o off-white --lk-text.
    Contrastes WCAG AA conferidos para cada par de uso (ver comentários).
    Prefixo --lk-* evita colisão com o CSS da landing page.
-   color-scheme: dark fica em html:has(.auth) (global.css), não no :root,
-   para não alterar a landing. */
+   As sobrescritas claras só são ativadas nas três rotas públicas. */
 :root {
   /* Fundos */
   --lk-bg: #07090d; /* página */
@@ -43,6 +42,17 @@
   --lk-success: #5ee3cc; /* 10.1:1 sobre success-bg */
   --lk-success-bg: #0e2621;
 
+  /* Cores auxiliares compartilhadas com canvas e SVG. */
+  --lk-mist: #a9bccb;
+  --lk-grid: rgba(169, 188, 203, 0.05);
+  --lk-grid-mobile: rgba(169, 188, 203, 0.035);
+  --lk-backdrop-glow: rgba(19, 191, 165, 0.07);
+  --lk-backdrop-glow-mobile: rgba(19, 191, 165, 0.05);
+  --lk-ticker-bg: rgba(7, 9, 13, 0.88);
+  --lk-error-focus: rgba(248, 113, 113, 0.16);
+  --lk-spinner-track: rgba(6, 16, 14, 0.25);
+  --lk-selection: rgba(19, 191, 165, 0.35);
+
   /* Tipografia */
   --lk-font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --lk-fs-display: 2.5rem;
@@ -77,4 +87,42 @@
   --lk-dur-base: 200ms;
   --lk-dur-slow: 320ms;
   --lk-ease: cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+/* Papel de investigação: contraste AA, tinta e teal, sem branco puro. */
+[data-theme="light"] {
+  --lk-bg: #f3f1e9;
+  --lk-panel: #eae8df;
+  --lk-surface: #faf8f1;
+  --lk-input-bg: #f6f4ed;
+  --lk-text: #1c2d30;
+  --lk-text-2: #43575b;
+  --lk-text-3: #536569;
+  --lk-border-input: #778582;
+  --lk-border-subtle: #cdd2c8;
+  --lk-teal-500: #096c61;
+  --lk-cyan-500: #25647c;
+  --lk-teal-300: #08675e;
+  --lk-accent: #096c61;
+  --lk-accent-hover: #07584f;
+  --lk-on-accent: #faf8f1;
+  --lk-focus: #096c61;
+  --lk-error: #a52e37;
+  --lk-error-bg: #f9e5e2;
+  --lk-warning: #805211;
+  --lk-info: #245f83;
+  --lk-info-bg: #e2eef3;
+  --lk-success: #116653;
+  --lk-success-bg: #e0eee5;
+  --lk-mist: #586e70;
+  --lk-grid: rgba(60, 82, 78, 0.12);
+  --lk-grid-mobile: rgba(60, 82, 78, 0.1);
+  --lk-backdrop-glow: rgba(9, 108, 97, 0.025);
+  --lk-backdrop-glow-mobile: rgba(9, 108, 97, 0.02);
+  --lk-ticker-bg: rgba(243, 241, 233, 0.94);
+  --lk-error-focus: rgba(165, 46, 55, 0.16);
+  --lk-spinner-track: rgba(250, 248, 241, 0.25);
+  --lk-selection: rgba(9, 108, 97, 0.18);
+  --lk-shadow-sm: 0 1px 2px rgba(28, 45, 48, 0.04);
+  --lk-shadow-focus: 0 0 0 3px rgba(9, 108, 97, 0.14);
 }
