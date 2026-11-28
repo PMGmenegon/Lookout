@@ -1,0 +1,244 @@
+.icon {
+  flex: none;
+}
+
+/* ---------- Campo de texto ---------- */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lk-s-2);
+}
+
+.field__label {
+  font-size: var(--lk-fs-label);
+  font-weight: 500;
+  color: var(--lk-text);
+}
+
+.field__control {
+  position: relative;
+}
+
+.field__input {
+  width: 100%;
+  height: 44px;
+  padding: 0 var(--lk-s-3);
+  font: inherit;
+  color: var(--lk-text);
+  background: var(--lk-surface);
+  border: 1px solid var(--lk-border-input);
+  border-radius: var(--lk-r-sm);
+  box-shadow: var(--lk-shadow-sm);
+  transition:
+    border-color var(--lk-dur-fast) var(--lk-ease),
+    box-shadow var(--lk-dur-fast) var(--lk-ease);
+}
+
+.field__control--adorned .field__input {
+  padding-right: 88px;
+}
+
+.field__input::placeholder {
+  color: var(--lk-text-3);
+}
+
+.field__input:hover {
+  border-color: var(--lk-text-2);
+}
+
+.field__input:focus {
+  outline: 2px solid var(--lk-teal-700);
+  outline-offset: 1px;
+  border-color: var(--lk-teal-700);
+  box-shadow: var(--lk-shadow-focus);
+}
+
+.field__input:read-only {
+  background: var(--lk-bg);
+}
+
+.field__input:disabled {
+  background: var(--lk-bg);
+  color: var(--lk-text-3);
+  cursor: not-allowed;
+}
+
+.field--invalid .field__input,
+.field--invalid .field__input:hover {
+  border-color: var(--lk-error);
+}
+
+.field--invalid .field__input:focus {
+  outline-color: var(--lk-error);
+  box-shadow: 0 0 0 3px rgba(180, 35, 24, 0.18);
+}
+
+.field__adornment {
+  position: absolute;
+  inset: 0 var(--lk-s-1) 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+.field__toggle {
+  min-width: 72px;
+  height: 36px;
+  padding: 0 var(--lk-s-3);
+  font: inherit;
+  font-size: var(--lk-fs-label);
+  font-weight: 500;
+  color: var(--lk-teal-700);
+  background: transparent;
+  border: 0;
+  border-radius: var(--lk-r-sm);
+  cursor: pointer;
+}
+
+.field__toggle:hover {
+  background: var(--lk-bg);
+}
+
+.field__hint,
+.field__error {
+  font-size: var(--lk-fs-small);
+  line-height: 1.4;
+}
+
+.field__hint {
+  color: var(--lk-text-3);
+}
+
+.field__error {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--lk-error);
+  animation: fade-in var(--lk-dur-base) var(--lk-ease);
+}
+
+.field__error .icon {
+  margin-top: 1px;
+  width: 14px;
+  height: 14px;
+}
+
+/* ---------- Botão ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--lk-s-2);
+  width: 100%;
+  height: 48px;
+  padding: 0 var(--lk-s-6);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  border: 0;
+  border-radius: var(--lk-r-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--lk-dur-fast) var(--lk-ease),
+    transform var(--lk-dur-fast) var(--lk-ease);
+}
+
+.btn--primary {
+  color: var(--lk-on-dark);
+  background: var(--lk-navy-900);
+}
+
+.btn--primary:hover:not(:disabled) {
+  color: var(--lk-on-dark);
+  background: var(--lk-navy-700);
+}
+
+.btn--primary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  cursor: not-allowed;
+}
+
+.btn[aria-busy='true'] {
+  cursor: progress;
+  background: var(--lk-navy-700);
+}
+
+.btn:disabled:not([aria-busy='true']) {
+  opacity: 0.5;
+}
+
+.btn__spinner {
+  width: 16px;
+  height: 16px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-top-color: var(--lk-teal-500);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+/* ---------- Mensagem do formulário ---------- */
+.form-message {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--lk-s-3);
+  padding: var(--lk-s-3) var(--lk-s-4);
+  font-size: var(--lk-fs-label);
+  line-height: 1.45;
+  border-left: 3px solid;
+  border-radius: var(--lk-r-md);
+  animation: fade-in var(--lk-dur-base) var(--lk-ease);
+}
+
+.form-message:focus {
+  outline: none;
+}
+
+.form-message:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.form-message .icon {
+  margin-top: 2px;
+}
+
+.form-message--error {
+  color: var(--lk-error);
+  background: var(--lk-error-bg);
+  border-color: var(--lk-error);
+}
+
+.form-message--success {
+  color: var(--lk-teal-700);
+  background: var(--lk-success-bg);
+  border-color: var(--lk-teal-700);
+}
+
+.form-message--info {
+  color: var(--lk-info);
+  background: var(--lk-info-bg);
+  border-color: var(--lk-info);
+}
+
+.form-message__body {
+  color: var(--lk-text);
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

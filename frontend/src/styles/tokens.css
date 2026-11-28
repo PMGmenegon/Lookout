@@ -1,0 +1,69 @@
+/* Lookout — Financial Security Intelligence.
+   Contrastes WCAG AA conferidos para cada par de uso (ver comentários).
+   Verde-água e ciano NUNCA como texto/borda sobre fundo claro (2.3:1 e 2.6:1). */
+:root {
+  /* Paleta base */
+  --lk-navy-900: #071b2c;
+  --lk-navy-700: #102c40;
+  --lk-teal-500: #13bfa5;
+  --lk-cyan-500: #36a9e1;
+  --lk-bg: #f3f6f8;
+  --lk-surface: #ffffff;
+
+  /* Texto sobre claro */
+  --lk-text: #071b2c; /* 17.5:1 sobre branco */
+  --lk-text-2: #4a5d6e; /* 6.8:1 */
+  --lk-text-3: #5f7182; /* 5.0:1 — hint, placeholder */
+
+  /* Bordas */
+  --lk-border-input: #7d8e9d; /* 3.4:1 — componente de UI (WCAG 1.4.11) */
+  --lk-border-subtle: #dce3e9; /* decorativo */
+
+  /* Ação e estados */
+  --lk-teal-700: #0a7a69; /* links, foco, sucesso — 5.2:1 sobre branco */
+  --lk-error: #b42318;
+  --lk-error-bg: #fdecec;
+  --lk-success-bg: #e7f7f4;
+  --lk-info: #1f6fa3;
+  --lk-info-bg: #eaf5fc;
+  --lk-warning: #b54708;
+
+  /* Texto sobre o painel escuro */
+  --lk-on-dark: #ffffff;
+  --lk-on-dark-2: #a9bccb; /* 9.0:1 sobre navy */
+  --lk-on-dark-3: #8fa6b8; /* 7.0:1 */
+
+  /* Tipografia */
+  --lk-font: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --lk-fs-display: 2.5rem;
+  --lk-fs-h1: 1.75rem;
+  --lk-fs-body: 1rem;
+  --lk-fs-label: 0.875rem;
+  --lk-fs-small: 0.8125rem;
+  --lk-fs-overline: 0.75rem;
+
+  /* Espaçamento (escala de 4px) */
+  --lk-s-1: 4px;
+  --lk-s-2: 8px;
+  --lk-s-3: 12px;
+  --lk-s-4: 16px;
+  --lk-s-5: 20px;
+  --lk-s-6: 24px;
+  --lk-s-8: 32px;
+  --lk-s-10: 40px;
+  --lk-s-12: 48px;
+  --lk-s-16: 64px;
+
+  /* Forma */
+  --lk-r-sm: 6px;
+  --lk-r-md: 10px;
+  --lk-r-full: 999px;
+  --lk-shadow-sm: 0 1px 2px rgba(7, 27, 44, 0.06);
+  --lk-shadow-focus: 0 0 0 3px rgba(10, 122, 105, 0.25);
+
+  /* Movimento */
+  --lk-dur-fast: 120ms;
+  --lk-dur-base: 200ms;
+  --lk-dur-slow: 320ms;
+  --lk-ease: cubic-bezier(0.2, 0, 0.2, 1);
+}
