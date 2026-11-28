@@ -9,6 +9,12 @@ relatos (cada POST /casos faz até 3 chamadas ao Gemini + 1 de embedding) e impr
 que a API devolveu. Sai com código 1 se algum relato falhar ou se faltar alguma ligação esperada
 (lista os pares). Nunca imprime o texto do relato.
 
+Item com "imagens" (prints anexados, caminhos relativos a backend/): cada imagem é transcrita
+localmente com app.ia.imagem.transcrever_imagem (precisa de GEMINI_API_KEY no backend/.env), e as
+transcrições são juntadas ao texto no mesmo formato de extrair_relato_com_prints ("Relato da vítima:"
++ "Print N:"). O relato completo vai para o mesmo POST /casos; a API não muda. Falha na transcrição
+conta como falha do relato (código 1) e nunca imprime o conteúdo do print.
+
 Timeout por relato (padrão 80 s): pior caso da extração na main (até 4 chamadas de LLM_TIMEOUT_S=15 s
 = 60 s) + embedding (LLM_EMBEDDING_TIMEOUT_S, até 8 s por padrão) + folga.
 """
@@ -22,7 +28,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-SEED = Path(__file__).resolve().parents[1] / "seed" / "relatos_demo.json"
+BACKEND = Path(__file__).resolve().parents[1]
+SEED = BACKEND / "seed" / "relatos_demo.json"
 TIMEOUT_PADRAO_S = 4 * 15 + 8 + 12  # extração (4 × 15 s) + embedding (8 s) + folga
 
 
@@ -37,6 +44,52 @@ def enviar(url: str, cliente_id: str, relato: str, timeout: float) -> tuple[int,
             return e.code, json.loads(e.read() or b"{}")
         except ValueError:
             return e.code, {}
+
+
+class FalhaNoPrint(Exception):
+    """Transcrição de um print anexado falhou. Só carrega a categoria, nunca o conteúdo do print."""
+
+    def __init__(self, motivo: str):
+        super().__init__(motivo)
+        self.motivo = motivo
+
+
+def _transcritor():
+    """Import tardio: só itens com imagens precisam do SDK do Gemini e do backend/.env."""
+    if str(BACKEND) not in sys.path:
+        sys.path.insert(0, str(BACKEND))
+    if not os.getenv("GEMINI_API_KEY"):  # só lê o backend/.env se a chave ainda não estiver no ambiente
+        try:
+            from dotenv import load_dotenv
+
+            load_dotenv(BACKEND / ".env")
+        except ImportError:
+            pass
+    from app.ia.extracao import MAX_RELATO_CARACTERES, ErroIA
+    from app.ia.imagem import transcrever_imagem
+
+    return transcrever_imagem, ErroIA, MAX_RELATO_CARACTERES
+
+
+def montar_relato(item: dict) -> str:
+    """Texto do relato + transcrição de cada print anexado (formato de extrair_relato_com_prints)."""
+    imagens = item.get("imagens") or []
+    if not imagens:
+        return item["relato"]
+    transcrever_imagem, ErroIA, maximo = _transcritor()
+    partes = [f"Relato da vítima:\n{item['relato'].strip()}"] if item["relato"].strip() else []
+    for indice, img in enumerate(imagens, start=1):
+        try:
+            dados = (BACKEND / img["arquivo"]).read_bytes()
+            partes.append(f"Print {indice}:\n{transcrever_imagem(dados, img['mime'])}")
+        except OSError:
+            raise FalhaNoPrint("arquivo ilegível") from None
+        except ErroIA as e:
+            raise FalhaNoPrint(e.motivo) from None
+    relato = "\n\n".join(partes)
+    if len(relato) > maximo:
+        raise FalhaNoPrint("relato longo demais")
+    return relato
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -54,7 +107,13 @@ def main(argv: list[str] | None = None) -> int:
     for i, r in enumerate(relatos):
         if i:
             time.sleep(args.pausa)
-        status, corpo = enviar(url, r["cliente_id"], r["relato"], args.timeout)
+        try:
+            relato = montar_relato(r)
+        except FalhaNoPrint as e:
+            falhas += 1
+            print(f"[{r['ordem']:2}] {r['id']:20} ERRO na transcrição do print ({e.motivo})")
+            continue
+        status, corpo = enviar(url, r["cliente_id"], relato, args.timeout)
         if status != 201:
             falhas += 1
             print(f"[{r['ordem']:2}] {r['id']:20} ERRO {status}: {corpo.get('detail', '')}")

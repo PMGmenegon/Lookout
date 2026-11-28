@@ -58,12 +58,21 @@ def test_documentos_e_chaves_validos(r):
     if chave["tipo"] == "aleatoria":
         assert uuid.UUID(chave["valor"]).version == 4
     if chave["tipo"] == "email":
-        assert chave["valor"].split("@")[1] in {"example.com", "example.org", "example.net"}  # domínios reservados
+        dominio = chave["valor"].split("@")[1]
+        assert dominio in {"example.com", "example.org", "example.net"} or dominio.endswith(".invalid")  # reservados
 
 
 @pytest.mark.parametrize("r", RELATOS, ids=lambda r: r["id"])
 def test_telefone_e_chave_escritos_no_relato_normalizam(r):
     e = r["esperado"]
+    if r.get("imagens"):
+        # Telefone e chave estão SÓ no print: o texto não os cita e cada print anexado é um PNG que existe.
+        assert e["telefone"] and _token_no_relato(r, e["telefone"], normalizar_telefone) is None
+        assert _token_no_relato(r, e["chave_pix"]["valor"], lambda t: normalizar_chave(t).valor) is None
+        for img in r["imagens"]:
+            assert img["mime"] == "image/png"
+            assert (BACKEND / img["arquivo"]).read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+        return
     if e["telefone"]:
         token = _token_no_relato(r, e["telefone"], normalizar_telefone)
         assert token, "telefone esperado não está escrito no relato"
@@ -90,7 +99,7 @@ def test_pares_que_compartilham_indicador_sao_exatamente_os_declarados():
     declarado = {(r["id"], x["id"], x["motivo"]) for r in RELATOS for x in r["esperado"]["liga_com"]}
     assert obtido == declarado
     ligados = {a for a, _, _ in obtido} | {b for _, b, _ in obtido}
-    assert 2 <= len(ligados) <= 3  # 2 ou 3 golpes compartilham indicador
+    assert ligados == {"central-1", "central-2", "investimento-cpf", "central-3", "central-com-print"}
     for posterior, anterior, _ in declarado:
         assert POR_ID[anterior]["ordem"] < POR_ID[posterior]["ordem"]  # "na ordem certa"
 

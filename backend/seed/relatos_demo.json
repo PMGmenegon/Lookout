@@ -1,5 +1,5 @@
 {
-  "descricao": "Relatos SINTÉTICOS para a demo do Lookout. Nenhum dado é real: CPFs gerados com DV válido, UUIDs v4 aleatórios, e-mails em domínios reservados (example.com/.org/.net). Envie na ordem de 'ordem' (scripts/carregar_demo.py).",
+  "descricao": "Relatos SINTÉTICOS para a demo do Lookout. Nenhum dado é real: CPFs gerados com DV válido, UUIDs v4 aleatórios, e-mails em domínios reservados (example.com/.org/.net). Envie na ordem de 'ordem' (scripts/carregar_demo.py). O item 'central-com-print' anexa o print sintético scripts/print_demo.png (telefone e chave só no print); o carregar_demo.py transcreve e junta ao texto.",
   "relatos": [
     {
       "ordem": 1,
@@ -70,6 +70,21 @@
       "cliente_id": "inst_b",
       "relato": "Meu número é (83) 99645-1187, caso precisem falar comigo. Um homem me ligou do (47) 99752-0361 dizendo ser de uma empresa de empréstimo e que eu tinha crédito aprovado. Pra liberar, pediu uma taxa de cadastro e eu mandei 150 reais pro pix taxa.credito@example.org. O empréstimo nunca caiu.",
       "esperado": {"tipologia": "outro", "telefone": "+5547997520361", "chave_pix": {"valor": "taxa.credito@example.org", "tipo": "email"}, "liga_com": [], "nao_pode_virar_indicador": ["+5583996451187"]}
+    },
+    {
+      "ordem": 11,
+      "id": "central-3",
+      "cliente_id": "citibank",
+      "relato": "Hoje cedo me ligou do (11) 91234-5678 um homem dizendo ser da central de segurança do banco. Falou que tinham feito uma compra suspeita no meu cartão e que eu tinha que mandar o dinheiro pra uma conta segura. Fiz um pix de 600 reais pra chave conta.segura@example.net.",
+      "esperado": {"tipologia": "falsa_central", "telefone": "+5511912345678", "chave_pix": {"valor": "conta.segura@example.net", "tipo": "email"}, "liga_com": []}
+    },
+    {
+      "ordem": 12,
+      "id": "central-com-print",
+      "cliente_id": "inst_b",
+      "relato": "Ontem recebi uma ligação de alguém dizendo ser da central do banco, falando que meu cartão tinha sido clonado. Fiquei nervosa e acabei fazendo o pix. O número e a chave estão no print da conversa que anexei.",
+      "imagens": [{"arquivo": "scripts/print_demo.png", "mime": "image/png"}],
+      "esperado": {"tipologia": "falsa_central", "telefone": "+5511912345678", "chave_pix": {"valor": "suporte@exemplo.invalid", "tipo": "email"}, "liga_com": [{"id": "central-3", "motivo": "telefone"}]}
     }
   ],
   "roteiro_parecido": [["parente-1", "parente-2"]]

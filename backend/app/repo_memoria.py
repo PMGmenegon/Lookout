@@ -9,7 +9,7 @@ class RepoMemoria:
     def __init__(self):
         self.casos, self.indicadores, self.vinculos, self.ligacoes = {}, {}, set(), []
         self.embeddings, self.parecidos, self.contas = {}, None, {}
-        self.execucoes, self.redes = [], {}
+        self.execucoes, self.redes, self.anexos = [], {}, {}
 
     def inserir_caso(self, cliente_id, relato, registro, roteiro_resumo, nome_vitima=None,
                      idade_vitima=None, canal_entrada=None):
@@ -73,6 +73,12 @@ class RepoMemoria:
         self.execucoes.append(nova)
         return nova
 
+    def inserir_anexos(self, caso_id, anexos):
+        self.anexos.setdefault(caso_id, []).extend(anexos)
+
+    def anexos_do_caso(self, caso_id):
+        return sorted(self.anexos.get(caso_id, []), key=lambda a: a["ordem"])
+
     def salvar_embedding(self, caso_id, embedding):
         self.embeddings[caso_id] = embedding
 
@@ -97,4 +103,5 @@ class RepoMemoria:
         self.ligacoes = [l for l in self.ligacoes if l["caso_origem"] not in removidos
                          and l["caso_destino"] not in removidos]
         self.embeddings = {i: e for i, e in self.embeddings.items() if i not in removidos}
+        self.anexos = {i: a for i, a in self.anexos.items() if i not in removidos}
         self.execucoes.clear()

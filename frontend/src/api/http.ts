@@ -38,6 +38,7 @@ export const apiHttp: Api = {
   criarCaso: (e) => chamar('/casos', post(e)),
   obterCaso: (id) => chamar(`/casos/${id}?${q}`),
   grafoCaso: (id) => chamar(`/casos/${id}/grafo?${q}`),
+  anexosCaso: (id) => chamar(`/casos/${id}/anexos?${q}`),
   listarRedes: () => chamar(`/redes?${q}`),
   obterRede: (c) => chamar(`/redes/${encodeURIComponent(c)}?${q}`),
   obterAcoes: (c) => chamar(`/redes/${encodeURIComponent(c)}/acoes?${q}`),

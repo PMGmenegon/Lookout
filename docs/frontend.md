@@ -29,6 +29,13 @@ npm run dev                  # http://localhost:5173/app  (a raiz `/` segue indo
 
 Em dev, a barra lateral mostra qual grupo está em mock e qual em http. Mock e back têm bases diferentes: ligue juntos os grupos que trocam ids (por exemplo, `casos,redes`).
 
+## Prints no relato
+
+No relato ainda não estruturado, o botão "Anexar print" aceita até 2 imagens (PNG, JPEG ou WebP, até 4 MB cada).
+Elas vão em base64 no campo `prints` do `POST /casos`; com print, o texto pode vir curto ou vazio. Depois de
+estruturado, o caso mostra as miniaturas, lidas de `GET /casos/{id}/anexos` (`api.anexosCaso`). No modo mock, os
+prints ficam só na memória do navegador e a imagem não é lida: o relato em texto continua obrigatório.
+
 ## A combinar com P1/P2 (contrato)
 
 1. **Resolvido:** o back usa `citibank`/`inst_*` e `/redes/{codigo}`.

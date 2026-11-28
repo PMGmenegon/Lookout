@@ -17,6 +17,7 @@ export const api: Api = {
   criarCaso: (e) => usa('casos').criarCaso(e),
   obterCaso: (id) => usa('casos').obterCaso(id),
   grafoCaso: (id) => usa('casos').grafoCaso(id),
+  anexosCaso: (id) => usa('casos').anexosCaso(id),
   listarRedes: () => usa('redes').listarRedes(),
   obterRede: (c) => usa('redes').obterRede(c),
   obterAcoes: (c) => usa('acoes').obterAcoes(c),

@@ -1795,3 +1795,126 @@ def test_post_casos_nome_nao_chega_ao_embed_content(monkeypatch, repo):
     assert len(enviados) == 1  # o embedding foi chamado: o teste não passa por omissão
     assert "falsa central de banco" in enviados[0]
     assert all(p.lower() not in enviados[0].lower() for p in PII)
+
+
+# ---------------- carregar_demo.py: print anexado ao relato (SDK falso + POST falso) ----------------
+TRANSCRICAO_FALSA = (
+    "Vítima | 15:10\nUma pessoa fingiu ser da central do banco.\nEla ligou do número (11) 91234-5678.\n"
+    "Fiz Pix de R$ 350,00 para: suporte@exemplo.invalid."
+)
+
+
+def _loader_demo():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+    import carregar_demo
+
+    return carregar_demo
+
+
+def _sdk_de_transcricao(monkeypatch, comportamento):
+    """Cliente falso só para models.generate_content (a transcrição); registra cada chamada."""
+    chamadas = []
+
+    class _Texto:
+        def __init__(self, texto):
+            self.text = texto
+
+    class SdkFalso:
+        def __init__(self):
+            self.models = self
+
+        def generate_content(self, model, contents, config):
+            chamadas.append((model, config.response_mime_type))
+            return _Texto(comportamento())
+
+        def close(self):
+            pass
+
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-de-teste")
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "")
+    monkeypatch.setattr(extracao, "_novo_cliente", lambda cfg: SdkFalso())
+    return chamadas
+
+
+def _post_falso(monkeypatch, carregar_demo, ligar=True):
+    """POST /casos falso: guarda o relato enviado e devolve as ligações esperadas do seed (ou nenhuma)."""
+    seed = json.loads(carregar_demo.SEED.read_text(encoding="utf-8"))["relatos"]
+    enviados, curtos = {}, {}
+
+    def enviar(url, cliente_id, relato, timeout):
+        rid = next(r["id"] for r in seed if r["relato"].strip() in relato)
+        enviados[rid] = relato
+        curtos[rid] = f"c{len(curtos):05d}"
+        esperadas = next(r for r in seed if r["id"] == rid)["esperado"]["liga_com"] if ligar else []
+        return 201, {"caso_id_curto": curtos[rid], "registro": {"contato": {"tipologia": "falsa_central"}},
+                     "ligacoes": [{"caso_id_curto": curtos[x["id"]], "motivo": x["motivo"], "score": 1.0,
+                                   "outro_cliente": True} for x in esperadas]}
+
+    monkeypatch.setattr(carregar_demo, "enviar", enviar)
+    return enviados
+
+
+def test_loader_envia_texto_mais_transcricao_e_confere_a_ligacao(monkeypatch, capsys):
+    carregar_demo = _loader_demo()
+    chamadas = _sdk_de_transcricao(monkeypatch, lambda: TRANSCRICAO_FALSA)
+    enviados = _post_falso(monkeypatch, carregar_demo)
+    assert carregar_demo.main(["--url", "http://teste", "--pausa", "0"]) == 0
+
+    relato = enviados["central-com-print"]
+    seed = {r["id"]: r for r in json.loads(carregar_demo.SEED.read_text(encoding="utf-8"))["relatos"]}
+    assert relato == f"Relato da vítima:\n{seed['central-com-print']['relato']}\n\nPrint 1:\n{TRANSCRICAO_FALSA}"
+    assert "(11) 91234-5678" in relato and "suporte@exemplo.invalid" in relato
+    assert len(chamadas) == 1 and chamadas[0][1] == "text/plain"  # uma transcrição, só para o item com print
+    assert enviados["central-3"] == seed["central-3"]["relato"]  # item sem print vai como sempre
+    saida = capsys.readouterr().out
+    assert "central-com-print" in saida and "liga com" in saida
+    assert "91234" not in saida and "suporte@" not in saida and "fingiu ser" not in saida  # nada do print
+
+
+def test_loader_sem_a_ligacao_do_print_sai_com_erro(monkeypatch, capsys):
+    carregar_demo = _loader_demo()
+    _sdk_de_transcricao(monkeypatch, lambda: TRANSCRICAO_FALSA)
+    _post_falso(monkeypatch, carregar_demo, ligar=False)
+    assert carregar_demo.main(["--url", "http://teste", "--pausa", "0"]) != 0
+    assert "central-com-print -> central-3 (telefone)" in capsys.readouterr().out
+
+
+MARCADOR_PRINT = "MARCADOR_SINTETICO_PRINT_3e9a"
+
+
+@pytest.mark.parametrize(
+    "falha,motivo",
+    [
+        (lambda: (_ for _ in ()).throw(ErroSDK(503, "UNAVAILABLE", MARCADOR_PRINT)), "provedor"),
+        (lambda: (_ for _ in ()).throw(ErroSDK(400, "INVALID_ARGUMENT", MARCADOR_PRINT, razao="API_KEY_INVALID")), "config"),
+        (lambda: "   ", "validacao"),  # nada legível
+    ],
+)
+def test_falha_na_transcricao_sai_com_erro_sem_imprimir_o_print(monkeypatch, capsys, caplog, falha, motivo):
+    carregar_demo = _loader_demo()
+    _sdk_de_transcricao(monkeypatch, falha)
+    enviados = _post_falso(monkeypatch, carregar_demo)
+    assert carregar_demo.main(["--url", "http://teste", "--pausa", "0"]) != 0
+    assert "central-com-print" not in enviados  # o relato incompleto não foi enviado
+    saida = capsys.readouterr()
+    assert f"{'central-com-print':20} ERRO na transcrição do print ({motivo})" in saida.out
+    for texto in (saida.out, saida.err, caplog.text):
+        assert MARCADOR_PRINT not in texto and "91234" not in texto and "fingiu ser" not in texto
+
+
+def test_print_ilegivel_no_disco_sai_com_erro(monkeypatch, capsys):
+    carregar_demo = _loader_demo()
+    chamadas = _sdk_de_transcricao(monkeypatch, lambda: TRANSCRICAO_FALSA)
+    _post_falso(monkeypatch, carregar_demo)
+    original = carregar_demo.json.loads
+
+    def seed_com_arquivo_quebrado(texto, *a, **k):
+        d = original(texto, *a, **k)
+        for r in d.get("relatos", []):
+            for img in r.get("imagens", []):
+                img["arquivo"] = "scripts/nao_existe.png"
+        return d
+
+    monkeypatch.setattr(carregar_demo.json, "loads", seed_com_arquivo_quebrado)
+    assert carregar_demo.main(["--url", "http://teste", "--pausa", "0"]) != 0
+    assert "ERRO na transcrição do print (arquivo ilegível)" in capsys.readouterr().out and chamadas == []

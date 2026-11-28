@@ -1,5 +1,5 @@
 import type {
-  Acao, AcaoId, CasoDetalhe, CasoEntrada, Execucao, ExecucaoEntrada, GrafoCaso, ItemCaixa, Rede, RedeResumo,
+  Acao, AcaoId, Anexo, CasoDetalhe, CasoEntrada, Execucao, ExecucaoEntrada, GrafoCaso, ItemCaixa, Rede, RedeResumo,
 } from '../types/contrato'
 
 /** Tudo o que as telas pedem ao back (ESPECIFICACAO §8). mock.ts e http.ts implementam igual. */
@@ -8,6 +8,7 @@ export interface Api {
   criarCaso(e: CasoEntrada): Promise<CasoDetalhe>
   obterCaso(id: string): Promise<CasoDetalhe>
   grafoCaso(id: string): Promise<GrafoCaso>
+  anexosCaso(id: string): Promise<Anexo[]>
   listarRedes(): Promise<RedeResumo[]>
   obterRede(codigo: string): Promise<Rede>
   obterAcoes(codigo: string): Promise<Acao[]>
