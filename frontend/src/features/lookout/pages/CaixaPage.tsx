@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { CasoDetalhe, ItemCaixa, RegistroCaso } from '../../../types/contrato'
 import { brl, CLIENTE, dataHora, fone, hora, MOTIVO, quando, TIPO } from '../../../lib/formatos'
-import { MAX_PRINTS, urlDoPrint, useLookout, type Rascunho } from '../store'
+import { abrirPrint, MAX_PRINTS, urlDoPrint, useLookout, type Rascunho } from '../store'
 import { useTopo } from '../AppShell'
 import { Evento, Selo, Status, STATUS_COR } from '../components/comum'
 import { LegendaCaso, MapaCaso } from '../components/MapaCaso'
@@ -95,9 +95,9 @@ function Registro({ l, d }: { l: Linha; d?: CasoDetalhe }) {
           {prints.length > 0 && (
             <div className="prints lidos">
               {prints.map((p, i) => (
-                <a key={i} href={urlDoPrint(p)} target="_blank" rel="noreferrer" title="Abrir o print em outra aba">
+                <button key={i} type="button" title="Abrir o print em outra aba" onClick={() => abrirPrint(p)}>
                   <img src={urlDoPrint(p)} alt={`Print ${i + 1} enviado pela vítima`} />
-                </a>
+                </button>
               ))}
             </div>
           )}
