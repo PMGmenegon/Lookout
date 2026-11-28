@@ -45,6 +45,20 @@ export interface CasoEntrada {
   nome_vitima?: string | null
   idade_vitima?: number | null
   canal_entrada?: string | null
+  prints?: PrintEntrada[] // opcional: até 2 imagens (PNG, JPEG ou WebP, até 4 MB cada)
+}
+
+export type MimePrint = 'image/png' | 'image/jpeg' | 'image/webp'
+
+export interface PrintEntrada {
+  mime: MimePrint
+  dados: string // base64, sem o prefixo "data:"
+}
+
+export interface Anexo { // GET /casos/{id}/anexos: só do próprio cliente
+  ordem: number
+  mime: MimePrint
+  dados: string // base64
 }
 
 export type Motivo = 'telefone' | 'chave_pix' | 'roteiro'

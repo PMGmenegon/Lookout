@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { CasoDetalhe, ItemCaixa, RegistroCaso } from '../../../types/contrato'
 import { brl, CANAL, CLIENTE, dataHora, fone, hora, MOTIVO, quando, TCHAVE, TIPO } from '../../../lib/formatos'
-import { useLookout, type Rascunho } from '../store'
+import { MAX_PRINTS, urlDoPrint, useLookout, type Rascunho } from '../store'
 import { useTopo } from '../AppShell'
 import { Evento, Selo, Status, STATUS_COR } from '../components/comum'
 import { LegendaCaso, MapaCaso } from '../components/MapaCaso'
@@ -56,21 +56,56 @@ function Ficha({ r }: { r: RegistroCaso }) {
 }
 
 function Registro({ l, d }: { l: Linha; d?: CasoDetalhe }) {
-  const { editarRascunho, estruturar, redes } = useLookout()
+  const { editarRascunho, estruturar, redes, anexos, anexarPrints, removerPrint } = useLookout()
   const nav = useNavigate()
   const r = l.rascunho
   const relato = d?.relato ?? r?.relato ?? ''
   const quote = relato.length > 220 ? relato.slice(0, 220) + '…' : relato
+  const prints = d ? anexos[d.caso_id] ?? [] : r?.prints ?? []
+  const nPrints = prints.length ? ` · ${prints.length} ${prints.length > 1 ? 'prints' : 'print'}` : ''
   const ev = [
-    <Evento key="rec" h={hora(l.criado_em)} cor="var(--mut2)" titulo="Relato recebido" sub={`${r?.canal ?? d?.canal_entrada ?? 'Atendimento'} · ${relato.length} caracteres`}>
+    <Evento key="rec" h={hora(l.criado_em)} cor="var(--mut2)" titulo="Relato recebido" sub={`${r?.canal ?? d?.canal_entrada ?? 'Atendimento'} · ${relato.length} caracteres${nPrints}`}>
       {r && !r.proc ? (
         <div className="rel">
           <textarea aria-label="Relato da vítima" placeholder="Cole aqui o relato: texto do chat, e-mail ou transcrição de áudio" value={r.relato}
             onChange={(e) => editarRascunho(r.key, e.target.value)}
             onKeyDown={(e) => { if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') void estruturar(r.key, r.relato) }} />
-          <div className="rf"><span className="err" role={r.erro ? 'alert' : undefined}>{r.erro ?? ''}</span><button className="b p" onClick={() => estruturar(r.key, r.relato)}>Estruturar com IA</button></div>
+          {r.prints.length > 0 && (
+            <div className="prints">
+              {r.prints.map((p, i) => (
+                <figure key={i}>
+                  <img src={urlDoPrint(p)} alt={`Print ${i + 1} anexado ao relato`} />
+                  <button type="button" aria-label={`Remover print ${i + 1}`} onClick={() => removerPrint(r.key, i)}>×</button>
+                </figure>
+              ))}
+            </div>
+          )}
+          <div className="rf">
+            <span className="err" role={r.erro ? 'alert' : undefined}>{r.erro ?? ''}</span>
+            {r.prints.length < MAX_PRINTS && (
+              <label className="b anexar">
+                Anexar print
+                <input type="file" accept="image/png,image/jpeg,image/webp" multiple aria-label="Anexar print da conversa"
+                  onChange={(e) => { void anexarPrints(r.key, [...(e.target.files ?? [])]); e.target.value = '' }} />
+              </label>
+            )}
+            <button className="b p" onClick={() => estruturar(r.key, r.relato)}>Estruturar com IA</button>
+          </div>
         </div>
-      ) : <div className="quote">“{quote}”</div>}
+      ) : (
+        <>
+          {quote && <div className="quote">“{quote}”</div>}
+          {prints.length > 0 && (
+            <div className="prints lidos">
+              {prints.map((p, i) => (
+                <a key={i} href={urlDoPrint(p)} target="_blank" rel="noreferrer" title="Abrir o print em outra aba">
+                  <img src={urlDoPrint(p)} alt={`Print ${i + 1} enviado pela vítima`} />
+                </a>
+              ))}
+            </div>
+          )}
+        </>
+      )}
     </Evento>,
   ]
   if (r?.proc) {
