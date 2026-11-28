@@ -72,6 +72,7 @@ export default function LandingPage() {
             <a href="#como-funciona">Como funciona</a>
             <a href="#mercado">Mercado</a>
             <a href="#fontes">Fontes</a>
+            <Link to="/app">Ver demo</Link>
             <Link to="/login">Entrar</Link>
             <Link to="/cadastro">Criar conta</Link>
           </div>
@@ -105,6 +106,9 @@ export default function LandingPage() {
               E o que parecia um golpe isolado revela a mesma operação.
             </p>
             <div className="hero-buttons">
+              <Link className="button" to="/app">
+                Abrir a demo <span aria-hidden="true">→</span>
+              </Link>
               <Link className="button" to="/cadastro">
                 Quero participar do piloto <span aria-hidden="true">→</span>
               </Link>

@@ -44,7 +44,7 @@ export function AcoesPage() {
   useEffect(() => {
     setTopo({
       trilha: <><span>Ações</span><span>›</span><span>{codigo}</span><span>›</span><b>{a?.titulo ?? ''}</b></>,
-      direita: <div className="seg"><button onClick={() => nav(`/app/rede/${codigo}`)}>Mapa 3D</button><button className="on">Ações · {nExec} de {acoes?.length ?? 9}</button></div>,
+      direita: <div className="seg"><button onClick={() => nav(`/app/rede/${codigo}`)}>Mapa</button><button className="on">Ações · {nExec} de {acoes?.length ?? 9}</button></div>,
     })
   }, [codigo, a?.titulo, nExec, acoes?.length, setTopo, nav])
 
@@ -164,7 +164,7 @@ export function AcoesPage() {
             ? registro.map((x) => <div key={x.id}><span className="mono">{hora(x.executada_em!)}</span><span>{ANALISTA} executou: {x.titulo}</span></div>)
             : <div><span className="mono">—</span><span className="lbl">Cada execução entra aqui com nome e horário.</span></div>}
         </div>
-        <div className="cta"><button className="b" onClick={() => nav(`/app/rede/${codigo}`)}>Ver a rede em 3D</button></div>
+        <div className="cta"><button className="b" onClick={() => nav(`/app/rede/${codigo}`)}>Ver a rede</button></div>
       </aside>
     </section>
   )

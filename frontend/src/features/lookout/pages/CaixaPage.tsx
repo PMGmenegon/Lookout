@@ -134,7 +134,7 @@ function Registro({ l, d }: { l: Linha; d?: CasoDetalhe }) {
       ev.push(
         <Evento key="rede" h={t} cor="var(--red)" titulo={<span style={{ color: 'var(--redInk)' }}>Faz parte da rede {d.rede}{R ? ` · ${R.n_casos} vítimas em 19 dias` : ''}</span>} sub={R ? `${R.nome} · ${R.status}` : undefined}>
           <div className="acts">
-            <button className="b p" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Abrir a rede em 3D</button>
+            <button className="b p" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Abrir a rede</button>
             <button className="b" onClick={() => nav(`/app/acoes/${d.rede}`)}>Ver ações</button>
           </div>
         </Evento>,
@@ -183,7 +183,7 @@ function PainelCaso({ l, d, ligSel, setLigSel }: { l: Linha; d?: CasoDetalhe; li
           {det.outro_cliente && <div className="lock">Relato e dados da vítima ficam com a outra instituição. Você vê só o que liga os casos.</div>}
         </div>
       )}
-      {d.rede && <div className="cta"><button className="b p" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Abrir rede {d.rede} em 3D</button></div>}
+      {d.rede && <div className="cta"><button className="b p" onClick={() => nav(`/app/rede/${d.rede}?revelar=1`)}>Abrir rede {d.rede}</button></div>}
     </>
   )
 }

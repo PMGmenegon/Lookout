@@ -1,4 +1,4 @@
-/* Mapa da rede (ESPECIFICACAO §9.1 e §9.3): Camadas + MapaRede3D + LinhaDoTempo | PainelRede. */
+/* Mapa da rede (ESPECIFICACAO §9.1 e §9.3): Camadas + MapaRede2D + LinhaDoTempo | PainelRede. */
 import { Component, lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import type { Acao, Nivel, Rede } from '../../../types/contrato'
@@ -6,10 +6,10 @@ import { brl, brlK, CLIENTE, DIAS, ddmm, hora, TIPO } from '../../../lib/formato
 import { useLookout } from '../store'
 import { useTopo } from '../AppShell'
 import { Status, STATUS_COR, useAcoes, useRede } from '../components/comum'
-import type { Dados, Lig, Mapa3DApi, No } from '../components/MapaRede3D'
+import { ICONE, type Dados, type Lig, type MapaApi, type No } from '../components/MapaRede2D'
 import { PALETA_GRAFO, useTema } from '../tema'
 
-const MapaRede3D = lazy(() => import('../components/MapaRede3D'))
+const MapaRede2D = lazy(() => import('../components/MapaRede2D'))
 const CAMADAS = ['Caso de hoje', 'Mesmo número ou chave', 'Toda a cadeia', 'Mesmo roteiro (IA)']
 
 class Protecao extends Component<{ children: ReactNode }, { erro: boolean }> {
@@ -17,7 +17,7 @@ class Protecao extends Component<{ children: ReactNode }, { erro: boolean }> {
   static getDerivedStateFromError() { return { erro: true } }
   render() {
     return this.state.erro
-      ? <div className="empty" style={{ margin: 80 }}>Não foi possível carregar o mapa 3D. Confira a internet. A linha do tempo e o painel continuam funcionando.</div>
+      ? <div className="empty" style={{ margin: 80 }}>Não foi possível carregar o mapa. O painel ao lado continua funcionando.</div>
       : this.props.children
   }
 }
@@ -36,6 +36,14 @@ function montar(rede: Rede, acoes: Acao[] | null, camada: Nivel, dia: number, ca
     us.forEach((c) => links.push({ source: c.id, target: i.id, k: i.tipo === 'telefone' ? 'tel' : 'chave' }))
   })
   rede.roteiros.forEach((r) => { if (ids.has(r.a) && ids.has(r.b)) links.push({ source: r.a, target: r.b, k: 'rot', score: r.score }) })
+  // instituições financeiras: o cliente e as outras (o back não diz qual, por privacidade)
+  ;([[true, CLIENTE.nome], [false, 'Outras instituições']] as const).forEach(([own, nome]) => {
+    const dela = vis.filter((c) => c.proprio === own)
+    if (!dela.length) return
+    const id = own ? 'inst:cliente' : 'inst:outras'
+    nodes.push(keep(id, { k: 'inst', own, nome }))
+    dela.forEach((c) => links.push({ source: c.id, target: id, k: 'inst' }))
+  })
   return { nodes, links, vis }
 }
 
@@ -51,9 +59,8 @@ export function RedePage() {
   const [camada, setCamada] = useState<Nivel>(4)
   const [dia, setDia] = useState(DIAS - 1)
   const [sel, setSel] = useState<string | null>(null)
-  const [girando, setGirando] = useState(true)
   const [tocando, setTocando] = useState(false)
-  const mapa = useRef<Mapa3DApi>(null)
+  const mapa = useRef<MapaApi>(null)
   const cache = useRef(new Map<string, No>())
   const timers = useRef<ReturnType<typeof setTimeout>[]>([])
 
@@ -79,7 +86,7 @@ export function RedePage() {
     const n = acoes ? acoes.filter((a) => a.executada_em).length : 0
     setTopo({
       trilha: <><span>Redes</span><span>›</span><b>{codigo}{rede ? ' · ' + rede.titulo : ''}</b></>,
-      direita: <div className="seg"><button className="on">Mapa 3D</button><button onClick={() => nav(`/app/acoes/${codigo}`)}>Ações · {n} de {acoes?.length ?? 9}</button></div>,
+      direita: <div className="seg"><button className="on">Mapa</button><button onClick={() => nav(`/app/acoes/${codigo}`)}>Ações · {n} de {acoes?.length ?? 9}</button></div>,
     })
   }, [codigo, rede, acoes, setTopo, nav])
 
@@ -115,7 +122,7 @@ export function RedePage() {
   const contas = rede.indicadores.filter((i) => i.conta_propria)
   const bloqueio = acoes?.find((a) => a.id === 'bloqueio')
   const n = sel ? D.nodes.find((x) => x.id === sel) : undefined
-  const viz = n ? [...vizinhos].filter((x) => x !== n.id).map((x) => D.nodes.find((y) => y.id === x)).filter((x): x is No => !!x) : []
+  const viz = n ? [...vizinhos].filter((x) => x !== n.id).map((x) => D.nodes.find((y) => y.id === x)).filter((x): x is No => !!x && x.k !== 'inst') : []
   const uso = (id: string) => rede.casos.filter((c) => c.telefone_id === id || c.chave_id === id)
   const nomeNo = (x: No) => x.k === 'caso' ? `${x.raiz ? 'Caso de hoje' : x.own ? x.c!.nome_vitima ?? CLIENTE.nome : 'Outra instituição'} · ${ddmm(x.c!.dia)}` : x.k === 'tel' ? 'Telefone ' + x.i!.rotulo : (x.i!.conta_propria ? 'Conta ' : 'Chave ') + x.i!.rotulo
 
@@ -123,8 +130,8 @@ export function RedePage() {
     <section className="view v-rede">
       <div className="stage">
         <Protecao>
-          <Suspense fallback={<div className="empty" style={{ margin: 80 }}><span className="spin" />Carregando o mapa 3D…</div>}>
-            <MapaRede3D ref={mapa} dados={dados} sel={sel} vizinhos={vizinhos} onSelecionar={(id) => selecionar(id, !!id)} cores={PALETA_GRAFO[tema]} onParouGiro={() => { if (girando) { setGirando(false); mapa.current?.setGiro(false) } }} />
+          <Suspense fallback={<div className="empty" style={{ margin: 80 }}><span className="spin" />Carregando o mapa…</div>}>
+            <MapaRede2D ref={mapa} dados={dados} sel={sel} vizinhos={vizinhos} onSelecionar={(id) => selecionar(id, !!id)} cores={PALETA_GRAFO[tema]} />
           </Suspense>
         </Protecao>
         <div className="ov layers">
@@ -135,15 +142,14 @@ export function RedePage() {
         <div className="ov vc">
           <button aria-label="Aproximar" onClick={() => mapa.current?.zoom(0.75)}>+</button>
           <button aria-label="Afastar" onClick={() => mapa.current?.zoom(1.33)}>−</button>
-          <button aria-label="Girar automaticamente" title="Girar" className={girando ? 'on' : ''} onClick={() => { mapa.current?.setGiro(!girando); setGirando(!girando) }}>⟳</button>
           <button aria-label="Centralizar" title="Centralizar" onClick={() => { setSel(null); mapa.current?.centralizar() }}>◎</button>
         </div>
         <div className="ov lg3">
-          <span><i style={{ background: 'var(--amber)' }} />Caso de hoje</span><span><i style={{ background: 'var(--blue)' }} />Cliente</span><span><i style={{ background: 'var(--grey)' }} />Outra instituição</span>
-          <span><i style={{ background: 'var(--amber)', borderRadius: 2 }} />Telefone</span><span><i style={{ background: 'var(--chave)', borderRadius: 2 }} />Chave Pix</span>
-          <span><i style={{ background: 'var(--red)', borderRadius: 2 }} />Conta laranja no cliente</span><span><i style={{ background: 'var(--ok)', borderRadius: 2 }} />Contido</span>
+          {([['vitima', 'var(--blue)', 'Vítima no ' + CLIENTE.nome], ['vitima', 'var(--grey)', 'Vítima em outra instituição'], ['golpista', 'var(--amber)', 'Golpista (telefone)'],
+            ['laranja', 'var(--red)', 'Conta laranja no ' + CLIENTE.nome], ['laranja', 'var(--chave)', 'Conta recebedora'], ['banco', 'var(--blue)', 'Instituição'], ['laranja', 'var(--ok)', 'Contido']] as const).map(([ic, cor, t]) => (
+            <span key={t}><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6" fill={cor} /><path d={ICONE[ic]} fill="#fff" transform="translate(3 3) scale(0.75)" /></svg>{t}</span>
+          ))}
         </div>
-        <div className="ov hint">Arraste para girar · role para aproximar · clique num ponto</div>
         <div className="ov tline">
           <div className="h">
             <span><b>{v.length} vítimas até {ddmm(dia)}</b> · uma a cada {ritmo ?? '—'} h · clique num dia para ver a rede naquele momento</span>
@@ -170,13 +176,9 @@ export function RedePage() {
       <aside className="ins">
         <div><h3>Rede</h3><div className="big">{rede.codigo} · {rede.nome}</div><Status cor={cor} ink={ink}>{rede.status}</Status></div>
         <div className="dl">
-          <div><b>{v.length}</b><span>vítimas visíveis</span></div>
+          <div><b>{v.length}</b><span>vítimas</span></div>
           <div><b>{brlK(v.reduce((s, c) => s + (c.valor ?? 0), 0))}</b><span>perdidos no {CLIENTE.nome}</span></div>
-          {/* CasoRede não traz a instituição (privacidade), então contamos casos, não instituições */}
-          <div><b>{v.filter((c) => c.proprio).length}</b><span>no {CLIENTE.nome}</span></div>
-          <div><b>{v.filter((c) => !c.proprio).length}</b><span>em outras instituições</span></div>
-          <div><b>{new Set(v.map((c) => c.telefone_id)).size}</b><span>números</span></div>
-          <div><b>{new Set(v.map((c) => c.chave_id)).size}</b><span>chaves</span></div>
+          <div><b>{contas.length}</b><span>contas laranja no {CLIENTE.nome}</span></div>
         </div>
         {contas.length > 0 && !contas.every((i) => i.contido) && <div className="warn">{contas.length} contas que recebem dinheiro desta rede são do {CLIENTE.nome}. Clique nos pontos vermelhos.</div>}
         {n ? (
