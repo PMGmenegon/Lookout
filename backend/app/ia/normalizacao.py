@@ -83,3 +83,67 @@ def limpar_roteiro(texto: str | None) -> str:
     for padrao in _SENSIVEL:
         texto = padrao.sub("", texto)
     return re.sub(r"\s{2,}", " ", texto).strip()
+
+
+# ---------------- evidência: o indicador que o LLM devolveu está mesmo no relato? ----------------
+_SEQ_NUMERICA = re.compile(r"\+?\d[\d\s().\-/]*\d")
+_SO_MASCARA = re.compile(r"[\d\s().+/-]+")
+# "Meu WhatsApp é (83) ...", "meu número: 83 ...": posse da VÍTIMA logo antes do número.
+_POSSE_VITIMA = re.compile(
+    r"\b(?:meu|minha)\s+(?:n[uú]mero|telefone|tel|celular|cel|whats\w*|zap|contato)"
+    r"(?:\s+(?:pessoal|de\s+contato))?\s*(?:é|e|eh|:|=|-)?\s*(?:o\s+)?\(?\s*$",
+    re.IGNORECASE,
+)
+
+
+def _norm(texto: str) -> str:
+    return re.sub(r"\s+", " ", texto).strip().casefold()
+
+
+def _variantes_digitos(valor: str) -> set[str]:
+    d = re.sub(r"\D", "", valor)
+    variantes = {d, d.lstrip("0")}
+    if d.startswith("55") and len(d) in (12, 13):
+        variantes.add(d[2:])  # LLM pôs o +55 que não estava escrito
+    return {v for v in variantes if len(v) >= 6}
+
+
+def _ocorrencias_numericas(valor: str, texto: str) -> list[int]:
+    """Posições das sequências numéricas do texto (com máscara) que contêm os dígitos do valor."""
+    variantes = _variantes_digitos(valor)
+    return [
+        m.start()
+        for m in _SEQ_NUMERICA.finditer(texto)
+        if any(v in re.sub(r"\D", "", m.group()) for v in variantes)
+    ]
+
+
+def aparece_no_texto(valor: str | None, texto: str | None) -> bool:
+    """O valor está escrito no texto? Números comparam só dígitos (ignora máscara); o resto, sem caixa/espaços."""
+    if not valor or not texto:
+        return False
+    if _SO_MASCARA.fullmatch(valor.strip()):
+        return bool(_ocorrencias_numericas(valor, texto))
+    v = _norm(valor)
+    if v in _norm(texto):
+        return True
+    alnum = re.sub(r"[\W_]", "", v)
+    return len(alnum) >= 8 and alnum in re.sub(r"[\W_]", "", _norm(texto))
+
+
+def evidencia(valor: str | None, trecho: str | None, relato: str) -> float:
+    """Teto de confiança pela evidência: 1.0 trecho literal do relato contendo o valor;
+    0.5 o valor está no relato mas o trecho citado não confere; 0.0 sem evidência (descartar)."""
+    if not valor:
+        return 0.0
+    if trecho and _norm(trecho) in _norm(relato) and aparece_no_texto(valor, trecho):
+        return 1.0
+    return 0.5 if aparece_no_texto(valor, relato) else 0.0
+
+
+def e_telefone_da_vitima(valor: str | None, relato: str) -> bool:
+    """True se o número aparece no relato precedido de posse da vítima ("meu número é ...")."""
+    if not valor:
+        return False
+    posicoes = _ocorrencias_numericas(valor, relato)
+    return bool(posicoes) and all(_POSSE_VITIMA.search(relato[max(0, p - 60) : p]) for p in posicoes)
