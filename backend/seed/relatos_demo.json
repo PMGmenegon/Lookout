@@ -1,0 +1,76 @@
+{
+  "descricao": "Relatos SINTÉTICOS para a demo do Lookout. Nenhum dado é real: CPFs gerados com DV válido, UUIDs v4 aleatórios, e-mails em domínios reservados (example.com/.org/.net). Envie na ordem de 'ordem' (scripts/carregar_demo.py).",
+  "relatos": [
+    {
+      "ordem": 1,
+      "id": "central-1",
+      "cliente_id": "fintech_a",
+      "relato": "Boa tarde. Ontem umas 10h me ligaram do (11) 97314-2856, um rapaz dizendo que era da central de segurança do banco e que tinha uma compra suspeita no meu cartão. Ele falou que pra proteger meu dinheiro eu tinha que mandar pra uma conta segura. Fiz um pix de 1.800 reais pra chave CPF 711.066.580-19 que ele passou. Depois ele desligou e não atendeu mais.",
+      "esperado": {"tipologia": "falsa_central", "telefone": "+5511973142856", "chave_pix": {"valor": "71106658019", "tipo": "cpf"}, "liga_com": []}
+    },
+    {
+      "ordem": 2,
+      "id": "central-2",
+      "cliente_id": "fintech_b",
+      "relato": "me ligou um numero (11) 97314-2856 falando q era do setor de fraudes, disse q tinham clonado meu cartao e q eu precisava transferir o saldo pra nao perder. mandei 2 mil no pix pra chave suporte.protecao@example.com hoje de manha. so depois vi q era golpe",
+      "esperado": {"tipologia": "falsa_central", "telefone": "+5511973142856", "chave_pix": {"valor": "suporte.protecao@example.com", "tipo": "email"}, "liga_com": [{"id": "central-1", "motivo": "telefone"}]}
+    },
+    {
+      "ordem": 3,
+      "id": "investimento-cpf",
+      "cliente_id": "fintech_a",
+      "relato": "Um cara me chamou no whats pelo (21) 98452-7713 oferecendo investimento em cripto com retorno de 20% por semana. Na primeira vez mandei 500 reais e ele mostrou um print de lucro. Depois pediu mais, e eu mandei 3 mil pro pix 711.066.580-19 que ele disse ser a conta da corretora. Agora sumiu e não consigo sacar nada.",
+      "esperado": {"tipologia": "falso_investimento", "telefone": "+5521984527713", "chave_pix": {"valor": "71106658019", "tipo": "cpf"}, "liga_com": [{"id": "central-1", "motivo": "chave_pix"}]}
+    },
+    {
+      "ordem": 4,
+      "id": "parente-1",
+      "cliente_id": "fintech_a",
+      "relato": "Recebi mensagem do (81) 99627-3048 com a foto do meu filho dizendo que tinha trocado de número. Ele disse que estava sem acesso ao banco e pediu pra eu pagar uma conta atrasada urgente. Mandei 1.250 reais pro pix 1f95e905-8713-4be1-8bcc-0d1cd5a93145. Quando liguei pro meu filho no número antigo ele não sabia de nada.",
+      "esperado": {"tipologia": "falso_parente", "telefone": "+5581996273048", "chave_pix": {"valor": "1f95e905-8713-4be1-8bcc-0d1cd5a93145", "tipo": "aleatoria"}, "liga_com": []}
+    },
+    {
+      "ordem": 5,
+      "id": "parente-2",
+      "cliente_id": "fintech_b",
+      "relato": "oi, uma pessoa mandou msg do (31) 98871-5520 fingindo ser minha filha, falou que o celular tinha quebrado e esse era o numero novo. pediu pra pagar um boleto que vencia hoje porque o app do banco dela tava bloqueado. fiz pix de 980 reais pra chave 351.737.459-83. depois descobri que era golpe",
+      "esperado": {"tipologia": "falso_parente", "telefone": "+5531988715520", "chave_pix": {"valor": "35173745983", "tipo": "cpf"}, "liga_com": []}
+    },
+    {
+      "ordem": 6,
+      "id": "venda-instagram",
+      "cliente_id": "fintech_b",
+      "relato": "Vi um anúncio de videogame bem barato no instagram. O vendedor me passou a chave pix 694472d1-a7d3-4946-a081-37f33a087ec9 e eu paguei 1.400 reais no dia 25/11. Nunca recebi o produto e ele me bloqueou.",
+      "esperado": {"tipologia": "falsa_venda", "telefone": null, "chave_pix": {"valor": "694472d1-a7d3-4946-a081-37f33a087ec9", "tipo": "aleatoria"}, "liga_com": []}
+    },
+    {
+      "ordem": 7,
+      "id": "emprego-telegram",
+      "cliente_id": "fintech_a",
+      "relato": "Me chamaram no telegram com uma vaga de avaliar produtos, pagavam por tarefa. Depois de umas tarefas disseram que pra liberar o saque eu tinha que pagar uma taxa. Paguei 350 reais no pix pra chave tarefas.premiadas@example.org e nunca recebi nada.",
+      "esperado": {"tipologia": "falso_emprego", "telefone": null, "chave_pix": {"valor": "tarefas.premiadas@example.org", "tipo": "email"}, "liga_com": []}
+    },
+    {
+      "ordem": 8,
+      "id": "operadora",
+      "cliente_id": "fintech_b",
+      "relato": "A ligação veio do (85) 99134-6672, uma moça dizendo que era da operadora e que minha linha ia ser cortada por débito. Ela pediu pra eu quitar na hora com desconto e eu fiz um pix de 220 reais pra chave cobranca.linha@example.net. Liguei na operadora depois e não tinha débito nenhum.",
+      "esperado": {"tipologia": "outro", "telefone": "+5585991346672", "chave_pix": {"valor": "cobranca.linha@example.net", "tipo": "email"}, "liga_com": []}
+    },
+    {
+      "ordem": 9,
+      "id": "premio-sms",
+      "cliente_id": "fintech_a",
+      "relato": "Recebi um sms do (71) 98213-4409 dizendo que eu tinha ganhado um prêmio num sorteio de aniversário da loja. Pra liberar o prêmio tinha que pagar o frete, aí mandei 89 reais no pix pra chave premios.sorteio@example.com. Nunca chegou nada.",
+      "esperado": {"tipologia": "outro", "telefone": "+5571982134409", "chave_pix": {"valor": "premios.sorteio@example.com", "tipo": "email"}, "liga_com": []}
+    },
+    {
+      "ordem": 10,
+      "id": "vitima-cita-numero",
+      "cliente_id": "fintech_b",
+      "relato": "Meu número é (83) 99645-1187, caso precisem falar comigo. Um homem me ligou do (47) 99752-0361 dizendo ser de uma empresa de empréstimo e que eu tinha crédito aprovado. Pra liberar, pediu uma taxa de cadastro e eu mandei 150 reais pro pix taxa.credito@example.org. O empréstimo nunca caiu.",
+      "esperado": {"tipologia": "outro", "telefone": "+5547997520361", "chave_pix": {"valor": "taxa.credito@example.org", "tipo": "email"}, "liga_com": [], "nao_pode_virar_indicador": ["+5583996451187"]}
+    }
+  ],
+  "roteiro_parecido": [["parente-1", "parente-2"]]
+}
