@@ -11,12 +11,23 @@ import logging
 import math
 import os
 import re
+from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import TimeoutError as FuturoTimeout
 
-from app.ia.extracao import TIMEOUT_MS_MAX, TIMEOUT_MS_MIN, _descrever_erro
+from app.ia.extracao import _descrever_erro
 
 log = logging.getLogger(__name__)
 MODELO_PADRAO = "gemini-embedding-001"
 DIM_BANCO = 768  # backend/sql/001_schema.sql: roteiro_embedding vector(768)
+# Timeout PRÓPRIO do embedding (roda depois da extração; uma tentativa só): 1 a 15 s, padrão 8.
+EMBED_TIMEOUT_MS_MIN, EMBED_TIMEOUT_MS_MAX, EMBED_TIMEOUT_S_PADRAO = 1_000, 15_000, "8"
+_LIGADO = {"1", "true", "sim", "s", "yes", "on"}
+
+
+def embeddings_ativos() -> bool:
+    """LLM_EMBEDDINGS_ATIVO, DESLIGADO por padrão: o roteiro_resumo ainda pode conter nomes, então só
+    deve ser ligado com dados sintéticos."""
+    return (os.getenv("LLM_EMBEDDINGS_ATIVO") or "").strip().lower() in _LIGADO
 
 
 def _config() -> dict | None:
@@ -30,11 +41,11 @@ def _config() -> dict | None:
     if not re.fullmatch(r"[0-9]{1,4}", dim) or int(dim) != DIM_BANCO:
         return invalida(f"EMBED_DIM diferente de {DIM_BANCO} (vector({DIM_BANCO}) no banco)")
     try:
-        timeout_ms = float(os.getenv("LLM_TIMEOUT_S") or "15") * 1000
+        timeout_ms = float(os.getenv("LLM_EMBEDDING_TIMEOUT_S") or EMBED_TIMEOUT_S_PADRAO) * 1000
     except ValueError:
-        return invalida("LLM_TIMEOUT_S não numérico")
-    if not math.isfinite(timeout_ms) or not TIMEOUT_MS_MIN <= timeout_ms <= TIMEOUT_MS_MAX:
-        return invalida("LLM_TIMEOUT_S fora da faixa de 1 a 120 s")
+        return invalida("LLM_EMBEDDING_TIMEOUT_S não numérico")
+    if not math.isfinite(timeout_ms) or not EMBED_TIMEOUT_MS_MIN <= timeout_ms <= EMBED_TIMEOUT_MS_MAX:
+        return invalida("LLM_EMBEDDING_TIMEOUT_S fora da faixa de 1 a 15 s")
     return {"modelo": os.getenv("LLM_EMBEDDING_MODEL") or MODELO_PADRAO, "timeout_ms": round(timeout_ms)}
 
 
@@ -59,14 +70,19 @@ def _validar_e_normalizar(valores) -> list[float]:
     return [v / norma for v in vetor]
 
 
-def _transitoria(e: Exception) -> bool:
-    """Vale repetir? Só timeout/rede/5xx. 4xx (chave, cota, requisição) não melhora repetindo."""
-    code = getattr(e, "code", None)
-    return not (isinstance(code, int) and 400 <= code < 500)
+def _fechar(cliente) -> None:
+    try:
+        cliente.close()  # aborta o HTTP em andamento, se houver
+    except Exception as e:  # noqa: BLE001 - fechar é melhor-esforço
+        log.warning("IA: falha ao fechar o cliente de embedding: %s", type(e).__name__)
 
 
 def gerar_embedding(texto: str) -> list[float] | None:
-    """Roteiro -> vetor normalizado de 768 posições, ou None (texto vazio, config inválida ou falha)."""
+    """Roteiro -> vetor normalizado de 768 posições, ou None (desligado, texto vazio, config inválida
+    ou falha). Uma tentativa só, com prazo TOTAL de LLM_EMBEDDING_TIMEOUT_S (o timeout do httpx é por
+    fase): estourou, o cliente é fechado e a resposta, se vier depois, é ignorada."""
+    if not embeddings_ativos():
+        return None  # sem cliente e sem chamada à API
     if not texto or not texto.strip():
         return None
     cfg = _config()
@@ -79,23 +95,29 @@ def gerar_embedding(texto: str) -> list[float] | None:
     except Exception as e:  # noqa: BLE001 - qualquer falha ao montar o cliente
         log.warning("IA: embedding indisponível: %s", _descrever_erro(e))
         return None
+
+    def chamar():
+        return cliente.models.embed_content(
+            model=cfg["modelo"],
+            contents=texto.strip(),
+            config=types.EmbedContentConfig(
+                output_dimensionality=DIM_BANCO,
+                task_type="SEMANTIC_SIMILARITY",
+                http_options=types.HttpOptions(timeout=cfg["timeout_ms"]),
+            ),
+        )
+
+    executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="embedding")
     try:
-        for tentativa in (1, 2):
-            try:
-                resp = cliente.models.embed_content(
-                    model=cfg["modelo"],
-                    contents=texto.strip(),
-                    config=types.EmbedContentConfig(output_dimensionality=DIM_BANCO, task_type="SEMANTIC_SIMILARITY"),
-                )
-                return _validar_e_normalizar(resp.embeddings[0].values)
-            except Exception as e:  # noqa: BLE001 - SDK, rede ou resposta fora do formato
-                # Só classe + código/status de lista fechada; nunca a mensagem (corpo da resposta) nem o texto.
-                log.warning("IA: falha no embedding %s (tentativa %d): %s", cfg["modelo"], tentativa, _descrever_erro(e))
-                if not _transitoria(e):
-                    break
+        resp = executor.submit(chamar).result(timeout=cfg["timeout_ms"] / 1000)
+        return _validar_e_normalizar(resp.embeddings[0].values)
+    except FuturoTimeout:
+        log.warning("IA: embedding %s passou do prazo de %d ms", cfg["modelo"], cfg["timeout_ms"])
+        return None
+    except Exception as e:  # noqa: BLE001 - SDK, rede ou resposta fora do formato
+        # Só classe + código/status de lista fechada; nunca a mensagem (corpo da resposta) nem o texto.
+        log.warning("IA: falha no embedding %s: %s", cfg["modelo"], _descrever_erro(e))
         return None
     finally:
-        try:
-            cliente.close()
-        except Exception as e:  # noqa: BLE001 - fechar é melhor-esforço
-            log.warning("IA: falha ao fechar o cliente de embedding: %s", type(e).__name__)
+        _fechar(cliente)
+        executor.shutdown(wait=False, cancel_futures=True)
