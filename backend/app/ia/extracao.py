@@ -55,6 +55,7 @@ Regras:
 - Extraia só o que está escrito. Não invente. Campo ausente = null (ou "desconhecido"/"outro" nos enums) com confiança 0.
 - telefone_golpista: o número de quem aplicou o golpe, copiado como aparece. NUNCA o telefone da própria vítima. Número incompleto ("83 9981 alguma coisa") -> copie o trecho e use confiança baixa (<= 0.3).
 - chave_pix: a chave que RECEBEU o dinheiro (do golpista/laranja), não a da vítima.
+- banco_destino / nome_recebedor: banco e titular da conta que RECEBEU o Pix. O banco que o golpista fingiu ser NÃO é banco_destino (vai em se_apresentou_como). Não citado -> null.
 - valor: número em reais. "2 mil" -> 2000; "três mil e quinhentos" -> 3500; "R$ 1.234,56" -> 1234.56. Vários Pix -> some e reduza a confiança.
 - data_hora: resolva datas relativas ("ontem às 15h") usando a data de hoje informada, fuso -03:00. Sem hora -> use 12:00 e confiança <= 0.5. Sem data -> null.
 - canal: como o golpista fez contato (ligacao, whatsapp, sms, email, rede_social, outro, desconhecido).
@@ -67,7 +68,8 @@ Regras:
 
 def _config():
     return {
-        "modelo": os.getenv("LLM_MODEL", "gemini-3.8-flash"),
+        # Plano gratuito: lite direto (o flash vive dando 503). Com o plano pago, trocar via .env.
+        "modelo": os.getenv("LLM_MODEL") or "gemini-3.5-flash-lite",
         "reserva": os.getenv("LLM_MODEL_FALLBACK") or None,
         "timeout_s": float(os.getenv("LLM_TIMEOUT_S", "15")),
         "raciocinio": os.getenv("LLM_THINKING_LEVEL", "low"),  # vazio = não enviar
@@ -221,7 +223,17 @@ def montar_registro(s: SaidaLLM) -> RegistroCaso:
     )
 
 
-def extrair(relato: str, hoje: datetime | None = None) -> RegistroCaso:
-    """Relato livre -> RegistroCaso validado. Lança ErroIA se o Gemini falhar em todas as tentativas."""
+def registro_vazio() -> RegistroCaso:
+    return montar_registro(SaidaLLM())
+
+
+def extrair(relato: str | None, hoje: datetime | None = None) -> RegistroCaso:
+    """Relato livre -> RegistroCaso validado. Lança ErroIA se o Gemini falhar em todas as tentativas.
+
+    Relato vazio (ou sem nenhuma letra/número) vira ficha vazia sem chamar a IA.
+    """
+    relato = (relato or "").strip()
+    if not any(ch.isalnum() for ch in relato):
+        return registro_vazio()
     hoje = (hoje or datetime.now(FUSO)).astimezone(FUSO)
-    return montar_registro(_obter_saida(relato.strip()[:8000], hoje))
+    return montar_registro(_obter_saida(relato[:8000], hoje))
