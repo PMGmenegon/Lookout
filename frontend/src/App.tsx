@@ -11,6 +11,7 @@ import { AppShell } from './features/lookout/AppShell';
 import { CaixaPage } from './features/lookout/pages/CaixaPage';
 import { RedePage } from './features/lookout/pages/RedePage';
 import { AcoesPage } from './features/lookout/pages/AcoesPage';
+import { DemoSubmissaoPage } from './features/demo/DemoSubmissaoPage';
 
 export function App() {
   const { pathname } = useLocation();
@@ -26,6 +27,7 @@ export function App() {
       <Route path="/cadastro" element={<SignupPage />} />
       <Route path="/recuperar-senha" element={<ForgotPasswordPage />} />
       <Route path="/redefinir-senha" element={<ResetPasswordPage />} />
+      <Route path="/enviar" element={<DemoSubmissaoPage />} />
       <Route element={<RequireAuth />}>
         <Route path="/app" element={<AppShell />}>
           <Route index element={<CaixaPage />} />
