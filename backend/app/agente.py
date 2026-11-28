@@ -43,7 +43,7 @@ def processar(transacao: TransacaoEntrada) -> Alerta | None:
         if redes:
             rede, n = redes.most_common(1)[0]
             score += 0.6
-            motivos.append(f"Chave de destino aparece em {n} relatos da rede {rede}")
+            motivos.append(f"Chave de destino aparece em {n} {'relato' if n == 1 else 'relatos'} da rede {rede}")
         if indicador.get("conta_cliente_id") == transacao.cliente_id:
             score += 0.3
             motivos.append(f"Destino é conta laranja no {casos.CLIENTES[transacao.cliente_id]}")

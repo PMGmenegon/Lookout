@@ -42,12 +42,12 @@ def test_chave_da_rede_conta_propria_e_teto(cliente):
     email = roteiro[1]
     r = enviar(cliente, chave_destino=email.chave_destino).json()["alerta"]
     assert (r["risco"], r["score"], r["rede"]) == ("medio", 0.6, "LK-07")
-    assert r["motivos"][0].startswith("Chave de destino aparece em ")
-    assert r["motivos"][0].endswith(" relatos da rede LK-07")
+    assert r["motivos"][0] == "Chave de destino aparece em 1 relato da rede LK-07"
     conta = roteiro[3]
     r = enviar(cliente, chave_destino=conta.chave_destino, tipo_chave="aleatoria", idade_cliente=65,
                destinatario_novo=True, valor=4000, valor_medio=500, pix_ultima_hora=3).json()["alerta"]
     assert (r["risco"], r["score"], r["rede"]) == ("alto", 1.0, "LK-07")
+    assert r["motivos"][0] == "Chave de destino aparece em 4 relatos da rede LK-07"
     assert r["motivos"][1:] == ["Destino é conta laranja no Citibank",
                                 "Cliente com 65 anos, perfil das vítimas", "Primeiro Pix para este destino",
                                 "Valor 8× acima do habitual", "3 Pix na última hora"]
