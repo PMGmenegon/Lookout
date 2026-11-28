@@ -939,3 +939,37 @@ def test_prefixo_do_brasil_continua_conferindo(monkeypatch, escrito):
 def test_numero_internacional_inteiro_confere(monkeypatch):
     r = _extrair_telefone(monkeypatch, "Ele me ligou do 00 1 650 253 0000 ontem.", "00 1 650 253 0000")
     assert _vinculos(r)[0] == "telefone:+16502530000"
+
+
+# ---------------- 2ª revisão PR #8 — 3: borda do UUID ----------------
+@pytest.mark.parametrize(
+    "relato",
+    [
+        f"a chave pix era ref_{UUID_RELATO}_registro",
+        f"mandei pro pix o comprovante {UUID_RELATO}.pdf",
+        f"chave pix {UUID_RELATO}.registro.antigo",
+        f"chave pix arquivo.{UUID_RELATO}",
+        f"chave pix {UUID_RELATO}ção",  # letra Unicode colada
+        f"chave pix ñ{UUID_RELATO}",
+        f"chave pix {UUID_RELATO}_v2",
+    ],
+)
+def test_uuid_dentro_de_token_maior_e_descartado(monkeypatch, relato):
+    r = _extrair_chave(monkeypatch, relato, UUID_RELATO, trecho=relato)
+    assert _vinculos(r)[1] is None and r.confianca.chave_pix == 0
+
+
+@pytest.mark.parametrize(
+    "relato",
+    [
+        f"a chave pix era {UUID_RELATO}",
+        f"a chave pix era {UUID_RELATO}.",  # fim de frase
+        f"a chave pix era {UUID_RELATO}. Depois ele sumiu.",
+        f"a chave pix era {UUID_RELATO}, e eu paguei",
+        f"a chave pix era ({UUID_RELATO})",
+        f'a chave pix era "{UUID_RELATO}"',
+    ],
+)
+def test_uuid_isolado_continua_aceito(monkeypatch, relato):
+    r = _extrair_chave(monkeypatch, relato, UUID_RELATO, trecho=relato)
+    assert _vinculos(r)[1] == f"aleatoria:{UUID_RELATO}"

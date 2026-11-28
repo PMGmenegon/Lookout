@@ -259,8 +259,12 @@ class Ocorrencia(NamedTuple):
 
 _BORDA_EMAIL_ANTES = r"(?<![\w.+%-])"
 _TOKEN_EMAIL = re.compile(_BORDA_EMAIL_ANTES + r"[\w.+%-]+@[\w-]+(?:\.[\w-]+)+(?![\w@-])")
+# Borda do UUID: \w (inclui "_" e letras Unicode), "-" e "." seguido de continuação ("x.pdf",
+# "ref.<uuid>") fazem parte do token; vírgula e ponto final de frase continuam sendo borda.
 _TOKEN_UUID = re.compile(
-    r"(?<![0-9a-z-])(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})(?![0-9a-z-])",
+    r"(?<![\w-])(?<!\w\.)"
+    r"(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32})"
+    r"(?![\w-])(?!\.\w)",
     re.IGNORECASE,
 )
 _BORDAS = ".,;:!?\"'()[]<>{}"
