@@ -1,0 +1,51 @@
+/* Back simulado no navegador. Latências curtas para a demo parecer real. */
+import type { Api } from './tipos'
+import { ErroApi } from './tipos'
+import * as m from './mock/motor'
+import { CLIENTE } from '../lib/formatos'
+
+const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
+let pronto = false
+const base = () => {
+  if (!pronto) { m.semear(); pronto = true }
+}
+
+export const apiMock: Api = {
+  async listarCasos() { base(); await espera(120); return m.listarCasos() },
+  async criarCaso(e) {
+    base()
+    if (e.relato.trim().length < 20) {
+      await espera(250)
+      throw new ErroApi('O relato está muito curto. Cole o texto completo que a vítima enviou.', 422)
+    }
+    await espera(1500 + Math.random() * 700)
+    return m.criarCaso(e.relato, { nome: e.nome_vitima, idade: e.idade_vitima, canal: e.canal_entrada })
+  },
+  async obterCaso(id) {
+    base(); await espera(120)
+    const c = m.acharCaso(id)
+    if (!c || c.cliente_id !== CLIENTE.id) throw new ErroApi('Caso não encontrado.', 404) // regra 3
+    return m.detalhe(c)
+  },
+  async grafoCaso(id) { base(); await espera(150); return m.grafo(id) },
+  async listarRedes() { base(); await espera(80); return m.listarRedes() },
+  async obterRede(codigo) {
+    base(); await espera(200)
+    const r = m.obterRede(codigo)
+    if (!r) throw new ErroApi('Rede não encontrada.', 404)
+    return r
+  },
+  async obterAcoes(codigo) {
+    base(); await espera(150)
+    const a = m.obterAcoes(codigo)
+    if (!a) throw new ErroApi('Rede não encontrada.', 404)
+    return a
+  },
+  async executarAcao(id, e) {
+    base(); await espera(300)
+    if (!e.passos.length || !e.passos.every(Boolean)) throw new ErroApi('Marque todos os passos antes de registrar.', 422)
+    return m.executar(e.rede, id, e.analista)
+  },
+  async resetDemo() { base(); await espera(200); m.resetDemo() },
+}
+

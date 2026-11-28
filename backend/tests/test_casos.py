@@ -9,7 +9,7 @@ from fastapi.testclient import TestClient
 from app import casos
 from app.ia.extracao import ErroIA, registro_vazio
 from app.main import app
-from app.schemas import RegistroCaso
+from app.schemas import RegistroCaso, TipoChave
 
 EXEMPLO = json.loads((Path(__file__).resolve().parents[2] / "docs" / "caso_exemplo.json").read_text())["registro"]
 RELATO_MARIA = "me ligaram do (83) 99812-0050 dizendo que eram da central do banco, fiz um pix de 2 mil"
@@ -88,9 +88,9 @@ def test_ligacao_por_roteiro(extrator, repo, monkeypatch):
     extrator += [registro(), registro(telefone="+5583988770051", chave="outra@exemplo.com")]
     maria = criar("fintech_a", RELATO_MARIA).json()
     monkeypatch.setattr(casos, "_gerar_embedding", lambda texto: [0.1] * 768)
-    repo.parecidos = [{"id": maria["caso_id"], "cliente_id": "fintech_a", "similaridade": 0.87}]
+    repo.parecidos = [{"id": maria["caso_id"], "cliente_id": "fintech_a", "similaridade": 0.93}]
     lig = criar("fintech_b", RELATO_JOAO).json()["ligacoes"]
-    assert [(l["motivo"], l["score"], l["indicador_mascarado"]) for l in lig] == [("roteiro", 0.87, None)]
+    assert [(l["motivo"], l["score"], l["indicador_mascarado"]) for l in lig] == [("roteiro", 0.93, None)]
 
 
 def test_falha_no_embedding_nao_derruba_o_caso(extrator, monkeypatch):
@@ -231,3 +231,32 @@ def test_grafo_de_outro_cliente_e_404(extrator):
     assert grafo(maria["caso_id"], "fintech_b").status_code == 404
     assert grafo("nao-e-uuid", "fintech_a").status_code == 404
     assert grafo(maria["caso_id"], "banco_x").status_code == 422
+
+
+def test_chave_pix_que_e_telefone_liga_com_telefone_de_contato(extrator):
+    """Regra da Pessoa 1: telefone de contato e chave Pix do tipo telefone geram o mesmo vínculo."""
+    com_chave = registro(telefone="+5583998120051", chave="+5583998120057")
+    com_chave.dinheiro.tipo_chave = TipoChave.telefone
+    extrator += [com_chave, registro(telefone="+5583998120057", chave="outra@exemplo.com")]
+    criar("fintech_a", RELATO_MARIA)
+    ligacoes = criar("fintech_b", RELATO_JOAO).json()["ligacoes"]
+    assert [(l["motivo"], l["indicador_mascarado"]) for l in ligacoes] == [("telefone", "+55 83 9****-0057")]
+
+
+def test_chave_de_tipo_desconhecido_nao_liga(extrator):
+    for _ in range(2):
+        r = registro(telefone=None, chave="12345678")
+        r.dinheiro.tipo_chave = TipoChave.desconhecida
+        extrator.append(r)
+    criar("fintech_a", RELATO_MARIA)
+    assert criar("fintech_b", RELATO_JOAO).json()["ligacoes"] == []
+
+
+def test_dois_telefones_em_comum_viram_uma_ligacao_so(extrator, repo):
+    for _ in range(2):
+        r = registro(telefone="+5583998120051", chave="+5583998120057")
+        r.dinheiro.tipo_chave = TipoChave.telefone
+        extrator.append(r)
+    criar("fintech_a", RELATO_MARIA)
+    assert len(criar("fintech_b", RELATO_JOAO).json()["ligacoes"]) == 1
+    assert len(repo.ligacoes) == 1

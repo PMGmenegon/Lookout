@@ -121,12 +121,12 @@ describe("landing pública", () => {
     expect(button.getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("leva rotas desconhecidas para a landing e reserva /app", () => {
+  it("leva rotas desconhecidas para a landing e abre a área do analista em /app", () => {
     const { container, unmount } = render(<App path="/rota-inexistente" />);
     expect(container.querySelector(".landing-page")).not.toBeNull();
     unmount();
     render(<App path="/app" />);
-    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Em construção.");
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Maria S.");
   });
 
   it("leva o botão do piloto ao cadastro e volta ao site pelas telas de autenticação", async () => {

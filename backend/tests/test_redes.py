@@ -24,7 +24,7 @@ def cadeia(extrator, repo, monkeypatch):  # noqa: F811
     so_roteiro = criar("fintech_b", RELATO_JOAO).json()["caso_id"]
     repo.casos[c2]["idade_vitima"] = 70
     monkeypatch.setattr(casos, "_gerar_embedding", lambda texto: [0.1] * 768)
-    repo.parecidos = [{"id": so_roteiro, "cliente_id": "fintech_b", "similaridade": 0.86}]
+    repo.parecidos = [{"id": so_roteiro, "cliente_id": "fintech_b", "similaridade": 0.92}]
     origem = criar("fintech_a", RELATO_MARIA).json()["caso_id"]
     repo.casos[origem]["idade_vitima"] = 66
     return {"origem": origem, "c2": c2, "c3": c3, "so_roteiro": so_roteiro}
@@ -39,7 +39,7 @@ def test_niveis_da_rede(cadeia):
         cadeia["origem"]: 1, cadeia["c2"]: 2, cadeia["c3"]: 3, cadeia["so_roteiro"]: 4,
     }
     quarto = por_id[cadeia["so_roteiro"]]
-    assert (quarto["roteiro_similar_a"], quarto["similaridade"]) == (cadeia["origem"], 0.86)
+    assert (quarto["roteiro_similar_a"], quarto["similaridade"]) == (cadeia["origem"], 0.92)
     assert corpo["caso_origem"] == cadeia["origem"] and corpo["id"].startswith("LK-")
     assert corpo["casos"][0]["id"] == cadeia["origem"]
 
@@ -57,8 +57,8 @@ def test_privacidade_na_rede(cadeia):
 
 
 def test_indicadores_da_rede(cadeia, repo):
-    repo.contas["a@exemplo.com"] = "fintech_a"
-    repo.contas["b@exemplo.com"] = "fintech_b"
+    repo.contas["email:a@exemplo.com"] = "fintech_a"
+    repo.contas["email:b@exemplo.com"] = "fintech_b"
     corpo = rede(cadeia["origem"]).json()
     ids = {i["id"] for i in corpo["indicadores"]}
     for c in corpo["casos"]:

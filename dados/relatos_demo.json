@@ -1,0 +1,120 @@
+[
+  {
+    "id": "maria",
+    "cliente_id": "citibank",
+    "nome_vitima": "Maria S.",
+    "idade_vitima": 58,
+    "canal_entrada": "Chat do app",
+    "relato": "oi, me ligaram ontem umas 15h de um numero (83) 99812-0050 dizendo q era da central do meu banco, que meu cartao tava sendo usado numa compra em SP. o moço sabia meu nome e o final do cartao. falou que pra cancelar eu tinha que fazer um pix de seguranca pra uma conta protegida e que depois devolviam. mandei 2 mil pra chave suporte.protecao@exemplo.com. depois ele desligou e nunca mais atendeu",
+    "esperado": {
+      "registro": {
+        "contato": {
+          "telefone": "+5583998120050",
+          "telefone_bruto": "(83) 99812-0050",
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": "Central do banco",
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "suporte.protecao@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2000,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.97,
+          "canal": 0.95,
+          "tipologia": 0.93,
+          "chave_pix": 0.96,
+          "valor": 0.9,
+          "data_hora": 0.72
+        }
+      },
+      "rede": "LK-07",
+      "ligacao": "telefone +5583998120050 (casos recentes da LK-07)"
+    }
+  },
+  {
+    "id": "joao",
+    "cliente_id": "citibank",
+    "nome_vitima": "João P.",
+    "idade_vitima": 63,
+    "canal_entrada": "E-mail",
+    "relato": "Boa tarde. Hoje de manhã recebi uma ligação do 83 9 9812 0050, a pessoa disse ser do setor de segurança do banco e falou de uma compra suspeita no meu cartão em São Paulo. Pediu pra eu transferir meu saldo pra uma conta segura enquanto bloqueavam o cartão. Fiz um Pix de R$ 3.500,00 pra chave celular (11) 98765-0012. Depois disso o número não atende mais.",
+    "esperado": {
+      "registro": {
+        "contato": {
+          "telefone": "+5583998120050",
+          "telefone_bruto": "83 9 9812 0050",
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": "Setor de segurança do banco",
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987650012",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3500,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.95,
+          "canal": 0.96,
+          "tipologia": 0.92,
+          "chave_pix": 0.9,
+          "valor": 0.98,
+          "data_hora": 0.6
+        }
+      },
+      "rede": "LK-07",
+      "ligacao": "telefone +5583998120050 (casos recentes da LK-07)"
+    }
+  },
+  {
+    "id": "ana",
+    "cliente_id": "citibank",
+    "nome_vitima": "Ana L.",
+    "idade_vitima": 71,
+    "canal_entrada": "Chat do app",
+    "relato": "uma moça ligou do (83) 98877-0051 falando q era do antifraude do banco. disse q clonaram meu cartao e q tinha uma compra la em sao paulo. pra proteger meu dinheiro eu tinha q passar tudo pra uma conta temporaria q ela mesma me passou, chave aleatoria 7f3c9a2e-0000-4b1d-9e55-000000000051. mandei mil e duzentos reais. agora ninguem atende",
+    "esperado": {
+      "registro": {
+        "contato": {
+          "telefone": "+5583988770051",
+          "telefone_bruto": "(83) 98877-0051",
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": "Antifraude do banco",
+          "roteiro_resumo": "Golpista diz ser do antifraude do banco, alega cartão clonado e compra em outro estado e pede que a vítima passe todo o dinheiro para uma conta temporária."
+        },
+        "dinheiro": {
+          "chave_pix": "7f3c9a2e-0000-4b1d-9e55-000000000051",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.96,
+          "canal": 0.94,
+          "tipologia": 0.88,
+          "chave_pix": 0.93,
+          "valor": 0.82,
+          "data_hora": 0
+        }
+      },
+      "rede": "LK-07",
+      "ligacao": "só roteiro (similaridade ≥ 0,80 com maria, joao e os 2 casos mais recentes da LK-07)",
+      "similaridade_minima": {
+        "maria": 0.87,
+        "joao": 0.84
+      }
+    }
+  }
+]
