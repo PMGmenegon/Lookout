@@ -277,7 +277,7 @@ describe("landing pública", () => {
     await user.click(screen.getByRole("button", { name: "Estruturar com IA" }));
     expect(await screen.findByText(/Ligado a 4 casos/, {}, { timeout: 3500 })).toBeTruthy();
     expect(screen.getByText("Rede LK-07")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Abrir a rede em 3D" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Ver a rede" })).toBeTruthy();
   });
 
   it("leva o CTA final ao cadastro e volta ao site pelas telas de autenticação", async () => {
