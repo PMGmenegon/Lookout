@@ -70,8 +70,11 @@ def _config():
         "modelo": os.getenv("LLM_MODEL", "gemini-3.8-flash"),
         "reserva": os.getenv("LLM_MODEL_FALLBACK") or None,
         "timeout_s": float(os.getenv("LLM_TIMEOUT_S", "15")),
-        "raciocinio": os.getenv("LLM_THINKING_LEVEL", "minimal"),  # vazio = não enviar
+        "raciocinio": os.getenv("LLM_THINKING_LEVEL", "low"),  # vazio = não enviar
     }
+
+
+_sem_raciocinio: set[str] = set()  # modelos que recusaram o thinking_level
 
 
 _cliente = None
@@ -98,20 +101,33 @@ def _chamar_llm(modelo: str, texto: str) -> str:
     from google.genai import types
 
     cfg = _config()
-    extra = {}
-    if cfg["raciocinio"]:
-        extra["thinking_config"] = types.ThinkingConfig(thinking_level=cfg["raciocinio"].upper())
-    resp = _cliente_gemini().models.generate_content(
-        model=modelo,
-        contents=texto,
-        config=types.GenerateContentConfig(
-            system_instruction=PROMPT_SISTEMA,
-            response_mime_type="application/json",
-            response_schema=SaidaLLM,
-            temperature=0,
-            **extra,
-        ),
-    )
+
+    def gerar(com_raciocinio: bool):
+        extra = {}
+        if com_raciocinio:
+            extra["thinking_config"] = types.ThinkingConfig(thinking_level=cfg["raciocinio"].upper())
+        return _cliente_gemini().models.generate_content(
+            model=modelo,
+            contents=texto,
+            config=types.GenerateContentConfig(
+                system_instruction=PROMPT_SISTEMA,
+                response_mime_type="application/json",
+                response_schema=SaidaLLM,
+                temperature=0,
+                **extra,
+            ),
+        )
+
+    usar = bool(cfg["raciocinio"]) and modelo not in _sem_raciocinio
+    try:
+        resp = gerar(usar)
+    except Exception as e:
+        # Nível de raciocínio não aceito pelo modelo -> repete sem o parâmetro (não queima tentativa).
+        if not (usar and "thinking" in str(e).lower()):
+            raise
+        log.warning("IA: %s recusou thinking_level=%s; seguindo sem", modelo, cfg["raciocinio"])
+        _sem_raciocinio.add(modelo)
+        resp = gerar(False)
     if not resp.text:
         raise ValueError("resposta vazia do modelo")
     return resp.text
@@ -146,7 +162,11 @@ def _obter_saida(relato: str, hoje: datetime) -> SaidaLLM:
                 continue
         except Exception as e:  # timeout, 429, 5xx, rede
             ultimo_erro = e
-            log.warning("IA: falha no %s (tentativa %d): %s", modelo, i + 1, e)
+            log.warning("IA: falha no %s (tentativa %d): %s", modelo, i + 1, str(e)[:200])
+            if "429" in str(e) or "RESOURCE_EXHAUSTED" in str(e):
+                # Cota por minuto estourada: repetir o mesmo modelo não adianta; vai pro reserva.
+                while i + 1 < len(tentativas) and tentativas[i + 1] == modelo:
+                    i += 1
         i += 1
     raise ErroIA(f"IA indisponível: {ultimo_erro}")
 
