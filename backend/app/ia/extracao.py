@@ -9,6 +9,8 @@ import json
 import logging
 import math
 import os
+import time
+from contextvars import ContextVar
 from datetime import datetime
 from zoneinfo import ZoneInfo
 
@@ -126,6 +128,9 @@ Regras:
 
 _NIVEIS_RACIOCINIO = {"", "minimal", "low", "medium", "high"}
 TIMEOUT_MS_MIN, TIMEOUT_MS_MAX = 1_000, 120_000  # faixa explícita, já em milissegundos (1 s a 2 min)
+# Orçamento único por relato, somando correção de JSON e reserva.
+ORCAMENTO_MS_MIN, ORCAMENTO_MS_MAX = 1_000, 300_000  # 1 s a 5 min
+CHAMADAS_MIN, CHAMADAS_MAX = 1, 5
 
 
 def _config():
@@ -144,6 +149,15 @@ def _config():
     timeout_ms = timeout_s * 1000  # valida já convertido: 0.0001 -> 0 ms, 1e308 -> inf
     if not math.isfinite(timeout_ms) or not TIMEOUT_MS_MIN <= timeout_ms <= TIMEOUT_MS_MAX:
         raise invalida("LLM_TIMEOUT_S fora da faixa de 1 a 120 s")
+    try:
+        orcamento_ms = float(os.getenv("LLM_ORCAMENTO_S") or "30") * 1000
+    except ValueError:
+        raise invalida("LLM_ORCAMENTO_S não numérico") from None
+    if not math.isfinite(orcamento_ms) or not ORCAMENTO_MS_MIN <= orcamento_ms <= ORCAMENTO_MS_MAX:
+        raise invalida("LLM_ORCAMENTO_S fora da faixa de 1 a 300 s")
+    max_chamadas = (os.getenv("LLM_MAX_CHAMADAS") or "3").strip()
+    if not max_chamadas.isdigit() or not CHAMADAS_MIN <= int(max_chamadas) <= CHAMADAS_MAX:
+        raise invalida("LLM_MAX_CHAMADAS fora da faixa de 1 a 5")
     raciocinio = os.getenv("LLM_THINKING_LEVEL", "low").strip().lower()  # vazio = não enviar
     if raciocinio not in _NIVEIS_RACIOCINIO:
         raise invalida("LLM_THINKING_LEVEL desconhecido")
@@ -152,8 +166,26 @@ def _config():
         "modelo": os.getenv("LLM_MODEL") or "gemini-3.5-flash-lite",
         "reserva": os.getenv("LLM_MODEL_FALLBACK") or None,
         "timeout_ms": round(timeout_ms),
+        "orcamento_ms": round(orcamento_ms),
+        "max_chamadas": int(max_chamadas),
         "raciocinio": raciocinio,
     }
+
+
+# Prazo (relógio monotônico) do relato em andamento; cada chamada usa no máximo o que sobra dele.
+_prazo: ContextVar[float | None] = ContextVar("prazo_ia", default=None)
+
+
+def _agora() -> float:
+    return time.monotonic()
+
+
+def _timeout_da_chamada_ms(cfg: dict) -> int:
+    """Timeout desta chamada: o menor entre LLM_TIMEOUT_S e o que resta do orçamento do relato."""
+    prazo = _prazo.get()
+    if prazo is None:
+        return cfg["timeout_ms"]
+    return max(1, min(cfg["timeout_ms"], int((prazo - _agora()) * 1000)))
 
 
 _sem_raciocinio: set[str] = set()  # modelos que recusaram o thinking_level
@@ -194,6 +226,7 @@ def _chamar_llm(modelo: str, texto: str) -> str:
                 response_mime_type="application/json",
                 response_json_schema=SCHEMA_API,
                 temperature=0,
+                http_options=types.HttpOptions(timeout=_timeout_da_chamada_ms(cfg)),
                 **extra,
             ),
         )
@@ -273,36 +306,70 @@ def _cota_estourada(e: Exception) -> bool:
     return "429" in texto or "RESOURCE_EXHAUSTED" in texto
 
 
+def _tipo_de_falha(e: Exception) -> str:
+    """'autenticacao' (401/403, chave inválida), 'cota' (429), 'requisicao' (400) ou 'transitoria'
+    (timeout, 5xx, rede). str(e) só é usado para detectar, nunca logado."""
+    code, status = getattr(e, "code", None), getattr(e, "status", None)
+    if code in (401, 403) or status in ("UNAUTHENTICATED", "PERMISSION_DENIED") or "API_KEY_INVALID" in str(e):
+        return "autenticacao"
+    if _cota_estourada(e):
+        return "cota"
+    if code == 400 or status in ("INVALID_ARGUMENT", "FAILED_PRECONDITION"):
+        return "requisicao"
+    return "transitoria"
+
+
 def _obter_saida(relato: str, hoje: datetime) -> SaidaLLM:
+    """Até LLM_MAX_CHAMADAS chamadas e LLM_ORCAMENTO_S no total, somando correção e reserva:
+    principal -> principal (repetição ou correção do JSON) -> reserva.
+    Autenticação -> ErroIA("config") sem retry; 400/429 -> pula direto para a reserva."""
     cfg = _config()  # ErroIA("config") aqui sai antes de qualquer chamada ao modelo
-    tentativas = [cfg["modelo"], cfg["modelo"]] + ([cfg["reserva"]] if cfg["reserva"] else [])
+    plano = [cfg["modelo"], cfg["modelo"]] + ([cfg["reserva"]] if cfg["reserva"] else [])
+    prazo = _agora() + cfg["orcamento_ms"] / 1000
+    token = _prazo.set(prazo)
     pedido_correcao: str | None = None
     motivo = "provedor"
     corrigiu = False
+    chamadas = 0
     i = 0
-    while i < len(tentativas):
-        modelo = tentativas[i]
-        try:
-            bruto = _chamar_llm(modelo, _montar_entrada(relato, hoje, pedido_correcao))
-            return SaidaLLM.model_validate_json(bruto)
-        except ValidationError as e:
-            motivo = "validacao"
-            campos = _campos_com_erro(e)
-            log.warning("IA: JSON inválido do %s (tentativa %d): campos=%s", modelo, i + 1, campos)
-            if not corrigiu:  # 1 tentativa extra mandando ao modelo só os campos com erro
-                corrigiu = True
-                pedido_correcao = _pedido_correcao(campos)
-                continue
-        except ErroIA:
-            raise  # config (ex.: cliente sem chave): repetir não adianta
-        except Exception as e:  # noqa: BLE001 - timeout, 429, 5xx, rede (qualquer erro do SDK)
-            motivo = "provedor"
-            log.warning("IA: falha no %s (tentativa %d): %s", modelo, i + 1, _descrever_erro(e))
-            if _cota_estourada(e):
-                # Cota por minuto estourada: repetir o mesmo modelo não adianta; vai pro reserva.
-                while i + 1 < len(tentativas) and tentativas[i + 1] == modelo:
-                    i += 1
-        i += 1
+
+    def pular_mesmo_modelo():
+        nonlocal i
+        while i + 1 < len(plano) and plano[i + 1] == plano[i]:
+            i += 1
+
+    try:
+        while i < len(plano):
+            if chamadas >= cfg["max_chamadas"] or _agora() >= prazo:
+                log.warning("IA: orçamento esgotado (%d chamadas)", chamadas)
+                break
+            modelo = plano[i]
+            chamadas += 1
+            try:
+                bruto = _chamar_llm(modelo, _montar_entrada(relato, hoje, pedido_correcao))
+                return SaidaLLM.model_validate_json(bruto)
+            except ValidationError as e:
+                motivo = "validacao"
+                campos = _campos_com_erro(e)
+                log.warning("IA: JSON inválido do %s (chamada %d): campos=%s", modelo, chamadas, campos)
+                if not corrigiu:  # 1 chamada de correção mandando só os campos com erro
+                    corrigiu = True
+                    pedido_correcao = _pedido_correcao(campos)
+                    continue
+                pular_mesmo_modelo()  # a correção não resolveu: repetir o mesmo modelo não adianta
+            except ErroIA:
+                raise  # config (ex.: cliente sem chave): repetir não adianta
+            except Exception as e:  # noqa: BLE001 - timeout, 429, 5xx, rede (qualquer erro do SDK)
+                motivo = "provedor"
+                tipo = _tipo_de_falha(e)
+                log.warning("IA: falha no %s (chamada %d, %s): %s", modelo, chamadas, tipo, _descrever_erro(e))
+                if tipo == "autenticacao":
+                    raise ErroIA("config") from None  # chave errada não melhora com retry nem na reserva
+                if tipo in ("cota", "requisicao"):
+                    pular_mesmo_modelo()
+            i += 1
+    finally:
+        _prazo.reset(token)
     # from None: o erro original (com corpo da resposta/valores) não vai junto no traceback.
     raise ErroIA(motivo) from None
 
