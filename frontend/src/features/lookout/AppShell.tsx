@@ -4,6 +4,8 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { modoApi } from '../../api'
 import { CLIENTE } from '../../lib/formatos'
 import { BrandLogo } from '../../components/BrandLogo'
+import { useAuthService } from '../auth/services/AuthServiceContext'
+import { authErrorMessage } from '../auth/services/messages'
 import { LookoutProvider, useLookout } from './store'
 import { STATUS_COR, useAcoes } from './components/comum'
 import { BotaoTema, TemaProvider, useTema } from './tema'
@@ -23,10 +25,21 @@ const Icone = ({ k }: { k: keyof typeof ICONES }) => (
 )
 
 function BarraLateral() {
-  const { rascunhos, redes, itens, redeAtual, reiniciar } = useLookout()
+  const { rascunhos, redes, itens, redeAtual, reiniciar, avisar } = useLookout()
   const { dado: acoes } = useAcoes(redeAtual)
   const pend = acoes ? acoes.filter((a) => !a.executada_em).length : ''
   const navigate = useNavigate()
+  const auth = useAuthService()
+  const [saindo, setSaindo] = useState(false)
+
+  const sair = async () => {
+    setSaindo(true)
+    const result = await auth.signOut()
+    if (!result.ok) {
+      avisar(authErrorMessage(result.error.code, 'signOut'), true)
+      setSaindo(false)
+    }
+  }
   // A base vem de /redes e /casos: casos do cliente = itens; total = casos em redes + avulsos do cliente.
   const doCliente = itens.length
   const totalBase = redes.reduce((s, r) => s + r.n_casos, 0) + itens.filter((i) => !i.rede).length
@@ -62,6 +75,7 @@ function BarraLateral() {
         <BotaoTema />
       </div>
       <button className="reset" title="Equivale a dados/reset_demo.py" onClick={async () => { await reiniciar(); navigate('/app') }}>Reiniciar demo</button>
+      {auth.isConfigured && <button type="button" className="reset" onClick={sair} disabled={saindo}>{saindo ? 'Saindo…' : 'Sair'}</button>}
       {import.meta.env.DEV && <div className="modo" style={{ padding: '4px 10px' }}>{modoApi}</div>}
     </aside>
   )

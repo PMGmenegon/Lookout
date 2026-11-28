@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Button } from '../../../components/ui/Button';
 import { FormMessage } from '../../../components/ui/FormMessage';
 import { PasswordField } from '../../../components/ui/PasswordField';
@@ -22,6 +22,8 @@ export function LoginPage() {
   });
   const submitting = form.status === 'submitting';
 
+  if (form.status === 'success') return <Navigate to="/app" replace />;
+
   return (
     <AuthLayout
       pageTitle="Entrar"
@@ -33,12 +35,6 @@ export function LoginPage() {
         </p>
       }
     >
-      {form.status === 'success' ? (
-        // Ainda não existe área logada; quando existir, redirecionar aqui com navigate(..., { replace: true }).
-        <FormMessage variant="success" focusOnMount>
-          Acesso autorizado.
-        </FormMessage>
-      ) : (
       <form className="auth__form" onSubmit={form.handleSubmit} noValidate aria-busy={submitting || undefined}>
         {form.serverError && <FormMessage variant="error">{authErrorMessage(form.serverError.code, 'signIn')}</FormMessage>}
 
@@ -66,7 +62,6 @@ export function LoginPage() {
           Entrar na plataforma
         </Button>
       </form>
-      )}
     </AuthLayout>
   );
 }
