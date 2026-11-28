@@ -1608,6 +1608,9 @@ figcaption {
   }
   .nav:has(.is-open) {
     border-radius: 24px;
+    max-height: calc(100vh - 30px);
+    max-height: calc(100dvh - 30px);
+    overflow-y: auto;
   }
   .hero {
     display: flex;
