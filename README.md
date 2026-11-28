@@ -8,7 +8,7 @@ A IA só sugere: todo indicador passa por normalização determinística e preci
 
 > **Este caminho é o modo simulado, com dados sintéticos.** Ele roda inteiro no navegador e **não precisa de backend, de chaves (Gemini ou Supabase) nem de carregar o seed.**
 
-Requer Node 22 (ou 20.19+).
+Requer Node.js 20.19.0 ou superior na série 20.x, ou Node.js 22.12.0 ou superior.
 
 ```bash
 cd frontend && npm ci && npm run dev

@@ -116,9 +116,9 @@ Com 0,90, os parecidos ligam e os sem relação não; com o limiar antigo de 0,8
 | Provedor fora do ar, cota estourada ou chave do Gemini errada (**falha da IA**) | `ErroIA` com mensagem genérica, o `POST /casos` responde **503** e **nada é gravado** |
 | Falha no embedding | `None`: o caso é salvo normalmente, só sem a ligação por roteiro |
 
-**Falha de configuração do banco não é falha da IA.** Se `SUPABASE_URL` ou `SUPABASE_SERVICE_KEY` faltam, ou se o banco recusa a operação, o erro não é `ErroIA`. Ele cai no tratamento genérico do `main.py` e o `POST /casos` responde **500**. Nesse caso a extração pode já ter chamado o Gemini, mas o caso não é gravado.
+**Falha no banco não é falha da IA.** Se a extração passar, mas faltar `SUPABASE_URL` ou `SUPABASE_SERVICE_KEY`, ou se o banco recusar a inserção, o `POST /casos` responde **500** sem gravar o caso. Se a falha ocorrer depois da inserção, ao gravar as ligações por telefone ou chave Pix, a resposta também pode ser **500**, mas o caso já está gravado, possivelmente sem essas ligações.
 
-**Privacidade nos erros:** logs, prompts de correção e mensagens de `ErroIA` nunca levam o texto do relato, valores rejeitados nem o corpo da resposta do provedor. Do provedor, só entram no log a classe do erro, o código HTTP e um status de uma lista fechada.
+**Privacidade nos erros da extração:** o pedido de correção reenvia o relato original e a data de referência, com os caminhos e tipos de erro, sem copiar os valores rejeitados nem o corpo da resposta anterior. Os logs da extração e as mensagens de `ErroIA` não incluem o relato, os valores rejeitados ou o corpo da resposta do provedor. Sobre erros do provedor, só entram no log a classe do erro, o código HTTP e um status de uma lista fechada.
 
 ## Limitações conhecidas
 

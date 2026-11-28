@@ -1,4 +1,4 @@
-# Lookout · documento do projeto (rascunho para revisão)
+# Lookout · documento do projeto
 
 | | |
 | :-- | :-- |
