@@ -121,6 +121,22 @@ def test_timeout_usa_modelo_reserva(monkeypatch):
     assert usados == ["principal", "principal", "reserva"]
 
 
+def test_cota_estourada_pula_direto_pro_reserva(monkeypatch):
+    monkeypatch.setenv("LLM_MODEL", "principal")
+    monkeypatch.setenv("LLM_MODEL_FALLBACK", "reserva")
+    usados = []
+
+    def falso(modelo, texto):
+        usados.append(modelo)
+        if modelo == "principal":
+            raise RuntimeError("429 RESOURCE_EXHAUSTED")
+        return json.dumps(SAIDA_MARIA)
+
+    monkeypatch.setattr(extracao, "_chamar_llm", falso)
+    extracao.extrair("relato qualquer de golpe", HOJE)
+    assert usados == ["principal", "reserva"]
+
+
 def test_tudo_falha_vira_erro_ia(monkeypatch):
     monkeypatch.setenv("LLM_MODEL_FALLBACK", "")
 
