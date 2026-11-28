@@ -13,7 +13,7 @@ Vítimas de golpe de Pix contam o que aconteceu em texto livre, e cada institui�
 ## Testar online (2 minutos)
 
 1. Abra **https://lookout-drab.vercel.app**. É a landing page.
-2. Clique em **Entrar** (para quem já tem conta) ou **Cadastrar** (para criar uma), no topo da página.
+2. Clique em **Entrar** (para quem já tem conta), **Cadastrar** (para criar uma) ou **Ver demo**, no topo da página. **Ver demo** leva a **/app**, que também pede login.
 3. Depois do login, a aplicação abre em **/app**, na **Caixa de entrada**. Siga o [roteiro de teste guiado](#roteiro-de-teste-guiado).
 
 **Conta para entrar:**
@@ -24,10 +24,10 @@ Para criar sua própria conta em **Cadastrar**, preencha **Nome completo**, **E-
 
 **O que o site em produção usa:**
 
-- **Dados:** o modo **simulado**. As fichas, as ligações, a rede e as ações são geradas no navegador a partir de `dados/redes.json`. O site não chama o Gemini nem o backend, e o rodapé da aplicação mostra `casos:mock · redes:mock · acoes:mock · demo:mock`.
-- **Login:** real, pelo Supabase Auth. Sem conta, **/app** redireciona para **/login**.
+- **Dados:** a **API real** (`VITE_USE_MOCK=false`). O frontend chama o backend publicado, que extrai a ficha com o Gemini e lê e grava no Supabase. A extração de um relato costuma levar alguns segundos e pode chegar perto de 1 minuto quando há fila no Gemini.
+- **Login:** pelo Supabase Auth. Sem conta, **/app** redireciona para **/login**.
 
-Para testar a extração com a IA de verdade, rode o [modo completo](#modo-completo-backend-ia-e-supabase).
+Para rodar sem chave nenhuma, use o [modo simulado local](#rodar-localmente-sem-chaves-modo-simulado). Para montar o ambiente completo na sua máquina, veja o [modo completo](#modo-completo-backend-ia-e-supabase).
 
 ---
 
@@ -50,7 +50,7 @@ npm ci
 npm run dev
 ```
 
-Abra **http://localhost:5173/app**. A landing fica em **http://localhost:5173/**.
+Abra **http://localhost:5173/app**. A landing fica em **http://localhost:5173/**, e o link **Ver demo** também leva a **/app**. O rodapé da aplicação mostra `casos:mock · redes:mock · acoes:mock · demo:mock · alertas:mock`.
 
 Se a porta 5173 já estiver em uso, rode `npm run dev -- --port 5174 --strictPort` e abra **http://localhost:5174/app**.
 
@@ -60,33 +60,40 @@ Se a porta 5173 já estiver em uso, rode `npm run dev -- --port 5174 --strictPor
 
 Vale para o site online (depois do login) e para a execução local. Os nomes abaixo são os que aparecem na tela.
 
-1. **Caixa de entrada.** Em **Novos · 3** estão os relatos de **Maria S.**, **João P.** e **Ana L.**, marcados como **Relato não estruturado**. À esquerda ficam as **Redes ativas** (LK-07, LK-11, LK-19 e LK-15) e a **Base compartilhada** (Citibank e Outras (4)).
-2. **Maria: o relato vira ficha.** Clique em **Maria S.** e depois em **Estruturar com IA**. Aparece a **Ficha estruturada**, com a confiança de cada campo em porcentagem: **Telefone do golpista** `+55 83 99812-0050`, **Canal**, **Tipo de golpe**, **Chave Pix**, **Valor**, **Data e hora**, **Apresentou-se como** e **Tipo da chave**. Abaixo vem o roteiro resumido.
+No modo simulado, as respostas são sempre as descritas aqui. Com a API real, a ficha sai do Gemini, então porcentagens, textos e ids podem variar um pouco.
+
+1. **Caixa de entrada.** Em **Novos · 3** estão os relatos de **Maria S.**, **João P.** e **Ana L.**, marcados como **Relato não estruturado**. Acima deles fica a seção **Detectados pelo Lookout**, com o botão **▶ Simular Pix** (passo 9). À esquerda ficam as **Redes ativas** (LK-07, LK-11, LK-19 e LK-15) e a **Base compartilhada** (Citibank e Outras (4)).
+2. **Maria: o relato vira ficha.** Clique em **Maria S.** e depois em **Estruturar com IA**. Aparece a **Ficha estruturada**, com a confiança de cada campo em porcentagem: **Telefone do golpista** `+55 83 99812-0050`, **Canal**, **Tipo de golpe**, **Chave Pix**, **Valor**, **Data e hora**, **Apresentou-se como** e **Tipo da chave**. Abaixo vem o roteiro resumido, e logo depois os atalhos **Bloquear contas laranja**, **Abrir MED** e **Ver a rede**.
 3. **Casos ligados.** À direita, **Casos ligados diretamente: 4 casos** ("3 em outras instituições · 1 no Citibank"), todos **exato · mesmo telefone · +55 83 9****-0050**. Na linha do tempo, aparece **Faz parte da rede LK-07**.
-4. **Rede LK-07 em 3D.** Clique em **Abrir rede LK-07 em 3D**. Você vê:
-   - o mapa 3D da quadrilha, com os níveis **1 Caso de hoje**, **2 Mesmo número ou chave**, **3 Toda a cadeia** e **4 Mesmo roteiro (IA)**;
-   - os botões **Aproximar**, **Afastar**, **Girar automaticamente** e **Centralizar**;
-   - **▶ Reproduzir 19 dias**, para ver a rede crescer dia a dia.
-5. **Ações.** Clique em **Abrir ações da rede**. As ações aparecem em **Proteger agora** e **Desmontar a rede**, cada uma com quem executa, prazo e base legal. Algumas estão marcadas como **roadmap**.
-   - Na primeira ação (**Bloqueio cautelar…**), marque as 4 caixas de **Como executar** e clique em **Registrar execução**.
-   - O painel **Contenção da rede LK-07** passa de **0 de 9 frentes** para **1 de 9 frentes**.
-   - A execução entra em **Registro**, com nome e horário.
+4. **Mapa da rede LK-07.** Clique em **Ver a rede**, ou em **Abrir rede LK-07** à direita. Você vê:
+   - um mapa 2D com símbolos: **Vítima no Citibank**, **Vítima em outra instituição**, **Golpista (telefone)**, **Conta laranja no Citibank**, **Conta recebedora**, **Instituição** e **Contido**;
+   - os níveis **1 Caso de hoje**, **2 Mesmo número ou chave**, **3 Toda a cadeia** e **4 Mesmo roteiro (IA)**, e os botões **Aproximar**, **Afastar** e **Centralizar**;
+   - **▶ Reproduzir 19 dias** e **Até hoje**, para ver a rede crescer dia a dia;
+   - à direita, o resumo da rede: estado (**crescendo**), vítimas, valor perdido no Citibank e contas laranja no Citibank. Clique num ponto do mapa para ver com quem ele se liga.
+5. **Ações.** Clique em **Abrir ações da rede**. As ações aparecem em **Proteger agora** e **Desmontar a rede**; algumas estão marcadas como **roadmap**.
+   - Na primeira ação (**Bloqueio cautelar das 2 contas laranja no Citibank**), clique em **Decidir: executar agora**. A ação passa para **executada**.
+   - O painel **Contenção da rede LK-07** passa de **0 de 9 frentes** para **1 de 9 frentes**, e a decisão entra em **Registro**, com o horário.
+   - Os passos, a base legal e o documento pronto ficam em **Como executar · base legal · documento**.
    - O estado de cada rede (**crescendo**, **ativa**, **em contenção** ou **contida**) aparece na lista **Redes ativas**.
-6. **João: mesmo telefone.** Volte à **Caixa de entrada**, clique em **João P.** e em **Estruturar com IA**. Ele liga à LK-07 pelo **mesmo telefone** da Maria: são 4 casos, ou 5 se a Maria já tiver sido estruturada, porque ela também entra na lista. A chave Pix do João (`+55 11 98765-0012`, tipo **Celular**) não aparece em nenhum outro caso e não gera ligação.
+6. **João: mesmo telefone.** Volte à **Caixa de entrada**, clique em **João P.** e em **Estruturar com IA**. Ele liga à LK-07 pelo **mesmo telefone** da Maria: são 4 casos, ou 5 se a Maria já tiver sido estruturada, porque ela também entra na lista. A chave Pix do João (`+55 11 98765-0012`, tipo **Celular**) não aparece em nenhum outro caso e, por isso, não gera ligação.
 7. **Ana: só pelo roteiro.** Clique em **Ana L.** e em **Estruturar com IA**. O telefone e a chave dela são diferentes, então ela se liga só por **roteiro parecido**: Maria 87%, João 84% e dois casos da LK-07 com 83% e 82%. A linha do tempo mostra **A IA reconheceu o mesmo roteiro em 4 casos**.
    - Se a Maria e o João ainda não tiverem sido estruturados, aparecem só os casos da base.
    - No modo completo, essa ligação só existe com `LLM_EMBEDDINGS_ATIVO=1` (veja [Ligação por roteiro](#ligação-por-roteiro-ana)).
 8. **Anexar print.** Clique em **+ Novo relato**, cole um texto no campo "Cole aqui o relato…" e use **Anexar print** (PNG, JPEG ou WebP; até 2 prints de 4 MB cada). A miniatura aparece. Depois clique em **Estruturar com IA**: o registro mostra "1 print".
    - No modo simulado, a imagem é só anexada e não é lida.
    - No modo completo, o backend transcreve os prints com o Gemini e junta o texto ao relato.
-9. **Privacidade entre instituições.** Na lista de casos ligados, clique num caso marcado como **Outra instituição**. O painel mostra só o número do caso, **Instituição: Outra instituição**, **Golpe** e **Ligação**, com o aviso "Relato e dados da vítima ficam com a outra instituição. Você vê só o que liga os casos." Relato, valor, idade e nome da vítima de outra instituição não aparecem em nenhuma tela. Só os casos do Citibank, como **Rita M.**, mostram o nome.
-10. **Tema claro e escuro.**
+9. **Pix suspeitos (agente).** Na **Caixa de entrada**, clique em **▶ Simular Pix**. O botão vira **❚❚ Pausar** e, em cerca de 30 segundos, chegam 3 Pix em **Detectados pelo Lookout**:
+   - **Rita M.**: Pix de R$ 2.300, LK-07, **risco alto**;
+   - **Jorge A.**: Pix de R$ 1.900, LK-07, **risco alto**;
+   - **Irene G.**: Pix de R$ 4.000, **risco médio**.
+
+   Clique num deles para ver **Por que o Lookout desconfiou** e decida com **Confirmar golpe e segurar o Pix** ou **Descartar**. O item confirmado fica marcado como **confirmado**. Com a API real, o botão depende de `DEMO_RESET_ATIVO=1` no backend.
+10. **Privacidade entre instituições.** Na lista de casos ligados, clique num caso marcado como **Outra instituição**. O painel mostra só o número do caso, **Instituição: Outra instituição**, **Golpe** e **Ligação**, com o aviso "Relato e dados da vítima ficam com a outra instituição. Você vê só o que liga os casos." Relato, valor, idade e nome da vítima de outra instituição não aparecem em nenhuma tela. Só os casos do Citibank, como **Rita M.**, mostram o nome.
+11. **Tema claro e escuro.**
     - Na landing, use o botão de sol e lua no topo, que diz **Ativar modo claro** ou **Ativar modo escuro**.
     - Na aplicação, use o botão de lua e sol ao lado de **Citibank**, no canto inferior esquerdo, que diz **Mudar para o modo escuro** ou **Mudar para o modo claro**.
     - A escolha fica salva no navegador.
-11. **Recomeçar.** **Reiniciar demo**, no canto inferior esquerdo, volta tudo ao estado inicial.
-
-**Alertas de Pix suspeito:** o agente do #44 analisa transações antes de existir relato. Ele **não tem tela no frontend** e só funciona pela API. Veja [Agente de Pix suspeito](#agente-de-pix-suspeito-só-pela-api) no modo completo.
+12. **Recomeçar.** **Reiniciar demo**, no canto inferior esquerdo, volta tudo ao estado inicial.
 
 ---
 
@@ -203,7 +210,7 @@ npm run dev
 
 O Vite só lê o `.env.local` ao iniciar. Se ele já estava rodando, pare com Ctrl+C e rode `npm run dev` de novo. Em seguida:
 
-- O rodapé da aplicação passa a mostrar `casos:http · redes:http · acoes:http · demo:http`.
+- O rodapé da aplicação passa a mostrar `casos:http · redes:http · acoes:http · demo:http · alertas:http`.
 - O [roteiro de teste](#roteiro-de-teste-guiado) funciona igual, agora com extração real.
 - **Login no `/app`:** para exigi-lo também localmente, acrescente `VITE_SUPABASE_URL` e `VITE_SUPABASE_PUBLISHABLE_KEY` ao `.env.local`.
 - **CORS:** o backend libera `http://localhost:5173` por padrão. Se o frontend estiver em outra porta, defina no `backend/.env` `FRONTEND_URL=http://localhost:5173,http://localhost:5174` e reinicie o backend.
@@ -217,9 +224,9 @@ A ligação por roteiro usa um embedding que fica **desligado por padrão**. Par
 
 O que vai para o embedding é só o fingerprint da ficha, feito de rótulos (canal, tipo de golpe, quem o golpista finge ser e ação pedida), nunca o texto do relato. Detalhes em [`docs/ia.md`](docs/ia.md).
 
-### Agente de Pix suspeito (só pela API)
+### Agente de Pix suspeito pela API
 
-Requer `DEMO_RESET_ATIVO=1` no `backend/.env`. O jeito mais simples, igual em qualquer sistema, é usar **http://localhost:8000/docs**:
+Na tela, o agente aparece na **Caixa de entrada** (passo 9 do [roteiro](#roteiro-de-teste-guiado)). Para chamar a API direto, coloque `DEMO_RESET_ATIVO=1` no `backend/.env` e use **http://localhost:8000/docs**, que funciona igual em qualquer sistema:
 
 1. `POST /demo/simular`: cada chamada envia uma das 6 transações fictícias. Chame 6 vezes. Três delas geram alerta: dois de risco **alto**, ligados à LK-07, e um **médio**. Na 7ª chamada, a resposta traz `"restantes": 0`.
 2. `GET /alertas` com `cliente_id=citibank`: lista os 3 alertas, com `status: "novo"`.
@@ -340,7 +347,7 @@ relato da vítima (texto + até 2 prints)
  ligações ──────────────────── mesmo telefone ou mesma chave = exata;
         │                      roteiro parecido (embedding ≥ 0,90) = "a revisar"
         ▼
- rede ──────────────────────── casos ligados entre instituições, em 3D e na linha do tempo
+ rede ──────────────────────── casos ligados entre instituições, no mapa e na linha do tempo
         │
         ▼
  ações ─────────────────────── playbooks fixos; o analista marca os passos e registra
@@ -357,7 +364,7 @@ Mais detalhes: [`docs/ia.md`](docs/ia.md) (o que a IA faz e quando ela erra) e [
 
 | Pasta | O que tem |
 | :-- | :-- |
-| `frontend/` | Aplicação web (React + Vite): landing, login e cadastro, e `/app` (caixa de entrada, rede, ações) |
+| `frontend/` | Aplicação web (React + Vite): landing, login e cadastro, e `/app` (caixa de entrada, Pix suspeitos, mapa da rede, ações) |
 | `frontend/src/api/mock/` | Modo simulado: gera as respostas da API no navegador |
 | `backend/` | API em FastAPI |
 | `backend/app/ia/` | Extração com o Gemini, normalização, embedding e leitura de prints |
@@ -401,4 +408,9 @@ Mais detalhes: [`docs/ia.md`](docs/ia.md) (o que a IA faz e quando ela erra) e [
 
 ## Equipe
 
-<!-- EQUIPE: preencher nomes e papéis -->
+- Roberto Honorato
+- Caio Queiroz
+- Leonardo Alves
+- Pedro Menegon
+
+<!-- PAPÉIS: preencher -->
