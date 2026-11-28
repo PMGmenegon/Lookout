@@ -15,6 +15,16 @@ O que a IA faz de verdade no Lookout, onde ela para e o que acontece quando erra
 - **Data sem hora.** Se o relato não traz hora explícita ("15h", "14:12", "às nove", "nove e meia", "meio-dia"), a confiança da data fica em no máximo 0,5. Sem nem período do dia ("de manhã", "à noite"), a hora vira 12:00.
 - **Valores.** `inf`, `nan` e scores fora de 0 a 1 são recusados. Valor só entra na ficha se for finito e positivo.
 
+### Experimento: relato com prints de conversa
+
+`app/ia/imagem.py` oferece `extrair_relato_com_prints(texto, prints)` para relatos já recebidos. Cada anexo é um par `(bytes, mime)`: PNG, JPEG ou WebP de até 4 MiB. O Gemini faz uma tentativa de transcrição por print; a função junta o texto da vítima e as transcrições em seções numeradas e passa tudo pelo mesmo `extrair()`. Sem prints, usa o fluxo de texto sem alterações. `extrair_de_imagem()` continua aceitando um print isolado.
+
+As transcrições e a extração compartilham `LLM_MAX_CHAMADAS` e `LLM_ORCAMENTO_S` (padrão: três chamadas e 30 s). O limite padrão é de dois prints, deixando pelo menos uma chamada para extração, sem garantir espaço para correção. O fluxo rejeita, antes de chamar o Gemini, anexos inválidos ou em número maior que `LLM_MAX_CHAMADAS - 1`. Também rejeita transcrição vazia ou relato combinado acima de 8.000 caracteres, para não extrair de um relato truncado.
+
+O fluxo confere telefone e chave contra o texto e as transcrições, **não contra os pixels**. Um erro de leitura pode persistir; a ficha deve ser revisada. O experimento usa apenas dados sintéticos e não adiciona upload, busca no banco, gravação de casos, rota nem tela nova.
+
+Com as dependências do backend instaladas e `GEMINI_API_KEY` configurada, rode `python -m scripts.demo_imagem` a partir de `backend/`. O script imprime a ficha do relato acompanhado do print sintético e não usa Supabase. O teste automatizado simula o SDK; o experimento depende da disponibilidade e da cota do Gemini para rodar no terminal.
+
 ## 2. Evidência obrigatória no relato
 
 Para o telefone e a chave Pix, o modelo devolve também o **trecho literal** do relato de onde os tirou. Depois, `normalizacao.conferir()` procura o valor no relato como **token inteiro**:
@@ -131,7 +141,7 @@ Com 0,90, os parecidos ligam e os sem relação não; com o limiar antigo de 0,8
 - **`ROTEIRO_LIMIAR` não tem validação de faixa:** o `casos.py` só converte o valor para número.
 - **Demo e API opcional:** no [percurso do jurado](../README.md#percurso-do-jurado-5-minutos), o frontend usa só dados sintéticos locais, sem chamar o backend, o Gemini ou o Supabase. Com `VITE_USE_MOCK=false`, ele chama a API em `VITE_API_URL` (padrão `http://localhost:8000`); o backend usa Gemini e Supabase na configuração descrita no [README](../README.md#opcional-ligar-o-frontend-à-api). A [PR #31](https://github.com/PMGmenegon/Lookout/pull/31) relata 53/53 verificações do contrato HTTP com dados sintéticos e os serviços reais. Isso não valida a demo visual no modo integrado nem a extração de relatos reais.
 - **Custo do embedding:** está desligado por padrão. Ligado, o `POST /casos` faz uma chamada a mais, fora do orçamento de 3 chamadas e 30 s da extração.
-- **Escopo:** extração a partir de imagens (prints, comprovantes) ficou de fora.
+- **Escopo:** só há um experimento de terminal para prints de conversa; comprovantes Pix e upload pelo produto ficam de fora.
 
 ## Modelos e APIs usados
 

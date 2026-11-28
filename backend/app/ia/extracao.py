@@ -13,6 +13,7 @@ import re
 import time
 from concurrent.futures import ThreadPoolExecutor
 from concurrent.futures import TimeoutError as FuturoTimeout
+from contextlib import contextmanager
 from contextvars import ContextVar
 from datetime import datetime
 from zoneinfo import ZoneInfo
@@ -40,6 +41,7 @@ from app.schemas import (
 
 log = logging.getLogger(__name__)
 FUSO = ZoneInfo("America/Fortaleza")
+MAX_RELATO_CARACTERES = 8000
 
 
 class ErroIA(Exception):
@@ -212,6 +214,21 @@ class _Orcamento:
 _orcamento: ContextVar[_Orcamento | None] = ContextVar("orcamento_ia", default=None)
 
 
+@contextmanager
+def _usar_orcamento():
+    atual = _orcamento.get()
+    if atual is not None:
+        yield atual
+        return
+    orc = _Orcamento(_config())
+    token = _orcamento.set(orc)
+    try:
+        yield orc
+    finally:
+        _orcamento.reset(token)
+        orc.fechar()
+
+
 def _agora() -> float:
     return time.monotonic()
 
@@ -271,18 +288,22 @@ def _requisitar(modelo: str, texto: str, com_raciocinio: bool, cfg: dict):
         http_options=types.HttpOptions(timeout=_timeout_da_chamada_ms(cfg)),
         **extra,
     )
+    return _enviar(modelo, texto, config, cfg)
+
+
+def _enviar(modelo: str, conteudo, config, cfg: dict):
     orc = _orcamento.get()
     if orc is None:  # chamada avulsa (fora do extrair): cliente próprio, só o timeout do SDK
         cliente = _novo_cliente(cfg)
         try:
-            return cliente.models.generate_content(model=modelo, contents=texto, config=config)
+            return cliente.models.generate_content(model=modelo, contents=conteudo, config=config)
         finally:
             _fechar_cliente(cliente)
     if orc.cliente is None:
         orc.cliente = _novo_cliente(cfg)
     cliente = orc.cliente
     resp = _executar_com_prazo(
-        lambda: cliente.models.generate_content(model=modelo, contents=texto, config=config),
+        lambda: cliente.models.generate_content(model=modelo, contents=conteudo, config=config),
         orc.restante_ms() / 1000,
         orc.fechar,
     )
@@ -420,14 +441,11 @@ def _obter_saida(relato: str, hoje: datetime) -> SaidaLLM:
     """Até LLM_MAX_CHAMADAS requisições e LLM_ORCAMENTO_S no total, somando correção, repetição sem
     thinking e reserva. A correção ocupa a vaga corrente; a reserva fica SEMPRE com a última vaga
     (ou antes, depois de 400/429/correção que não resolveu). Autenticação -> ErroIA("config")."""
-    cfg = _config()  # ErroIA("config") aqui sai antes de qualquer chamada ao modelo
-    principal, reserva = cfg["modelo"], cfg["reserva"]
-    orc = _Orcamento(cfg)
-    token = _orcamento.set(orc)
     pedido_correcao: str | None = None
     motivo = "provedor"
     corrigiu = ir_para_reserva = False
-    try:
+    with _usar_orcamento() as orc:
+        principal, reserva = orc.cfg["modelo"], orc.cfg["reserva"]
         while True:
             ultima_vaga = orc.vagas() == 1 and orc.max > 1
             if ir_para_reserva and not reserva:
@@ -465,9 +483,6 @@ def _obter_saida(relato: str, hoje: datetime) -> SaidaLLM:
                     ir_para_reserva = True
             if reserva and modelo == reserva:
                 break  # a reserva é a última tentativa
-    finally:
-        _orcamento.reset(token)
-        orc.fechar()
     # from None: o erro original (com corpo da resposta/valores) não vai junto no traceback.
     raise ErroIA(motivo) from None
 
@@ -578,5 +593,5 @@ def extrair(relato: str | None, hoje: datetime | None = None) -> RegistroCaso:
     if not any(ch.isalnum() for ch in relato):
         return registro_vazio()
     hoje = (hoje or datetime.now(FUSO)).astimezone(FUSO)
-    relato = relato[:8000]
+    relato = relato[:MAX_RELATO_CARACTERES]
     return montar_registro(_obter_saida(relato, hoje), relato)
