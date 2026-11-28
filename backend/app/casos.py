@@ -1,0 +1,133 @@
+"""Criar caso, indicadores, ligações e privacidade entre clientes (Pessoa 2)."""
+
+import logging
+import os
+import uuid
+from datetime import datetime
+
+from app import db
+from app.ia.extracao import FUSO, extrair
+from app.ia.normalizacao import mascarar_telefone
+from app.schemas import CasoDetalhe, LigacaoResumo, RegistroCaso
+
+log = logging.getLogger(__name__)
+
+CLIENTES = {"fintech_a": "Fintech A", "fintech_b": "Fintech B"}
+RELATO_MINIMO = 20
+
+
+class CasoNaoEncontrado(Exception):
+    pass
+
+
+def mascarar_chave(chave: str | None) -> str | None:
+    """con***@exemplo.com · +55 83 9****-0050 · ****0055 (nunca a chave inteira)."""
+    if not chave:
+        return None
+    if "@" in chave:
+        usuario, dominio = chave.split("@", 1)
+        return f"{usuario[:3]}***@{dominio}"
+    if chave.startswith("+55") and (tel := mascarar_telefone(chave)):
+        return tel
+    return "****" + chave[-4:]
+
+
+def _gerar_embedding(texto: str) -> list[float] | None:
+    """Embedding do roteiro (Pessoa 1). Enquanto o módulo não existir, segue sem ligação por roteiro."""
+    try:
+        from app.ia.embeddings import gerar_embedding
+    except ImportError:
+        return None
+    return gerar_embedding(texto)
+
+
+def _ligar_por_indicadores(caso_id: str, registro: RegistroCaso) -> None:
+    indicadores = [("telefone", registro.contato.telefone), ("chave_pix", registro.dinheiro.chave_pix)]
+    novas = []
+    for tipo, valor in indicadores:
+        if not valor:
+            continue
+        indicador_id = db.repo.upsert_indicador(tipo, valor)
+        outros = [c for c in db.repo.casos_do_indicador(indicador_id) if c != caso_id]
+        db.repo.vincular_indicador(caso_id, indicador_id)
+        novas += [{"caso_origem": caso_id, "caso_destino": c, "motivo": tipo, "score": 1.0} for c in outros]
+    db.repo.inserir_ligacoes(novas)
+
+
+def _ligar_por_roteiro(caso_id: str, roteiro: str) -> None:
+    """Falha aqui nunca vira erro para o usuário: o caso fica só sem a ligação por roteiro."""
+    if not roteiro:
+        return
+    try:
+        embedding = _gerar_embedding(roteiro)
+        if not embedding:
+            return
+        db.repo.salvar_embedding(caso_id, embedding)
+        limiar = float(os.getenv("ROTEIRO_LIMIAR", "0.80"))
+        parecidos = db.repo.roteiros_parecidos(embedding, limiar, caso_id)
+        db.repo.inserir_ligacoes(
+            [{"caso_origem": caso_id, "caso_destino": p["id"], "motivo": "roteiro", "score": p["similaridade"]} for p in parecidos]
+        )
+    except Exception as e:
+        log.warning("Ligação por roteiro falhou no caso %s: %s", caso_id, str(e)[:200])
+
+
+def _montar_detalhe(caso: dict) -> CasoDetalhe:
+    """Aplica a regra de privacidade: do outro caso sai só id, motivo, tipologia, data e indicador mascarado."""
+    registro = RegistroCaso.model_validate(caso["registro"])
+    ligacoes = db.repo.ligacoes_do_caso(caso["id"])
+    outro_id = lambda l: l["caso_destino"] if l["caso_origem"] == caso["id"] else l["caso_origem"]  # noqa: E731
+    outros = {c["id"]: c for c in db.repo.obter_casos(list({outro_id(l) for l in ligacoes}))}
+    mascaras = {
+        "telefone": mascarar_telefone(registro.contato.telefone),
+        "chave_pix": mascarar_chave(registro.dinheiro.chave_pix),
+    }
+    resumos, vistos = [], set()
+    for l in ligacoes:
+        outro = outros.get(outro_id(l))
+        if not outro or (outro["id"], l["motivo"]) in vistos:
+            continue
+        vistos.add((outro["id"], l["motivo"]))
+        resumos.append(
+            LigacaoResumo(
+                caso_id=outro["id"],
+                caso_id_curto=outro["id"][:6],
+                motivo=l["motivo"],
+                score=l["score"],
+                outro_cliente=outro["cliente_id"] != caso["cliente_id"],
+                tipologia=RegistroCaso.model_validate(outro["registro"]).contato.tipologia,
+                criado_em=outro["criado_em"],
+                indicador_mascarado=mascaras.get(l["motivo"]),
+            )
+        )
+    resumos.sort(key=lambda r: (r.motivo == "roteiro", -r.score, r.criado_em))
+    return CasoDetalhe(
+        caso_id=caso["id"],
+        caso_id_curto=caso["id"][:6],
+        cliente_id=caso["cliente_id"],
+        criado_em=caso["criado_em"],
+        relato=caso["relato"],
+        registro=registro,
+        ligacoes=resumos,
+    )
+
+
+def criar_caso(cliente_id: str, relato: str) -> CasoDetalhe:
+    """Fluxo do POST /casos (passos 2 a 7). Lança ErroIA se a IA falhar em todas as tentativas."""
+    registro = extrair(relato, datetime.now(FUSO))
+    caso = db.repo.inserir_caso(cliente_id, relato, registro.model_dump(mode="json"), registro.contato.roteiro_resumo)
+    _ligar_por_indicadores(caso["id"], registro)
+    _ligar_por_roteiro(caso["id"], registro.contato.roteiro_resumo)
+    return _montar_detalhe(caso)
+
+
+def obter_caso(caso_id: str, cliente_id: str) -> CasoDetalhe:
+    """Caso de outro cliente responde igual a caso inexistente."""
+    try:
+        uuid.UUID(caso_id)
+    except ValueError:
+        raise CasoNaoEncontrado from None
+    casos = db.repo.obter_casos([caso_id])
+    if not casos or casos[0]["cliente_id"] != cliente_id:
+        raise CasoNaoEncontrado
+    return _montar_detalhe(casos[0])

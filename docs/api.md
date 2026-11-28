@@ -12,8 +12,8 @@ Mudou algo aqui? Avise o time antes do merge. Os modelos citados estão em `back
 | Método | Rota | Entrada | Saída | Estado |
 |---|---|---|---|---|
 | GET | `/health` | — | `{"ok": true}` | pronta |
-| POST | `/casos` | `{"cliente_id": "...", "relato": "..."}` | `201` + `CasoDetalhe` | a fazer |
-| GET | `/casos/{id}?cliente_id=` | — | `CasoDetalhe` | a fazer |
+| POST | `/casos` | `{"cliente_id": "...", "relato": "..."}` | `201` + `CasoDetalhe` | pronta |
+| GET | `/casos/{id}?cliente_id=` | — | `CasoDetalhe` | pronta |
 | GET | `/casos/{id}/grafo?cliente_id=` | — | `{"nodes": [...], "edges": [...]}` | a fazer |
 | GET | `/redes/{caso_id}?cliente_id=` | — | `Rede` | a fazer |
 | GET | `/redes/{caso_id}/dossie?cliente_id=` | — | `Dossie` | a fazer |
