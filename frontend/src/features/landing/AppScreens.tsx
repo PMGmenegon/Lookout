@@ -80,7 +80,10 @@ export function InboxMock() {
         ))}
       </div>
       <div className="extraction mock-divider">
-        <span className="overline">FICHA · MARIA S.</span>
+        <span className="overline ficha-head">
+          <span>FICHA · MARIA S.</span>
+          <span className="ficha-score-label">confiança da extração</span>
+        </span>
         {FICHA_MARIA.map((f) => (
           <div key={f.label}>
             <span>{f.label}</span>
@@ -107,10 +110,10 @@ export function InboxMock() {
 const NIVEIS = ["Caso de hoje", "Mesmo número ou chave", "Toda a cadeia", "Mesmo roteiro (IA)"];
 
 const LIGACOES = [
-  { caso: "Caso #0031", inst: "Outra instituição", ind: "telefone +55 83 9****-0050", tipo: "ligação exata", nivel: 2 },
-  { caso: "Caso #0044", inst: "Sua instituição", ind: "chave seg***@exemplo.com", tipo: "ligação exata", nivel: 2 },
-  { caso: "Caso #0058", inst: "Outra instituição", ind: "telefone +55 84 9****-0020", tipo: "ligação exata", nivel: 3 },
-  { caso: "Caso #0062", inst: "Outra instituição", ind: "roteiro parecido · 0,86", tipo: "similaridade", nivel: 4 },
+  { caso: "Caso #0031", inst: "Outra instituição", ind: "mesmo telefone +55 83 9****-0050", tipo: "ligação exata", nivel: 2 },
+  { caso: "Caso #0044", inst: "Sua instituição", ind: "mesma chave seg***@exemplo.com", tipo: "ligação exata", nivel: 2 },
+  { caso: "Caso #0058", inst: "Outra instituição", ind: "via Caso #0031: mesma chave aleatória", tipo: "ligado por outro caso", nivel: 3 },
+  { caso: "Caso #0062", inst: "Outra instituição", ind: "resumo neutro do roteiro · 0,86", tipo: "similaridade", nivel: 4 },
 ];
 
 export function CaseMapMock() {
@@ -118,11 +121,11 @@ export function CaseMapMock() {
     <div
       className="step-visual screen-mock"
       role="img"
-      aria-label="Maquete do mapa do caso: o caso de Maria S. no centro, ligado a outros casos por telefone, chave Pix e roteiro parecido, organizados em quatro níveis de proximidade"
+      aria-label="Maquete do mapa do caso: o caso de Maria S. no centro, ligado a outros casos por telefone e chave Pix, a um caso de nível 3 pela chave de outro caso da rede, e a casos com roteiro parecido, comparados só pelo resumo neutro do golpe"
     >
       <ol className="level-tabs">
         {NIVEIS.map((n, i) => (
-          <li key={n} data-current={i === 3 ? "true" : undefined}>
+          <li key={n}>
             <b className="mono">{i + 1}</b>
             {n}
           </li>
@@ -148,6 +151,11 @@ export function CaseMapMock() {
         <text className="node-caption" x="70" y="24">TELEFONE</text>
         <text className="node-caption" x="250" y="24">CHAVE</text>
       </svg>
+      <p className="mock-note">
+        Nível 3: ligado por outro caso da rede. O #0058 entra pela chave que
+        divide com o #0031, que usou o mesmo telefone de Maria. Por roteiro, só
+        o resumo neutro do golpe é comparado.
+      </p>
       <p className="mock-legend">
         <span><i className="legend-line" /> ligação exata</span>
         <span><i className="legend-dashed" /> roteiro parecido (IA)</span>
@@ -262,7 +270,7 @@ const ACOES: Acao[] = [
   { titulo: "Bloqueio cautelar das 2 contas laranja na Fintech A", prazo: "Hoje", feita: true },
   { titulo: "Abrir MED do caso de hoje (Maria S.) · prazo de 80 dias", prazo: "Hoje", feita: true },
   { titulo: "Marcar as 11 chaves da rede no DICT", prazo: "Hoje", feita: true, aberta: true },
-  { titulo: "Compartilhar indícios com 4 instituições (RC6)", prazo: "Até 24h", feita: true },
+  { titulo: "Compartilhar indícios com 4 instituições (RC6)", prazo: "", feita: true },
   { titulo: "Comunicar as 2 contas ao Coaf", prazo: "Conforme PLD", feita: true },
   { titulo: "Levar a rede à polícia e ao Ministério Público", prazo: "Em breve", emBreve: true },
   { titulo: "Aviso na hora do Pix para chaves da rede", prazo: "Em breve", emBreve: true },
@@ -297,7 +305,9 @@ export function ActionsMock() {
             <div className="action-line">
               <span className="action-mark">{a.feita ? "✓" : a.aberta ? "▾" : "○"}</span>
               <span className="action-title">{a.titulo}</span>
-              <span className={a.emBreve ? "action-tag action-soon" : "action-tag"}>{a.prazo}</span>
+              {a.prazo ? (
+                <span className={a.emBreve ? "action-tag action-soon" : "action-tag"}>{a.prazo}</span>
+              ) : null}
             </div>
             {a.aberta ? (
               <>

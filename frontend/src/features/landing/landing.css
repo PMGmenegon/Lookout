@@ -2267,6 +2267,7 @@ body.motion-ready .landing-page .reveal.is-visible {
 /* Corner registration marks and ruler: only the daylight investigation sheet. */
 [data-theme="light"] .landing-page .hero::before {
   content: 'LK-07 / ANÁLISE DE VÍNCULOS';
+  content: 'LK-07 / ANÁLISE DE VÍNCULOS' / '';
   position: absolute;
   top: 136px;
   left: 0;
@@ -3231,4 +3232,46 @@ body.motion-ready .landing-page .reveal.is-visible {
   .landing-page .case-heading {
     flex-wrap: wrap;
   }
+}
+
+/* Revisão de UX: rótulo de confiança, nota do mapa, selo no herói e Cadastrar no menu. */
+.landing-page .ficha-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+.landing-page .ficha-score-label {
+  font: 11px var(--mono);
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.landing-page .mock-note {
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+  border-left: 2px solid var(--line);
+  padding-left: 10px;
+}
+.landing-page .window-toolbar .demo-seal {
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .landing-page .nav-links a.nav-signup-mobile,
+  .landing-page .nav-links a.nav-signup-mobile:hover {
+    justify-content: center;
+    margin-top: 8px;
+    padding: 11px 18px;
+    border-radius: 50px;
+    background: var(--cyan);
+    color: var(--on-cyan);
+    font-weight: 650;
+  }
+}
+
+/* Os brilhos decorativos (.ambient) passavam 4px da tela entre 768 e 1024px.
+   clip corta sem criar área de rolagem nem quebrar o cabeçalho fixo. */
+.landing-page {
+  overflow-x: clip;
 }

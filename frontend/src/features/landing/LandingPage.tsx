@@ -180,8 +180,12 @@ export default function LandingPage() {
             </p>
           </div>
           <figure className="product-figure">
-            <div className="product-window glass spotlight">
-              <div className="window-toolbar">
+            <div
+              className="product-window glass spotlight"
+              role="img"
+              aria-label="Exemplo de ficha estruturada do caso de Maria S., com a confiança da extração em cada campo e um mini grafo de casos ligados pelo mesmo telefone e por roteiro parecido. Dados fictícios da demo."
+            >
+              <div className="window-toolbar" aria-hidden="true">
                 <span className="window-dots" aria-hidden="true">
                   <i />
                   <i />
@@ -191,8 +195,9 @@ export default function LandingPage() {
                 <span className="live-label">
                   <i /> Ficha estruturada
                 </span>
+                <span className="demo-seal">Dados fictícios da demo</span>
               </div>
-              <div className="case-content">
+              <div className="case-content" aria-hidden="true">
                 <div className="case-heading">
                   <div>
                     <span className="overline">
@@ -452,8 +457,10 @@ export default function LandingPage() {
                 <p>
                   A ficha aprovada procura outros casos. Mesmo telefone e mesma
                   chave Pix são ligações exatas; roteiro parecido é encontrado
-                  por IA e mostra a pontuação. Os níveis de 1 a 4 dizem quão
-                  perto cada caso está do seu.
+                  por IA e mostra a pontuação. Na comparação por roteiro entra
+                  só o resumo neutro do roteiro do golpe (sem relato, nome, valor
+                  ou telefone). Os níveis de 1 a 4 dizem quão perto cada caso
+                  está do seu.
                 </p>
                 <DemoSeal />
               </div>
@@ -466,7 +473,7 @@ export default function LandingPage() {
                 <p>
                   Os casos ligados formam uma rede, mostrada na linha do tempo.
                   Você vê a quadrilha trocar de número a cada poucos dias, trocar
-                  de chave e usar contas abertas no seu próprio banco.
+                  de chave e usar contas abertas na sua própria instituição.
                 </p>
                 <DemoSeal />
               </div>
@@ -568,6 +575,17 @@ export default function LandingPage() {
                     instituição de origem.
                   </td>
                 </tr>
+                <tr>
+                  <th scope="row">Comparação por roteiro (IA)</th>
+                  <td data-label="Você vê">
+                    Que existe um caso com roteiro parecido e a pontuação (ex.:
+                    0,86). Na comparação entra só o resumo neutro do roteiro do
+                    golpe.
+                  </td>
+                  <td data-label="Fica protegido">
+                    Relato, nome, valor e telefone: não entram na comparação.
+                  </td>
+                </tr>
               </tbody>
             </table>
             <p className="source-note">
@@ -603,8 +621,9 @@ export default function LandingPage() {
               <p>
                 <strong>Roteiro parecido</strong>
                 <br />
-                Similaridade por IA. A pontuação aparece ao lado, de 0 a 1 (ex.:
-                0,86).
+                Similaridade por IA sobre o resumo neutro do roteiro do golpe
+                (sem relato, nome, valor ou telefone). A pontuação aparece ao
+                lado, de 0 a 1 (ex.: 0,86).
               </p>
             </div>
             <p className="source-note">
@@ -636,9 +655,7 @@ export default function LandingPage() {
           <div className="section-heading reveal">
             <p className="eyebrow">03 / O QUE VOCÊ GANHA</p>
             <h2 id="benefits-title">
-              Menos tempo lendo.
-              <br />
-              <span className="muted">Mais tempo decidindo.</span>
+              O que muda no seu dia.
             </h2>
           </div>
           <div className="three-grid">
@@ -646,9 +663,9 @@ export default function LandingPage() {
               ["≡", "Menos leitura manual", "O relato chega como ficha. Você revisa campos com confiança marcada em vez de ler texto solto e copiar dados."],
               ["⌁", "Contexto que você não tinha", "Você descobre que o seu caso se repete em outras instituições, sem ver o relato de ninguém."],
               ["◷", "Prioridade clara", "O estado de cada rede mostra onde agir primeiro: crescendo pede ação hoje; contida pode esperar."],
-              ["◎", "A conta laranja da casa", "Quando a rede usa contas abertas no seu banco, elas aparecem marcadas como “Conta na Fintech A”."],
+              ["◎", "A conta laranja da casa", "Quando a rede usa contas abertas na sua instituição, elas aparecem marcadas como “Conta na Fintech A”."],
               ["▤", "Evidência pronta", "MED, marcação no DICT, compartilhamento pela RC6 e comunicação ao Coaf saem do mesmo lugar, com os mesmos indícios."],
-              ["✓", "Trilha de auditoria", "Cada ação registra quem executou, quando e quais passos. O gestor acompanha sem pedir planilha."],
+              ["✓", "Trilha de auditoria", "Cada ação registra quem executou, quando e quais passos. O gestor acompanha pelo registro das ações."],
             ].map(([icon, title, text]) => (
               <article className="feature-card glass spotlight reveal" key={title}>
                 <span className="feature-icon" aria-hidden="true">
@@ -797,8 +814,9 @@ export default function LandingPage() {
               <h3>Segue a conta.</h3>
               <p>Transação → conta → caminho do dinheiro</p>
             </div>
-            <span className="comparison-plus" aria-label="complementa">
-              +
+            <span className="comparison-plus">
+              <span aria-hidden="true">+</span>
+              <span className="sr-only">complementa</span>
             </span>
             <div className="comparison-lookout">
               <span className="overline">LOOKOUT</span>
@@ -822,7 +840,7 @@ export default function LandingPage() {
           <div className="section-heading reveal">
             <p className="eyebrow">POR QUE AGIR CEDO IMPORTA</p>
             <h2 id="problem-title">
-              O dinheiro sai rápido.{" "}
+              O dinheiro sai.{" "}
               <span className="muted">Quase nada volta.</span>
             </h2>
           </div>
