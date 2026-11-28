@@ -33,12 +33,12 @@ def test_telefone_invalido_vira_none(bruto):
 
 
 def test_chaves():
-    assert normalizar_chave("Golpe@Exemplo.com") == ("golpe@exemplo.com", TipoChave.email)
-    assert normalizar_chave("529.982.247-25") == ("52998224725", TipoChave.cpf)  # CPF válido de teste
-    assert normalizar_chave("11.222.333/0001-81") == ("11222333000181", TipoChave.cnpj)
-    assert normalizar_chave("(83) 99812-0000") == ("+5583998120000", TipoChave.telefone)
-    assert normalizar_chave("123E4567-E89B-12D3-A456-426614174000")[1] == TipoChave.aleatoria
-    assert normalizar_chave(None) == (None, TipoChave.desconhecida)
+    assert normalizar_chave("Golpe@Exemplo.com")[1:3] == ("golpe@exemplo.com", TipoChave.email)
+    assert normalizar_chave("529.982.247-25")[1:3] == ("52998224725", TipoChave.cpf)  # CPF válido de teste
+    assert normalizar_chave("11.222.333/0001-81")[1:3] == ("11222333000181", TipoChave.cnpj)
+    assert normalizar_chave("(83) 99812-0000")[1:3] == ("+5583998120000", TipoChave.telefone)
+    assert normalizar_chave("123E4567-E89B-12D3-A456-426614174000").tipo == TipoChave.aleatoria
+    assert normalizar_chave(None) == (None, None, TipoChave.desconhecida, None)
 
 
 def test_mascara():
@@ -472,3 +472,125 @@ def test_extrair_mantem_telefone_citado_pelo_golpista(monkeypatch):
                                  canal="whatsapp", tipologia="falso_parente", confianca=dict(SAIDA_MARIA["confianca"])))
     r = extracao.extrair(relato, HOJE)
     assert r.contato.telefone == "+5511987654321" and r.confianca.telefone == 0.97
+
+
+# ---------------- item 3: normalização sem colisões ----------------
+@pytest.mark.parametrize(
+    "bruto,esperado",
+    [
+        ("+1 650-253-0000", "+16502530000"),
+        ("+1 83 99812-0000", None),  # +1 escrito: nunca vira o celular brasileiro 83 99812-0000
+        ("+351 83 99812 0000", None),
+        ("+83 99812-0000", None),  # "+" com código inexistente não é reinterpretado como BR
+        ("0055 83 99812 0000", "+5583998120000"),
+        ("00 1 650 253 0000", "+16502530000"),
+        ("83+99812-0000", None),  # "+" no meio: token inválido
+        ("tel 83 99812-0000", None),  # letras no token
+        ("CPF 529.982.247-25", None),
+        ("83 99812-0000 / 83 99812-0001", None),  # dois números num token só
+    ],
+)
+def test_telefone_valida_token_e_respeita_prefixo_internacional(bruto, esperado):
+    assert normalizar_telefone(bruto) == esperado
+
+
+@pytest.mark.parametrize(
+    "bruto",
+    ["529.982.247-26", "111.111.111-11"],  # CPF mascarado com DV inválido
+)
+def test_cpf_mascarado_invalido_nunca_vira_telefone(bruto):
+    r = normalizar_chave(bruto)
+    assert r.tipo == TipoChave.desconhecida and r.vinculo is None
+
+
+def test_cnpj_mascarado_invalido_fica_desconhecido():
+    r = normalizar_chave("11.222.333/0001-82")
+    assert r.tipo == TipoChave.desconhecida and r.vinculo is None
+
+
+@pytest.mark.parametrize(
+    "contexto,tipo,valor",
+    [
+        (None, TipoChave.desconhecida, "83998120050"),  # CPF e celular válidos ao mesmo tempo: sem contexto, não decide
+        ("mandei pro pix 83998120050", TipoChave.desconhecida, "83998120050"),
+        ("pix no cpf 83998120050", TipoChave.cpf, "83998120050"),
+        ("a chave era o celular dele 83998120050", TipoChave.telefone, "+5583998120050"),
+        ("cpf ou celular, não sei: 83998120050", TipoChave.desconhecida, "83998120050"),  # contexto empatado
+    ],
+)
+def test_sequencia_ambigua_cpf_ou_telefone(contexto, tipo, valor):
+    r = normalizar_chave("83998120050", contexto)
+    assert (r.tipo, r.valor) == (tipo, valor)
+    assert (r.vinculo is None) == (tipo == TipoChave.desconhecida)
+
+
+def test_sequencia_so_cpf_ou_so_telefone_nao_e_ambigua():
+    assert normalizar_chave("52998224725").tipo == TipoChave.cpf  # não é celular válido
+    assert normalizar_chave("83998120000").tipo == TipoChave.telefone  # não é CPF válido
+    assert normalizar_chave("83 99812-0050").tipo == TipoChave.telefone  # máscara de telefone desempata
+
+
+def test_tipo_do_llm_nao_decide_mais(monkeypatch):
+    # O LLM chutou "cpf" para uma sequência ambígua e o trecho não diz nada: fica desconhecida, sem vínculo.
+    relato = "mandei 300 pro pix 83998120050"
+    responder(monkeypatch, saida(chave_pix="83998120050", chave_pix_trecho="pix 83998120050", tipo_chave="cpf",
+                                 valor=300, confianca=dict(SAIDA_MARIA["confianca"])))
+    r = extracao.extrair(relato, HOJE)
+    assert r.dinheiro.tipo_chave == TipoChave.desconhecida and r.confianca.chave_pix <= 0.5
+
+
+@pytest.mark.parametrize(
+    "grafia",
+    [
+        "123e4567-e89b-12d3-a456-426614174000",
+        "123E4567-E89B-12D3-A456-426614174000",
+        "123e4567e89b12d3a456426614174000",
+        " 123E4567E89B12D3A456426614174000. ",
+    ],
+)
+def test_uuid_grafias_diferentes_convergem(grafia):
+    r = normalizar_chave(grafia)
+    assert r.tipo == TipoChave.aleatoria
+    assert r.valor == "123e4567-e89b-12d3-a456-426614174000"
+    assert r.vinculo == "aleatoria:123e4567-e89b-12d3-a456-426614174000"
+
+
+@pytest.mark.parametrize(
+    "bruto",
+    [
+        "123e4567-e89b-12d3-a456-42661417400",  # 1 caractere a menos
+        "123e4567-e89b-12d3-a456-42661417400g",  # não hexadecimal
+        "123e4567e89b-12d3a456-426614174000",  # hífens fora do lugar
+        "chave-aleatoria-do-golpista",
+    ],
+)
+def test_texto_que_nao_e_uuid_nunca_e_aleatoria(bruto):
+    r = normalizar_chave(bruto)
+    assert r.tipo == TipoChave.desconhecida and r.vinculo is None
+
+
+def test_bruto_separado_do_vinculo():
+    r = normalizar_chave("  Golpe@Exemplo.COM; ")
+    assert r.bruto == "Golpe@Exemplo.COM"
+    assert r.valor == "golpe@exemplo.com"
+    assert r.vinculo == "email:golpe@exemplo.com"
+    assert normalizar_chave("golpe@exemplo.com").vinculo == r.vinculo
+
+
+def test_vinculos_nao_colidem_entre_tipos():
+    cpf = normalizar_chave("529.982.247-25").vinculo
+    cnpj = normalizar_chave("11.222.333/0001-81").vinculo
+    tel = normalizar_chave("(83) 99812-0000").vinculo
+    assert len({cpf, cnpj, tel}) == 3 and None not in {cpf, cnpj, tel}
+    # O mesmo celular escrito de três jeitos converge.
+    assert {normalizar_chave(t).vinculo for t in ["(83) 99812-0000", "+55 83 9 9812 0000", "083 99812-0000"]} == {tel}
+
+
+def test_telefone_de_contato_e_chave_telefone_tem_mesmo_vinculo():
+    from app.ia.normalizacao import chave_de_vinculo, telefone_de_vinculo
+
+    chave = normalizar_chave("83 99812-0000")
+    assert telefone_de_vinculo(normalizar_telefone("(83) 9 9812-0000")) == chave.vinculo
+    assert chave_de_vinculo(chave.valor, chave.tipo) == chave.vinculo
+    assert chave_de_vinculo("83998120050", "desconhecida") is None
+    assert telefone_de_vinculo(None) is None

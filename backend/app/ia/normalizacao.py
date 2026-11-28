@@ -1,6 +1,8 @@
 """Normalização determinística (Pessoa 1). Sem IA: o LLM nunca é a última palavra."""
 
 import re
+import uuid
+from typing import NamedTuple
 
 import phonenumbers
 from validate_docbr import CNPJ, CPF
@@ -8,25 +10,42 @@ from validate_docbr import CNPJ, CPF
 from app.schemas import TipoChave
 
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
-_UUID = re.compile(r"^[0-9a-f]{8}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{4}-?[0-9a-f]{12}$", re.IGNORECASE)
+_UUID = re.compile(
+    r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}|[0-9a-f]{32}", re.IGNORECASE
+)
+# Token de telefone: só dígitos e máscara; "+" apenas no início. Letras ou "+" no meio -> não é telefone.
+_TOKEN_TELEFONE = re.compile(r"\+?[\d\s().\-/]+")
+_MASCARA_CPF = re.compile(r"\d{3}\.\d{3}\.\d{3}-\d{2}")
+_MASCARA_CNPJ = re.compile(r"\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}")
+# Máscara inequívoca de telefone: "+..." ou "(83) ..." ou final "9812-0000" / "9812 0000".
+_MASCARA_TELEFONE = re.compile(r"\s*(?:\+|\().*|.*\d{4,5}[-\s]\d{4}\s*")
+_CONTEXTO_CPF = re.compile(r"\bcpf\b", re.IGNORECASE)
+_CONTEXTO_CNPJ = re.compile(r"\bcnpj\b", re.IGNORECASE)
+_CONTEXTO_TELEFONE = re.compile(r"\b(?:telefone|tel|celular|cel|whats\w*|zap|fone)\b", re.IGNORECASE)
 
 
 def normalizar_telefone(bruto: str | None) -> str | None:
-    """Qualquer escrita de telefone BR -> E.164 (+5583998120000). Inválido -> None."""
+    """Telefone escrito -> E.164 (+5583998120000). Inválido ou ambíguo -> None.
+
+    - Valida o token antes de tirar a máscara (letras, "+" no meio -> None).
+    - "+" ou "00" no início = número internacional explícito: é interpretado com o código que
+      está escrito, nunca reinterpretado como brasileiro ("+1 83 99812-0000" -> None).
+    - Sem prefixo internacional: Brasil ("0" de longa distância e "55" sem "+" aceitos).
+    """
     if not bruto:
         return None
-    digitos = re.sub(r"\D", "", str(bruto))
-    if not 8 <= len(digitos) <= 15:
+    token = str(bruto).strip()
+    if not _TOKEN_TELEFONE.fullmatch(token):
         return None
-    # "0 83 9..." (prefixo de longa distância) e "55..." sem o "+".
-    if len(digitos) in (11, 12) and digitos.startswith("0"):
-        digitos = digitos.lstrip("0")
-    if str(bruto).strip().startswith(("+", "00")) and not digitos.startswith("55"):
-        texto = "+" + digitos.removeprefix("00")  # internacional explícito (+1 ..., 00351 ...)
-    elif digitos.startswith("55") and len(digitos) in (12, 13):
-        texto = "+" + digitos
+    digitos = re.sub(r"\D", "", token)
+    if token.startswith("+") or digitos.startswith("00"):
+        texto = "+" + (digitos[2:] if not token.startswith("+") else digitos)
     else:
-        texto = digitos
+        if len(digitos) in (11, 12) and digitos.startswith("0"):
+            digitos = digitos[1:]  # "0 83 9..." (longa distância)
+        texto = "+" + digitos if digitos.startswith("55") and len(digitos) in (12, 13) else digitos
+    if not 8 <= len(re.sub(r"\D", "", texto)) <= 15:
+        return None
     try:
         num = phonenumbers.parse(texto, "BR")
     except phonenumbers.NumberParseException:
@@ -36,30 +55,89 @@ def normalizar_telefone(bruto: str | None) -> str | None:
     return phonenumbers.format_number(num, phonenumbers.PhoneNumberFormat.E164)
 
 
-def normalizar_chave(chave: str | None, tipo_sugerido: TipoChave | str | None = None) -> tuple[str | None, TipoChave]:
-    """Chave Pix -> (valor normalizado, tipo). Decide o tipo pelo formato, não pelo LLM."""
+def canonizar_uuid(bruto: str) -> str | None:
+    """UUID em qualquer grafia (maiúsculas, sem hífens) -> minúsculo com hífens. Não-UUID -> None."""
+    if not _UUID.fullmatch(bruto):
+        return None
+    return str(uuid.UUID(hex=bruto.replace("-", "")))
+
+
+class ChaveNormalizada(NamedTuple):
+    bruto: str | None  # como veio (só sem espaços/pontuação nas bordas); para exibir
+    valor: str | None  # forma canônica, vai para Dinheiro.chave_pix
+    tipo: TipoChave
+    vinculo: str | None  # "tipo:valor" para ligar casos; None quando o tipo não é certo
+
+
+def _chave(bruto: str, valor: str | None, tipo: TipoChave) -> ChaveNormalizada:
+    vinculo = f"{tipo.value}:{valor}" if valor and tipo != TipoChave.desconhecida else None
+    return ChaveNormalizada(bruto, valor, tipo, vinculo)
+
+
+def _chave_numerica(bruto: str, contexto: str | None) -> ChaveNormalizada:
+    digitos = re.sub(r"\D", "", bruto)
+    desconhecida = _chave(bruto, digitos, TipoChave.desconhecida)
+    # Máscara inequívoca manda: CPF/CNPJ mascarado inválido nunca vira telefone.
+    if _MASCARA_CPF.fullmatch(bruto):
+        return _chave(bruto, digitos, TipoChave.cpf) if CPF().validate(digitos) else desconhecida
+    if _MASCARA_CNPJ.fullmatch(bruto):
+        return _chave(bruto, digitos, TipoChave.cnpj) if CNPJ().validate(digitos) else desconhecida
+    tel = normalizar_telefone(bruto)
+    if _MASCARA_TELEFONE.fullmatch(bruto):
+        return _chave(bruto, tel, TipoChave.telefone) if tel else desconhecida
+
+    # Só dígitos: decide pelo que é válido; empate só se resolve com contexto escrito no relato.
+    candidatos = []
+    if len(digitos) == 11 and CPF().validate(digitos):
+        candidatos.append((TipoChave.cpf, digitos, _CONTEXTO_CPF))
+    if len(digitos) == 14 and CNPJ().validate(digitos):
+        candidatos.append((TipoChave.cnpj, digitos, _CONTEXTO_CNPJ))
+    if tel:
+        candidatos.append((TipoChave.telefone, tel, _CONTEXTO_TELEFONE))
+    if len(candidatos) == 1:
+        tipo, valor, _ = candidatos[0]
+        return _chave(bruto, valor, tipo)
+    com_contexto = [(t, v) for t, v, ctx in candidatos if contexto and ctx.search(contexto)]
+    if len(com_contexto) == 1:
+        return _chave(bruto, com_contexto[0][1], com_contexto[0][0])
+    return desconhecida
+
+
+def normalizar_chave(chave: str | None, contexto: str | None = None) -> ChaveNormalizada:
+    """Chave Pix -> (bruto, valor canônico, tipo, vínculo). O tipo vem do formato, nunca do palpite do LLM.
+
+    `contexto`: trecho do relato em volta da chave (ex.: "pix no cpf 529..."), usado só para
+    desempatar uma sequência de dígitos que é ao mesmo tempo CPF e telefone válidos.
+    """
     if not chave:
-        return None, TipoChave.desconhecida
+        return ChaveNormalizada(None, None, TipoChave.desconhecida, None)
     bruto = str(chave).strip().strip(".,;:!?\"'()[]<>")
     if not bruto:
-        return None, TipoChave.desconhecida
+        return ChaveNormalizada(None, None, TipoChave.desconhecida, None)
     if _EMAIL.match(bruto):
-        return bruto.lower(), TipoChave.email
-    if _UUID.match(bruto):
-        return bruto.lower(), TipoChave.aleatoria
+        return _chave(bruto, bruto.lower(), TipoChave.email)
+    if (u := canonizar_uuid(bruto)) is not None:
+        return _chave(bruto, u, TipoChave.aleatoria)
+    if re.search(r"\d", bruto) and _TOKEN_TELEFONE.fullmatch(bruto):
+        # Reavalia "(83)..." tirado da borda pelo strip acima.
+        return _chave_numerica(str(chave).strip().strip(".,;:!?\"'[]<>"), contexto)
+    # Chave parcial/estranha: guarda em minúsculas, sem inventar tipo e sem vínculo.
+    return _chave(bruto, bruto.lower(), TipoChave.desconhecida)
 
-    digitos = re.sub(r"\D", "", bruto)
-    sugerido = TipoChave(tipo_sugerido) if tipo_sugerido in TipoChave._value2member_map_ else None
-    if digitos and re.fullmatch(r"[\d\s.()/+-]+", bruto):  # números com pontuação de máscara
-        if len(digitos) == 14 and CNPJ().validate(digitos):
-            return digitos, TipoChave.cnpj
-        if len(digitos) == 11 and sugerido != TipoChave.telefone and CPF().validate(digitos):
-            return digitos, TipoChave.cpf
-        tel = normalizar_telefone(bruto)
-        if tel:
-            return tel, TipoChave.telefone
-    # Chave parcial/estranha: guarda em minúsculas, sem inventar o tipo.
-    return bruto.lower(), (sugerido if sugerido == TipoChave.aleatoria else TipoChave.desconhecida)
+
+def telefone_de_vinculo(e164: str | None) -> str | None:
+    """Telefone do golpista já normalizado -> chave de vínculo ("telefone:+55...")."""
+    return f"{TipoChave.telefone.value}:{e164}" if e164 and e164.startswith("+") else None
+
+
+def chave_de_vinculo(chave_pix: str | None, tipo_chave: TipoChave | str | None) -> str | None:
+    """Ficha já salva (Dinheiro.chave_pix + tipo_chave) -> chave de vínculo; tipo desconhecido -> None.
+
+    Telefone como chave Pix e telefone de contato geram o MESMO vínculo, de propósito.
+    """
+    if not chave_pix or tipo_chave in (None, TipoChave.desconhecida, TipoChave.desconhecida.value):
+        return None
+    return f"{TipoChave(tipo_chave).value}:{chave_pix}"
 
 
 def mascarar_telefone(e164: str | None) -> str | None:

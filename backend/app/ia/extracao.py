@@ -297,7 +297,10 @@ def montar_registro(s: SaidaLLM, relato: str) -> RegistroCaso:
         tel_bruto, teto_tel = None, 0.0
     chave_bruta, teto_chave = _com_evidencia("chave_pix", s.chave_pix, s.chave_pix_trecho, relato)
     telefone = normalizar_telefone(tel_bruto)
-    chave, tipo_chave = normalizar_chave(chave_bruta, s.tipo_chave)
+    # Contexto para desempatar CPF x telefone: só o trecho que conferiu literalmente com o relato.
+    contexto = s.chave_pix_trecho if teto_chave == 1.0 else None
+    nc = normalizar_chave(chave_bruta, contexto)
+    chave, tipo_chave = nc.valor, nc.tipo
     data_hora = _data_hora(s.data_hora)
     valor = s.valor if s.valor is not None and s.valor > 0 else None
     c = s.confianca
