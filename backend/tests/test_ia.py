@@ -1,6 +1,7 @@
 """Testes da IA sem chamar o Gemini (o CI usa chave falsa). Só dados fictícios."""
 
 import json
+import re
 import sys
 import threading
 import time
@@ -1696,3 +1697,101 @@ def test_confianca_baixa_mas_positiva_mantem_vinculo(monkeypatch):
     responder(monkeypatch, saida(chave_pix="golpe@example.com", chave_pix_trecho="Fiz Pix para golpe@example.com",
                                  confianca=dict(SAIDA_MARIA["confianca"], chave_pix=0.2)))
     assert _vinculos(extracao.extrair("Fiz Pix para golpe@example.com", HOJE))[1] == "email:golpe@example.com"
+
+
+# ---------------- revisão final — 2: fingerprint (texto do embedding) sem dado pessoal ----------------
+from app.ia.fingerprint import fingerprint
+from app.schemas import RegistroCaso
+
+NOME = "Fulano Beltrano"
+PII = ["Fulano", "Beltrano", "529.982.247-25", "52998224725", "99812", "+5583998120050", "golpe@example.com",
+       "123e4567", "2000", "2.000", "Ana Souza", "Nubank"]
+
+
+def _ficha(**contato):
+    base = {"telefone": "+5583998120050", "telefone_bruto": "(83) 99812-0050", "canal": "ligacao",
+            "tipologia": "falsa_central", "se_apresentou_como": f"{NOME}, da central de segurança do banco",
+            "roteiro_resumo": (f"{NOME} diz ser do banco, fala de compra suspeita, pede Pix de R$ 2.000 para conta segura "
+                               "na chave golpe@example.com, CPF 529.982.247-25, ligando do (83) 99812-0050, UUID "
+                               "123e4567-e89b-12d3-a456-426614174000.")}
+    base.update(contato)
+    return RegistroCaso.model_validate({
+        "contato": base,
+        "dinheiro": {"chave_pix": "golpe@example.com", "tipo_chave": "email", "nome_recebedor": "Ana Souza",
+                     "banco_destino": "Nubank", "valor": 2000.0},
+        "confianca": {},
+    })
+
+
+def test_fingerprint_so_tem_rotulos_controlados():
+    texto = fingerprint(_ficha())
+    assert texto == ("canal: ligação telefônica | golpe: falsa central de banco | finge ser: funcionário de banco | "
+                     "pede: fazer pix, transferir para conta segura")
+    assert not re.search(r"\d", texto) and "@" not in texto
+    assert all(p.lower() not in texto.lower() for p in PII)
+
+
+def test_fingerprint_estavel_e_campo_desconhecido_omitido():
+    f = _ficha()
+    assert fingerprint(f) == fingerprint(f.model_copy(deep=True))
+    vazia = _ficha(canal="desconhecido", tipologia="outro", se_apresentou_como=None, roteiro_resumo="")
+    assert fingerprint(vazia) == ""
+    so_canal = _ficha(canal="whatsapp", tipologia="outro", se_apresentou_como=None, roteiro_resumo=f"{NOME} sumiu")
+    assert fingerprint(so_canal) == "canal: mensagem de whatsapp"
+
+
+def test_dados_pessoais_diferentes_mesma_abordagem_mesmo_texto():
+    outra = _ficha(se_apresentou_como="Ciclano, do setor de segurança do banco",
+                   roteiro_resumo="Ciclano diz ser do banco e pede Pix para conta segura na chave 11.222.333/0001-81.")
+    assert fingerprint(_ficha()) == fingerprint(outra)
+
+
+def test_post_casos_nome_nao_chega_ao_embed_content(monkeypatch, repo):
+    from fastapi.testclient import TestClient
+
+    from app.ia import embeddings
+    from app.main import app
+
+    monkeypatch.setenv("GEMINI_API_KEY", "fake-de-teste")
+    monkeypatch.setenv("LLM_EMBEDDINGS_ATIVO", "1")
+    monkeypatch.setenv("LLM_THINKING_LEVEL", "")
+    relato = (f"Me ligou o {NOME} do (83) 99812-0050 dizendo ser da central do banco. Mandei Pix para a chave "
+              "golpe@example.com, CPF dele 529.982.247-25, 2 mil reais pra conta segura.")
+    saida_llm = dict(SAIDA_NULA, telefone_golpista="(83) 99812-0050", telefone_trecho="do (83) 99812-0050",
+                     canal="ligacao", tipologia="falsa_central", se_apresentou_como=f"{NOME}, central do banco",
+                     roteiro_resumo=f"{NOME} diz ser do banco e pede Pix para conta segura.",
+                     chave_pix="golpe@example.com", chave_pix_trecho="Pix para a chave golpe@example.com",
+                     valor=2000, confianca=dict(SAIDA_MARIA["confianca"]))
+
+    class _Gerado:
+        text = json.dumps(saida_llm)
+
+    class _Vetor:
+        values = (1.0,) * 768
+
+    class _Embedding:
+        embeddings = (_Vetor(),)
+
+    enviados = []
+
+    class SdkFalso:
+        def __init__(self):
+            self.models = self
+
+        def generate_content(self, model, contents, config):
+            return _Gerado()
+
+        def embed_content(self, model, contents, config):
+            enviados.append(contents)  # fronteira do SDK: exatamente o que iria para a API
+            return _Embedding()
+
+        def close(self):
+            pass
+
+    monkeypatch.setattr(extracao, "_novo_cliente", lambda cfg: SdkFalso())
+    monkeypatch.setattr(embeddings, "_novo_cliente", lambda cfg: SdkFalso())
+    resp = TestClient(app, raise_server_exceptions=False).post("/casos", json={"cliente_id": "fintech_a", "relato": relato})
+    assert resp.status_code == 201
+    assert len(enviados) == 1  # o embedding foi chamado: o teste não passa por omissão
+    assert "falsa central de banco" in enviados[0]
+    assert all(p.lower() not in enviados[0].lower() for p in PII)
