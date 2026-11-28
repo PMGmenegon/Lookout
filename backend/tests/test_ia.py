@@ -914,3 +914,28 @@ def test_destino_na_mesma_narrativa_que_dado_da_vitima(monkeypatch):
 def test_pistas_positivas_de_papel(monkeypatch, relato, valor, vinculo):
     r = _extrair_chave(monkeypatch, relato, valor, trecho=relato)
     assert _vinculos(r)[1] == vinculo
+
+
+# ---------------- 2ª revisão PR #8 — 2: prefixo internacional com 00 ----------------
+def _extrair_telefone(monkeypatch, relato, devolvido):
+    responder(monkeypatch, saida(telefone_golpista=devolvido, telefone_trecho=relato, canal="ligacao",
+                                 confianca=dict(SAIDA_MARIA["confianca"])))
+    return extracao.extrair(relato, HOJE)
+
+
+@pytest.mark.parametrize("escrito", ["00 1 83 99812-0000", "001 83 99812-0000", "00 351 83 99812-0000", "00351 83 99812 0000"])
+@pytest.mark.parametrize("devolvido", ["83998120000", "83 99812-0000", "99812-0000", "+55 83 99812-0000"])
+def test_numero_com_00_internacional_nao_confere_com_nacional(monkeypatch, escrito, devolvido):
+    r = _extrair_telefone(monkeypatch, f"Ele me ligou do {escrito} ontem.", devolvido)
+    assert r.contato.telefone is None and _vinculos(r)[0] is None and r.confianca.telefone == 0
+
+
+@pytest.mark.parametrize("escrito", ["+55 83 99812-0000", "0055 83 99812-0000", "00 55 83 99812 0000", "+55 (83) 9 9812-0000"])
+def test_prefixo_do_brasil_continua_conferindo(monkeypatch, escrito):
+    r = _extrair_telefone(monkeypatch, f"Ele me ligou do {escrito} ontem.", "83998120000")
+    assert _vinculos(r)[0] == "telefone:+5583998120000"
+
+
+def test_numero_internacional_inteiro_confere(monkeypatch):
+    r = _extrair_telefone(monkeypatch, "Ele me ligou do 00 1 650 253 0000 ontem.", "00 1 650 253 0000")
+    assert _vinculos(r)[0] == "telefone:+16502530000"

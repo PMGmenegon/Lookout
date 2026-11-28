@@ -210,6 +210,23 @@ def _canon_digitos(digitos: str) -> str:
     return d[2:] if d.startswith("55") and len(d) in (12, 13) else d
 
 
+_PREFIXO_INTERNACIONAL = re.compile(r"\+\(?\d{1,3}\)?|00|00\d{1,3}")  # "+1", "+55", "00", "001", "00351"
+
+
+def _interior_internacional(grupos: list[str]) -> set[int]:
+    """Índices dos grupos que ficam DENTRO de um número internacional (depois do prefixo
+    "+cc", "00 cc" ou "00cc", até o último pedaço de telefone contíguo)."""
+    interior: set[int] = set()
+    for k, g in enumerate(grupos):
+        if k in interior or not _PREFIXO_INTERNACIONAL.fullmatch(g) or k + 1 >= len(grupos):
+            continue
+        j = k + 1
+        while j < len(grupos) and _PEDACO_TELEFONE.fullmatch(grupos[j]):
+            interior.add(j)
+            j += 1
+    return interior
+
+
 def _numeros_escritos(texto: str):
     """Cada número escrito no texto, separadamente: (posição, dígitos, trecho original).
 
@@ -218,9 +235,11 @@ def _numeros_escritos(texto: str):
     """
     for seq in _SEQ_NUMERICA.finditer(texto):
         grupos = list(re.finditer(r"\S+", seq.group()))
+        interior = _interior_internacional([g.group() for g in grupos])
         for i in range(len(grupos)):
-            # "+1 83 99812-0000": o prefixo internacional pertence ao número; nada começa depois dele.
-            if i > 0 and grupos[i - 1].group().startswith("+"):
+            # "+1 83 99812-0000", "00 1 83 ...", "001 83 ...": o prefixo internacional pertence ao
+            # número inteiro; nenhuma janela recomeça no interior dele.
+            if i in interior:
                 continue
             for j in range(i, min(i + _MAX_GRUPOS, len(grupos))):
                 # CPF, CNPJ, data ("20/11"), valor ("1.500") são atômicos: nunca se emendam ao vizinho.
