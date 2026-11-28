@@ -17,29 +17,27 @@ const MOTIVO_CURTO: Record<Motivo, string> = { telefone: 'telefone', chave_pix: 
 const CONFIANCAS: [keyof Confianca, string][] = [
   ['telefone', 'Telefone'], ['chave_pix', 'Chave Pix'], ['canal', 'Canal'], ['tipologia', 'Tipologia'], ['valor', 'Valor'],
 ]
+const PASSOS = ['Cole o relato', 'A IA monta a ficha', 'Veja as ligações']
+const nivel = (pct: number) => (pct >= 80 ? 'alta' : pct >= 50 ? 'media' : 'baixa')
 const FORM_VAZIO = { relato: '', nome: '', idade: '', canal: '' }
 
 function Ficha({ d }: { d: CasoDetalhe }) {
   const { contato: c, dinheiro: m } = d.registro
-  const chave = m.chave_pix
-    ? `${m.chave_pix}${m.tipo_chave === 'desconhecida' ? '' : ` · ${TCHAVE[m.tipo_chave]}`}`
-    : null
-  const linhas: [string, string | null, string][] = [
+  const linhas: [string, string | null, string, string?][] = [
     ['Canal de contato', c.canal === 'desconhecido' ? null : CANAL[c.canal], 'não identificado'],
     ['Telefone do golpista', fone(c.telefone), 'não identificado'],
-    ['Chave Pix de destino', chave, 'não identificada'],
+    ['Chave Pix de destino', m.chave_pix, 'não identificada', m.chave_pix && m.tipo_chave !== 'desconhecida' ? TCHAVE[m.tipo_chave] : undefined],
     ['Valor', brl(m.valor), 'não informado'],
   ]
   if (c.se_apresentou_como) linhas.push(['Apresentou-se como', c.se_apresentou_como, ''])
   return (
     <section className="demo__bloco" aria-labelledby="demo-ficha">
       <h2 id="demo-ficha">Ficha extraída</h2>
-      <span className={`demo__badge demo__badge--${c.tipologia}`}>{TIPO[c.tipologia]}</span>
       <dl className="demo__ficha">
-        {linhas.map(([rotulo, valor, vazio]) => (
+        {linhas.map(([rotulo, valor, vazio, nota]) => (
           <div key={rotulo}>
             <dt>{rotulo}</dt>
-            <dd className={valor ? '' : 'demo__vazio'}>{valor ?? vazio}</dd>
+            <dd className={valor ? '' : 'demo__vazio'}>{valor ?? vazio}{nota && <small>{nota}</small>}</dd>
           </div>
         ))}
       </dl>
@@ -58,7 +56,7 @@ function Confiancas({ c }: { c: Confianca }) {
           return (
             <li key={campo}>
               <span>{rotulo}</span>
-              <div className="demo__barra" role="progressbar" aria-label={`Confiança em ${rotulo}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
+              <div className={`demo__barra demo__barra--${nivel(pct)}`} role="progressbar" aria-label={`Confiança em ${rotulo}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
                 <i style={{ width: `${pct}%` }} />
               </div>
               <b>{pct}%</b>
@@ -67,6 +65,27 @@ function Confiancas({ c }: { c: Confianca }) {
         })}
       </ul>
     </section>
+  )
+}
+
+function Resumo({ d }: { d: CasoDetalhe }) {
+  const n = d.ligacoes.length
+  const outras = d.ligacoes.filter((l) => l.outro_cliente).length
+  const itens: [string, string, string][] = [
+    ['Tipo de golpe', TIPO[d.registro.contato.tipologia], ''],
+    ['Ligações', String(n), n === 0 ? 'nenhum caso anterior' : `${outras} em outra instituição`],
+    ['Rede', d.rede ?? '—', d.rede ? 'golpista já mapeado' : 'sem rede conhecida'],
+  ]
+  return (
+    <ul className="demo__resumo" aria-label="Resumo do caso">
+      {itens.map(([rotulo, valor, nota]) => (
+        <li key={rotulo}>
+          <span>{rotulo}</span>
+          <b>{valor}</b>
+          {nota && <small>{nota}</small>}
+        </li>
+      ))}
+    </ul>
   )
 }
 
@@ -142,18 +161,21 @@ export function DemoSubmissaoPage() {
 
   return (
     <main className="auth demo">
+      <div className="auth-backdrop" aria-hidden="true" />
       <header className="demo__topo">
         <Link to="/" aria-label="Lookout: página inicial"><BrandLogo className="demo__logo" /></Link>
         <span className="demo__selo">Demonstração · só dados fictícios</span>
       </header>
 
       {resultado ? (
-        <div className="demo__conteudo">
+        <div className="demo__conteudo demo__entra">
+          <p className="demo__olho">Resultado da extração</p>
           <h1 ref={topo} tabIndex={-1}>Relato estruturado</h1>
           <p className="demo__sub">
             Caso <span className="demo__mono">#{resultado.caso_id_curto}</span>
             {resultado.nome_vitima ? ` · ${resultado.nome_vitima}` : ''} · {dataHora(resultado.criado_em)}
           </p>
+          <Resumo d={resultado} />
           <div className="demo__grade">
             <Ficha d={resultado} />
             <Confiancas c={resultado.registro.confianca} />
@@ -166,11 +188,17 @@ export function DemoSubmissaoPage() {
         </div>
       ) : (
         <div className="demo__conteudo demo__conteudo--form">
-          <h1>Teste o Lookout</h1>
-          <p className="demo__sub">
-            Cole o relato de uma vítima fictícia de golpe de Pix. Em segundos, o Lookout monta a ficha e mostra
-            se o mesmo golpista já apareceu em outros casos.
-          </p>
+          <div className="demo__hero">
+            <p className="demo__olho">Demonstração pública</p>
+            <h1>Teste o Lookout</h1>
+            <p className="demo__sub">
+              Cole o relato de uma vítima fictícia de golpe de Pix. Em segundos, o Lookout monta a ficha e mostra
+              se o mesmo golpista já apareceu em outros casos.
+            </p>
+            <ol className="demo__passos">
+              {PASSOS.map((passo, i) => <li key={passo}><i aria-hidden="true">{i + 1}</i>{passo}</li>)}
+            </ol>
+          </div>
           <form onSubmit={enviar} noValidate>
             <div className="field">
               <label className="field__label" htmlFor={relatoId}>Relato da vítima</label>
