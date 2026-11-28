@@ -76,3 +76,12 @@ def obter_caso(caso_id: str, cliente_id: str):
         return casos.obter_caso(caso_id, cliente_id)
     except casos.CasoNaoEncontrado:
         raise HTTPException(404, "Caso não encontrado.") from None
+
+
+@app.get("/casos/{caso_id}/grafo")
+def obter_grafo(caso_id: str, cliente_id: str):
+    _validar_cliente(cliente_id)
+    try:
+        return casos.montar_grafo(caso_id, cliente_id)
+    except casos.CasoNaoEncontrado:
+        raise HTTPException(404, "Caso não encontrado.") from None
