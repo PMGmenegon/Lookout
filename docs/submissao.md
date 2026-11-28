@@ -32,7 +32,7 @@ O público são as equipes de prevenção a fraude de instituições que recebem
 **O que a demo usa:**
 
 - **Tela da demo:** é o modo simulado do frontend. Usa **só dados sintéticos locais**, roda inteira no navegador e **não chama o Gemini, o backend nem o Supabase**.
-- **API real:** extrai com o Gemini e **grava no Supabase**, mas **ainda não está ligada à tela da demo**. Ela tem testes automatizados, e o fluxo completo com os serviços reais não foi validado ponta a ponta.
+- **API real:** extrai com o Gemini e **grava no Supabase**. O frontend pode usá-la com `VITE_USE_MOCK=false`; o contrato HTTP foi verificado com dados sintéticos, Gemini e Supabase reais.
 
 ## Como funciona
 
@@ -59,7 +59,7 @@ Mais detalhes: [`docs/ia.md`](ia.md) (o que a IA faz e o que acontece quando ela
 
 **Limitações** (detalhes em [`docs/ia.md`](ia.md#limitações-conhecidas)):
 
-- **Demo:** a demo validada é o modo simulado com dados sintéticos; o fluxo com Gemini e Supabase reais não foi validado ponta a ponta. Ligado à API real, o frontend ainda falha: a listagem responde 405 e o cliente padrão é recusado com 422.
+- **Demo:** o percurso simulado e o contrato HTTP com Gemini e Supabase reais foram verificados com dados sintéticos; falta validação com relatos reais e analistas.
 - **Limiar:** 0,90, medido só com os pares do seed sintético, sem calibração com relatos reais.
 - **Ligação por roteiro:** quer dizer mesmo padrão de golpe, não mesmo golpista.
 - **Negação:** a regra só cobre não, nunca, nem e jamais ("tampouco" escapa).
@@ -67,8 +67,7 @@ Mais detalhes: [`docs/ia.md`](ia.md) (o que a IA faz e o que acontece quando ela
 
 **Próximos passos:**
 
-- Validar o fluxo completo com os serviços reais.
-- Corrigir o frontend ligado à API (listagem e `cliente_id`).
+- Validar o fluxo com relatos reais anonimizados e analistas.
 - Calibrar o limiar com relatos reais anonimizados.
 - Ampliar a regra de negação.
 - Avaliar a extração de prints e comprovantes.

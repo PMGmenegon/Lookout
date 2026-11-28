@@ -1610,7 +1610,7 @@ def test_config_invalida_da_503_no_post_casos(monkeypatch, repo, var, valor):
     monkeypatch.setenv(var, valor)
     monkeypatch.setattr(extracao, "_novo_cliente", lambda cfg: pytest.fail("não devia criar cliente"))
     resposta = TestClient(app, raise_server_exceptions=False).post(
-        "/casos", json={"cliente_id": "fintech_a", "relato": RELATO_MARIA}
+        "/casos", json={"cliente_id": "citibank", "relato": RELATO_MARIA}
     )
     assert resposta.status_code == 503
     assert repo.casos == {}  # nada foi gravado
@@ -1790,7 +1790,7 @@ def test_post_casos_nome_nao_chega_ao_embed_content(monkeypatch, repo):
 
     monkeypatch.setattr(extracao, "_novo_cliente", lambda cfg: SdkFalso())
     monkeypatch.setattr(embeddings, "_novo_cliente", lambda cfg: SdkFalso())
-    resp = TestClient(app, raise_server_exceptions=False).post("/casos", json={"cliente_id": "fintech_a", "relato": relato})
+    resp = TestClient(app, raise_server_exceptions=False).post("/casos", json={"cliente_id": "citibank", "relato": relato})
     assert resp.status_code == 201
     assert len(enviados) == 1  # o embedding foi chamado: o teste não passa por omissão
     assert "falsa central de banco" in enviados[0]

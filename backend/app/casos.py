@@ -4,6 +4,7 @@ import hashlib
 import logging
 import os
 import uuid
+from collections import Counter, defaultdict
 from datetime import datetime
 
 import networkx as nx
@@ -11,11 +12,12 @@ import networkx as nx
 from app import db
 from app.ia.extracao import FUSO, extrair
 from app.ia.normalizacao import chave_de_vinculo, mascarar_telefone, telefone_de_vinculo
-from app.schemas import CasoDetalhe, LigacaoResumo, RegistroCaso
+from app.schemas import CasoDetalhe, ItemCaixa, LigacaoResumo, RegistroCaso
 
 log = logging.getLogger(__name__)
 
-CLIENTES = {"fintech_a": "Fintech A", "fintech_b": "Fintech B"}
+CLIENTES = {"citibank": "Citibank", "inst_b": "Instituição B", "inst_c": "Instituição C",
+            "inst_d": "Instituição D", "inst_e": "Instituição E"}
 RELATO_MINIMO = 20
 MAX_ROTEIRO = 5  # ligações por roteiro por caso: basta para entrar na rede sem poluir a ficha
 LIMIAR_PADRAO = "0.90"  # com 0.80, falso parente ligava com falsa central no teste real da Pessoa 1
@@ -29,6 +31,9 @@ def mascarar_chave(chave: str | None) -> str | None:
     """con***@exemplo.com · +55 83 9****-0050 · ****0055 (nunca a chave inteira)."""
     if not chave:
         return None
+    if chave.startswith("conta:") and "-" in chave:
+        agencia, conta = chave[6:].split("-", 1)
+        return f"Ag {agencia} · ****{conta[-4:]}"
     if "@" in chave:
         usuario, dominio = chave.split("@", 1)
         return f"{usuario[:3]}***@{dominio}"
@@ -122,10 +127,11 @@ def _montar_detalhe(caso: dict) -> CasoDetalhe:
     ligacoes = db.repo.ligacoes_do_caso(caso["id"])
     outro_id = lambda l: l["caso_destino"] if l["caso_origem"] == caso["id"] else l["caso_origem"]  # noqa: E731
     outros = {c["id"]: c for c in db.repo.obter_casos(list({outro_id(l) for l in ligacoes}))}
+    exatos = {outro_id(l) for l in ligacoes if l["motivo"] != "roteiro"}
     resumos, vistos = [], set()
     for l in ligacoes:
         outro = outros.get(outro_id(l))
-        if not outro or (outro["id"], l["motivo"]) in vistos:
+        if not outro or (outro["id"], l["motivo"]) in vistos or (l["motivo"] == "roteiro" and outro["id"] in exatos):
             continue
         vistos.add((outro["id"], l["motivo"]))
         do_outro = RegistroCaso.model_validate(outro["registro"])
@@ -139,6 +145,8 @@ def _montar_detalhe(caso: dict) -> CasoDetalhe:
                 tipologia=do_outro.contato.tipologia,
                 criado_em=outro["criado_em"],
                 indicador_mascarado=mascarar(l["motivo"], valor_em_comum(registro, do_outro, l["motivo"])),
+                nome_vitima=outro.get("nome_vitima") if outro["cliente_id"] == caso["cliente_id"] else None,
+                rede=outro.get("rede_codigo"),
             )
         )
     resumos.sort(key=lambda r: (r.motivo == "roteiro", -r.score, r.criado_em))
@@ -148,18 +156,49 @@ def _montar_detalhe(caso: dict) -> CasoDetalhe:
         cliente_id=caso["cliente_id"],
         criado_em=caso["criado_em"],
         relato=caso["relato"],
+        nome_vitima=caso.get("nome_vitima"),
+        idade_vitima=caso.get("idade_vitima"),
+        canal_entrada=caso.get("canal_entrada"),
         registro=registro,
         ligacoes=resumos,
+        rede=caso.get("rede_codigo"),
     )
 
 
-def criar_caso(cliente_id: str, relato: str) -> CasoDetalhe:
+def criar_caso(cliente_id: str, relato: str, nome_vitima=None, idade_vitima=None, canal_entrada=None) -> CasoDetalhe:
     """Fluxo do POST /casos (passos 2 a 7). Lança ErroIA se a IA falhar em todas as tentativas."""
     registro = extrair(relato, datetime.now(FUSO))
-    caso = db.repo.inserir_caso(cliente_id, relato, registro.model_dump(mode="json"), registro.contato.roteiro_resumo)
+    caso = db.repo.inserir_caso(cliente_id, relato, registro.model_dump(mode="json"), registro.contato.roteiro_resumo,
+                                nome_vitima=nome_vitima, idade_vitima=idade_vitima, canal_entrada=canal_entrada)
     _ligar_por_indicadores(caso["id"], registro)
     _ligar_por_roteiro(caso["id"], registro)
-    return _montar_detalhe(caso)
+    detalhe = _montar_detalhe(caso)
+    distintos = {}
+    for ligacao in detalhe.ligacoes:
+        if ligacao.rede:
+            distintos.setdefault(ligacao.caso_id, ligacao.rede)
+    if distintos:
+        codigo = Counter(distintos.values()).most_common(1)[0][0]
+        db.repo.atualizar_rede(caso["id"], codigo)
+        detalhe.rede = codigo
+    from app import redes
+    redes._cache.clear()
+    return detalhe
+
+
+def listar_casos(cliente_id: str) -> list[ItemCaixa]:
+    linhas = db.repo.casos_do_cliente(cliente_id)
+    ids = [c["id"] for c in linhas]
+    ligados = defaultdict(set)
+    for lig in db.repo.ligacoes_dos_casos(ids):
+        a, b = lig["caso_origem"], lig["caso_destino"]
+        ligados[a].add(b)
+        ligados[b].add(a)
+    return [ItemCaixa(caso_id=c["id"], caso_id_curto=c["id"][:6], nome_vitima=c.get("nome_vitima"),
+                      canal_entrada=c.get("canal_entrada"), criado_em=c["criado_em"],
+                      tipologia=RegistroCaso.model_validate(c["registro"]).contato.tipologia,
+                      valor=RegistroCaso.model_validate(c["registro"]).dinheiro.valor,
+                      n_ligacoes=len(ligados[c["id"]]), rede=c.get("rede_codigo")) for c in linhas]
 
 
 def conferir_dono(caso_id: str, cliente_id: str) -> dict:

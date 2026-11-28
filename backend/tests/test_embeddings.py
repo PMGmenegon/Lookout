@@ -284,7 +284,7 @@ def test_loader_com_todas_as_ligacoes_sai_com_zero(monkeypatch):
     curtos = {}
 
     def enviar(url, cliente_id, relato, timeout):
-        rid = next(r["id"] for r in carregar_demo.json.loads(carregar_demo.SEED.read_text())["relatos"]
+        rid = next(r["id"] for r in carregar_demo.json.loads(carregar_demo.SEED.read_text(encoding="utf-8"))["relatos"]
                    if r["relato"] == relato)
         curtos[rid] = f"c{len(curtos):05d}"
         ligs = {"central-2": [("central-1", "telefone")], "investimento-cpf": [("central-1", "chave_pix")]}.get(rid, [])

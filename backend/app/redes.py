@@ -1,132 +1,126 @@
-"""Rede de casos de uma quadrilha: busca em largura nas ligações e privacidade (Pessoa 2)."""
+"""Rede de casos de uma quadrilha e privacidade entre clientes."""
 
+import hashlib
 import time
+from collections import Counter, defaultdict, deque
 from datetime import datetime
 
 from app import casos, db
 from app.ia.extracao import FUSO
-from app.schemas import CasoRede, Indicador, Rede, RegistroCaso
+from app.ia.normalizacao import chave_de_vinculo, telefone_de_vinculo
+from app.schemas import CasoRede, Indicador, LigacaoRoteiro, Rede, RedeResumo, RegistroCaso
 
-MAX_CASOS = 200
 CACHE_S = 30
 _cache: dict[tuple[str, str], tuple[float, Rede]] = {}
-OUTRA = "Outra instituição"
 
 
-def _outro(ligacao: dict, caso_id: str) -> str:
-    return ligacao["caso_destino"] if ligacao["caso_origem"] == caso_id else ligacao["caso_origem"]
+class RedeNaoEncontrada(Exception):
+    pass
 
 
-def _niveis(origem: str) -> tuple[dict[str, int], dict[str, tuple[str, float]]]:
-    """Nível 1 a 3 pela distância nas ligações exatas; nível 4 para quem só entra pelo roteiro (e a cadeia dele)."""
-    nivel, fronteira, roteiros = {origem: 1}, [origem], []
-    while fronteira and len(nivel) < MAX_CASOS:
-        proxima = []
-        ligacoes = db.repo.ligacoes_dos_casos(fronteira)
-        for atual in fronteira:
-            for l in ligacoes:
-                if atual not in (l["caso_origem"], l["caso_destino"]):
-                    continue
-                if l["motivo"] == "roteiro":
-                    roteiros.append((atual, _outro(l, atual), l["score"]))
-                elif _outro(l, atual) not in nivel:
-                    nivel[_outro(l, atual)] = min(nivel[atual] + 1, 3)
-                    proxima.append(_outro(l, atual))
-        fronteira = proxima
-    similar = {}
-    for dentro, fora, score in roteiros:
-        if fora not in nivel and score > similar.get(fora, ("", 0.0))[1]:
-            similar[fora] = (dentro, score)
-    # Quem entrou só pelo roteiro traz junto os casos dos seus telefones e chaves (também nível 4):
-    # um relato com telefone novo e roteiro conhecido mostra a rede inteira. Roteiro de roteiro não conta.
-    fronteira = list(similar)
-    for i in fronteira:
-        nivel[i] = 4
-    while fronteira and len(nivel) < MAX_CASOS:
-        proxima = []
-        for l in db.repo.ligacoes_dos_casos(fronteira):
-            for a, b in ((l["caso_origem"], l["caso_destino"]), (l["caso_destino"], l["caso_origem"])):
-                if l["motivo"] != "roteiro" and a in fronteira and b not in nivel:
-                    nivel[b] = 4
-                    proxima.append(b)
-        fronteira = proxima
-    return nivel, similar
-
-
-def _momento(caso: dict, registro: RegistroCaso) -> datetime:
-    quando = registro.dinheiro.data_hora or datetime.fromisoformat(str(caso["criado_em"]).replace("Z", "+00:00"))
-    return quando.astimezone(FUSO) if quando.tzinfo else quando
-
-
-def montar_rede(caso_id: str, cliente_id: str) -> Rede:
-    """Fluxo do GET /redes/{caso_id}. Lança CasoNaoEncontrado se o caso não for do cliente.
-
-    A tela pede rede, dossiê e ações em sequência; o cache curto evita refazer a busca a cada uma.
-    """
-    agora = time.monotonic()
-    guardada = _cache.get((caso_id, cliente_id))
-    if guardada and agora - guardada[0] < CACHE_S:
-        return guardada[1]
-    rede = _montar(caso_id, cliente_id)
-    _cache[(caso_id, cliente_id)] = (agora, rede)
+def metadados(codigo):
+    rede = next((r for r in db.repo.listar_redes() if r["codigo"] == codigo), None)
+    if rede is None:
+        raise RedeNaoEncontrada
     return rede
 
 
-def _montar(caso_id: str, cliente_id: str) -> Rede:
-    casos.conferir_dono(caso_id, cliente_id)
-    nivel, similar = _niveis(caso_id)
-    linhas = {c["id"]: c for c in db.repo.obter_casos([*nivel, *similar])}
-    registros = {i: RegistroCaso.model_validate(c["registro"]) for i, c in linhas.items()}
+def _data(valor):
+    d = datetime.fromisoformat(str(valor).replace("Z", "+00:00"))
+    return d.astimezone(FUSO) if d.tzinfo else d.replace(tzinfo=FUSO)
 
-    de_cada = {i: casos.vinculos(r) for i, r in registros.items()}
-    contas = {
-        i["valor"]: i["conta_cliente_id"]
-        for i in db.repo.indicadores_por_valor(list({v for d in de_cada.values() for v in d}))
-    }
-    indicadores: dict[str, Indicador] = {}
 
-    def indicador(caso: str, valor: str | None, tipo: str) -> str | None:
-        """Chave Pix que é telefone vira o mesmo nó do telefone de contato, como na ligação."""
-        if not valor:
-            return None
-        vinculo, tipo = next(((v, m) for v, (m, bruto) in de_cada[caso].items() if bruto == valor), (None, tipo))
-        no = casos._no_indicador(tipo, valor)
-        propria = tipo == "chave_pix" and contas.get(vinculo) == cliente_id
-        label = f"Conta na {casos.CLIENTES[cliente_id]} · {casos.mascarar_chave(valor)}" if propria else no["label"]
-        indicadores.setdefault(no["id"], Indicador(id=no["id"], tipo=tipo, label=label, conta_propria=propria))
-        return no["id"]
+def _id(vinculo):
+    return ("t:" if vinculo.startswith("telefone:") else "k:") + hashlib.sha1(vinculo.encode()).hexdigest()[:12]
 
+
+def montar_rede(codigo: str, cliente_id: str) -> Rede:
+    agora = time.monotonic()
+    guardada = _cache.get((codigo, cliente_id))
+    if guardada and agora - guardada[0] < CACHE_S:
+        return guardada[1]
+    rede = _montar(codigo, cliente_id)
+    _cache[(codigo, cliente_id)] = (agora, rede)
+    return rede
+
+
+def _montar(codigo, cliente_id):
+    meta = metadados(codigo)
+    linhas = db.repo.casos_da_rede(codigo)
+    por_id = {c["id"]: c for c in linhas}
+    ligacoes = [l for l in db.repo.ligacoes_dos_casos(list(por_id))
+                if l["caso_origem"] in por_id and l["caso_destino"] in por_id]
+    adj = defaultdict(set)
+    roteiros = {}
+    for l in ligacoes:
+        a, b = l["caso_origem"], l["caso_destino"]
+        if l["motivo"] == "roteiro":
+            par = tuple(sorted((a, b)))
+            roteiros[par] = max(l["score"], roteiros.get(par, 0))
+        else:
+            adj[a].add(b)
+            adj[b].add(a)
+    proprios_novos = [c for c in linhas if c["cliente_id"] == cliente_id and c.get("carga_ref") is None]
+    proprios_exatos = [c for c in proprios_novos if adj[c["id"]]]
+    com_ligacao = [c for c in linhas if adj[c["id"]]]
+    if proprios_exatos:
+        raiz = min(proprios_exatos, key=lambda c: _data(c["criado_em"]))["id"]
+    elif proprios_novos:
+        raiz = max(proprios_novos, key=lambda c: _data(c["criado_em"]))["id"]
+    elif com_ligacao:
+        raiz = max(com_ligacao, key=lambda c: _data(c["criado_em"]))["id"]
+    elif linhas:
+        raiz = max(linhas, key=lambda c: _data(c["criado_em"]))["id"]
+    else:
+        raiz = ""
+    niveis = {raiz: 1} if raiz else {}
+    fila = deque([raiz] if raiz else [])
+    while fila:
+        atual = fila.popleft()
+        for outro in sorted(adj[atual]):
+            if outro not in niveis:
+                niveis[outro] = min(3, niveis[atual] + 1)
+                fila.append(outro)
+    registros = {i: RegistroCaso.model_validate(c["registro"]) for i, c in por_id.items()}
+    vinculos = {i: casos.vinculos(r) for i, r in registros.items()}
+    contagem = Counter(v for vs in vinculos.values() for v in vs)
+    contas = {i["valor"]: i["conta_cliente_id"] for i in db.repo.indicadores_por_valor(list(contagem))}
+    executadas = {e["acao_id"] for e in db.repo.execucoes_da_rede(codigo, cliente_id)}
+    indicadores = {}
+    for i, vs in vinculos.items():
+        for vinculo, (tipo, valor) in vs.items():
+            if contagem[vinculo] < 2 and i != raiz:
+                continue
+            propria = contas.get(vinculo) == cliente_id
+            contido = ("tels" if tipo == "telefone" else "bloqueio" if propria else "dict") in executadas
+            indicadores[_id(vinculo)] = Indicador(id=_id(vinculo), tipo=tipo,
+                                                  rotulo=casos.mascarar(tipo, valor) or "****",
+                                                  conta_propria=propria, contido=contido)
+    hoje = datetime.now(FUSO).date()
     lista = []
-    for i, c in linhas.items():
-        r, proprio = registros[i], c["cliente_id"] == cliente_id
-        quando = _momento(c, r)
-        lista.append(
-            CasoRede(
-                id=i,
-                proprio=proprio,
-                dia=quando.date(),
-                hora=quando.hour,
-                tipologia=r.contato.tipologia,
-                valor=r.dinheiro.valor if proprio else None,
-                idade_vitima=c.get("idade_vitima") if proprio else None,
-                telefone_id=indicador(i, r.contato.telefone, "telefone"),
-                chave_id=indicador(i, r.dinheiro.chave_pix, "chave_pix"),
-                nivel=nivel.get(i, 4),
-                roteiro_similar_a=similar[i][0] if i in similar else None,
-                similaridade=similar[i][1] if i in similar else None,
-                instituicao=casos.CLIENTES[cliente_id] if proprio else OUTRA,
-            )
-        )
-    lista.sort(key=lambda c: (c.nivel, c.dia, c.hora, c.id))
+    for c in linhas:
+        i, r = c["id"], registros[c["id"]]
+        proprio = c["cliente_id"] == cliente_id
+        tel = telefone_de_vinculo(r.contato.telefone)
+        chave = chave_de_vinculo(r.dinheiro.chave_pix, r.dinheiro.tipo_chave)
+        lista.append(CasoRede(id=i, proprio=proprio, dia=max(0, min(18, 18 - (hoje - _data(c["criado_em"]).date()).days)),
+                              criado_em=_data(c["criado_em"]), tipologia=r.contato.tipologia, nivel=niveis.get(i, 4),
+                              telefone_id=_id(tel) if tel else None, chave_id=_id(chave) if chave else None,
+                              valor=r.dinheiro.valor if proprio else None,
+                              nome_vitima=c.get("nome_vitima") if proprio else None,
+                              idade_vitima=c.get("idade_vitima") if proprio else None))
+    lista.sort(key=lambda c: (c.nivel, c.criado_em, c.id))
+    status = ("contida" if len(executadas) >= 8 else "em contenção" if len(executadas) >= 5
+              else "crescendo" if any(c.dia >= 17 for c in lista) else "ativa")
+    return Rede(codigo=codigo, nome=meta["nome"], titulo=meta["titulo"], status=status, caso_raiz=raiz,
+                roteiro=meta["roteiro"], casos=lista, indicadores=list(indicadores.values()),
+                roteiros=[LigacaoRoteiro(a=a, b=b, score=score) for (a, b), score in roteiros.items()])
 
-    # O caso criado pela API não tem código; herda o da rede em que entrou.
-    origem = next((c for c in [linhas[caso_id], *linhas.values()] if c.get("rede_codigo")), linhas[caso_id])
-    tipologia = registros[caso_id].contato.tipologia.value.replace("_", " ")
-    return Rede(
-        id=origem.get("rede_codigo") or f"LK-{caso_id[:4].upper()}",
-        titulo=origem.get("rede_titulo") or tipologia,
-        caso_origem=caso_id,
-        casos=lista,
-        indicadores=list(indicadores.values()),
-        roteiro_resumo=registros[caso_id].contato.roteiro_resumo,
-    )
+
+def listar_redes(cliente_id):
+    resultado = []
+    for meta in db.repo.listar_redes():
+        rede = montar_rede(meta["codigo"], cliente_id)
+        resultado.append(RedeResumo(codigo=rede.codigo, nome=rede.nome, titulo=rede.titulo,
+                                    status=rede.status, n_casos=len(rede.casos)))
+    return resultado

@@ -31,7 +31,7 @@ Esta seção é separada do percurso acima e **não é necessária para a demo**
 **O que ela exige:**
 
 - uma `GEMINI_API_KEY` válida;
-- um projeto Supabase com pgvector, com `backend/sql/001_schema.sql` e `backend/sql/002_roteiro.sql` aplicados, e as variáveis do Supabase preenchidas no `backend/.env`.
+- um projeto Supabase com pgvector, com `backend/sql/001_schema.sql`, `002_roteiro.sql` e `003_integracao.sql` aplicados, e as variáveis do Supabase preenchidas no `backend/.env`.
 
 **Como o `POST /casos` falha quando algo falta** (a ordem é: extração → gravação do caso → gravação das ligações):
 
@@ -70,14 +70,11 @@ O script envia os relatos na ordem do campo `ordem` para o `POST /casos` e impri
 
 Para a ligação por roteiro aparecer, ligue `LLM_EMBEDDINGS_ATIVO=1` no `backend/.env`. O texto enviado ao embedding é o fingerprint da ficha, só com rótulos (canal, tipo de golpe, quem o golpista finge ser e ação pedida), nunca o resumo livre. O limiar só foi medido com o seed sintético, então ligue apenas com esses dados (veja [`docs/ia.md`](docs/ia.md)).
 
-### Limitação conhecida: frontend ligado à API real
+### Frontend ligado à API real
 
-**O frontend ainda não funciona ligado à API real.** Com o modo simulado desligado (`VITE_USE_MOCK=false`):
-
-- a listagem de casos chama `GET /casos`, que o backend não tem (só existe `POST /casos`), e responde **405**;
-- o `cliente_id` padrão do frontend (`VITE_CLIENTE_ID`, padrão `citibank`) não está entre os clientes aceitos pelo backend (`fintech_a` e `fintech_b`) e é recusado com **422**.
-
-Para a demo, use o modo simulado. A API real pode ser exercitada pelo `carregar_demo.py` ou pela documentação interativa em `/docs`.
+Para usar `VITE_USE_MOCK=false`, carregue `dados/redes.json` com `python -m scripts.carregar_base`
+no diretório `backend/`. O frontend usa `citibank` como cliente padrão. Veja
+[`docs/integracao.md`](docs/integracao.md) para as etapas completas e a alternativa em memória.
 
 ## Variáveis de ambiente da IA
 

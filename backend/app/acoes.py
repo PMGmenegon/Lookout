@@ -3,13 +3,15 @@
 Nenhuma ação chama sistema externo. O Lookout prepara documento e checklist; quem executa é o cliente.
 """
 
-from datetime import datetime, timezone
-
 from app import casos, db, redes
 from app.schemas import Acao, Execucao, Rede, RegistroCaso
 
 
 class AcaoInvalida(Exception):
+    pass
+
+
+class PassosIncompletos(Exception):
     pass
 
 
@@ -33,7 +35,7 @@ def fatos(rede: Rede, cliente_id: str) -> dict:
     recebido = sum(RegistroCaso.model_validate(l["registro"]).dinheiro.valor or 0 for l in linhas)
     return {
         "cliente": casos.CLIENTES[cliente_id],
-        "origem": next(c for c in rede.casos if c.id == rede.caso_origem),
+        "origem": next(c for c in rede.casos if c.id == rede.caso_raiz),
         "proprios": proprios,
         "total_proprio": sum(c.valor or 0 for c in proprios),
         "outros": len(rede.casos) - len(proprios),
@@ -49,19 +51,21 @@ def _por_indicador(rede: Rede, indicadores, campo: str) -> str:
     linhas = []
     for i in indicadores:
         n = len([c for c in rede.casos if getattr(c, campo) == i.id])
-        linhas.append(f"{i.label}  · {_n(n, 'caso', 'casos')}")
+        linhas.append(f"{i.rotulo}  · {_n(n, 'caso', 'casos')}")
     return "\n".join(linhas) or "Nenhum indicador na rede."
 
 
-def montar_acoes(caso_id: str, cliente_id: str) -> list[Acao]:
-    """Fluxo do GET /redes/{caso_id}/acoes."""
-    rede = redes.montar_rede(caso_id, cliente_id)
+def montar_acoes(codigo: str, cliente_id: str) -> list[Acao]:
+    """Fluxo do GET /redes/{codigo}/acoes."""
+    rede = redes.montar_rede(codigo, cliente_id)
+    if not rede.casos:
+        return []
     f = fatos(rede, cliente_id)
     cli, origem = f["cliente"], f["origem"]
     n_casos, n_tel, n_ch, n_contas = len(rede.casos), len(f["telefones"]), len(f["chaves"]), len(f["contas"])
-    chave = next((i.label for i in f["chaves"] if i.id == origem.chave_id), "chave não informada")
+    chave = next((i.rotulo for i in f["chaves"] if i.id == origem.chave_id), "chave não informada")
     valor = reais(origem.valor) if origem.valor else "valor não informado"
-    contas_txt = ", ".join(i.label for i in f["contas"])
+    contas_txt = ", ".join(i.rotulo for i in f["contas"])
     resumo_rede = (
         f"{_n(n_casos, 'caso', 'casos')}, {len(f['proprios'])} da {cli} ({reais(f['total_proprio'])}) "
         f"e {f['outros']} de outras instituições"
@@ -82,7 +86,7 @@ def montar_acoes(caso_id: str, cliente_id: str) -> list[Acao]:
                      ("Suspender novas chaves Pix nas contas", f"DICT · canal da {cli}"),
                      ("Abrir caso de PLD com o dossiê anexado", "Sistema de PLD")),
             documento={"titulo": "Parecer de bloqueio", "corpo": (
-                f"Rede {rede.id} · {rede.titulo}\nContas: {contas_txt}\n"
+                f"Rede {rede.codigo} · {rede.titulo}\nContas: {contas_txt}\n"
                 f"Indício: receberam {recebido} de {n_lar} da rede.\n"
                 "Decisão: bloqueio cautelar e encaminhamento a PLD.")},
         ))
@@ -96,8 +100,8 @@ def montar_acoes(caso_id: str, cliente_id: str) -> list[Acao]:
                  ("Acompanhar a análise da recebedora (até 7 dias)", "Fila MED"),
                  ("Avisar a vítima do protocolo e do prazo", "Atendimento")),
         documento={"titulo": "Resumo da notificação", "corpo": (
-            f"Tipo: fraude · {origem.tipologia.value.replace('_', ' ')}\nValor: {valor} · {origem.dia:%d/%m}\n"
-            f"Chave recebedora: {chave}\nContexto: caso ligado à rede {rede.id} ({resumo_rede}).\n"
+            f"Tipo: fraude · {origem.tipologia.value.replace('_', ' ')}\nValor: {valor} · {origem.criado_em:%d/%m}\n"
+            f"Chave recebedora: {chave}\nContexto: caso ligado à rede {rede.codigo} ({resumo_rede}).\n"
             "Evidência: relato do cliente, ficha estruturada, indicadores em comum.")},
     ))
     acoes.append(dict(
@@ -131,10 +135,10 @@ def montar_acoes(caso_id: str, cliente_id: str) -> list[Acao]:
                  ("Gerar o arquivo de marcação no formato do DICT", "Lookout"),
                  (f"Enviar as marcações pelo canal DICT da {cli}", f"DICT · canal da {cli}"),
                  ("Guardar o protocolo de cada marcação", "Lookout")),
-        documento={"titulo": f"Marcações · rede {rede.id}", "corpo": _por_indicador(rede, f["chaves"], "chave_id")},
+        documento={"titulo": f"Marcações · rede {rede.codigo}", "corpo": _por_indicador(rede, f["chaves"], "chave_id")},
     ))
     if f["outros"]:
-        tels = "\n".join("  " + i.label for i in f["telefones"])
+        tels = "\n".join("  " + i.rotulo for i in f["telefones"])
         acoes.append(dict(
             id="rc6", grupo="macro", efeito="inst", disponibilidade="hoje",
             titulo="Compartilhar indícios com as outras instituições afetadas",
@@ -145,8 +149,8 @@ def montar_acoes(caso_id: str, cliente_id: str) -> list[Acao]:
                      ("Enviar pela solução de compartilhamento da RC6", "Plataforma RC6"),
                      ("Registrar o envio e o retorno de cada instituição", "Lookout")),
             documento={"titulo": "Pacote de indícios", "corpo": (
-                f"Rede {rede.id} · {rede.titulo}\nNúmeros ({n_tel}):\n{tels}\nChaves: {n_ch} (ver marcações)\n"
-                f"Roteiro: {rede.roteiro_resumo}\nSem dados pessoais de vítimas.")},
+                f"Rede {rede.codigo} · {rede.titulo}\nNúmeros ({n_tel}):\n{tels}\nChaves: {n_ch} (ver marcações)\n"
+                f"Roteiro: {rede.roteiro}\nSem dados pessoais de vítimas.")},
         ))
     if n_contas:
         acoes.append(dict(
@@ -161,7 +165,7 @@ def montar_acoes(caso_id: str, cliente_id: str) -> list[Acao]:
             documento={"titulo": "Rascunho da comunicação", "corpo": (
                 f"Operações atípicas em {_n(n_contas, 'conta', 'contas')}: {contas_txt}.\n"
                 f"Recebimento de {_n(len(f['laranja']), 'Pix', 'Pix')} de vítimas de golpe, total {reais(f['recebido'])}.\n"
-                f"Contas ligadas à rede {rede.id} por indicadores em comum.\nAnexo: dossiê Lookout {rede.id}.")},
+                f"Contas ligadas à rede {rede.codigo} por indicadores em comum.\nAnexo: dossiê Lookout {rede.codigo}.")},
         ))
     acoes.append(dict(
         id="policia", grupo="macro", efeito="policia", disponibilidade="roadmap",
@@ -173,14 +177,14 @@ def montar_acoes(caso_id: str, cliente_id: str) -> list[Acao]:
                  ("Jurídico envia à delegacia de crimes cibernéticos", "Jurídico"),
                  ("Responder ofícios e ordens judiciais com o dossiê", "Jurídico")),
         documento={"titulo": "Relatório de inteligência", "corpo": (
-            f"Rede {rede.id}: {resumo_rede}.\nPadrão: {rede.roteiro_resumo}\n"
+            f"Rede {rede.codigo}: {resumo_rede}.\nPadrão: {rede.roteiro}\n"
             f"Indicadores: {_n(n_tel, 'número', 'números')}, {_n(n_ch, 'chave', 'chaves')}, "
             f"{_n(n_contas, 'conta', 'contas')} na {cli}.\n"
             "Pedido: investigação e, se cabível, quebra de sigilo das contas e linhas.")},
     ))
     if n_tel:
         acoes.append(dict(
-            id="operadora", grupo="macro", efeito="tels", disponibilidade="roadmap",
+            id="tels", grupo="macro", efeito="tels", disponibilidade="roadmap",
             titulo=f"Pedir às operadoras a derrubada de {_n(n_tel, 'número', 'números')}",
             porque="O número é o que a quadrilha mais repete. Derrubá-lo corta o contato com as próximas vítimas.",
             quem="Fraude + operadoras", prazo="Roadmap", base="Acordos de cooperação com operadoras",
@@ -189,16 +193,49 @@ def montar_acoes(caso_id: str, cliente_id: str) -> list[Acao]:
                      ("Acompanhar o retorno de cada número", "Lookout")),
             documento={"titulo": "Lista de números", "corpo": _por_indicador(rede, f["telefones"], "telefone_id")},
         ))
+    extras = redes.metadados(codigo).get("extras") or {}
+    publico = extras.get("publico") or {}
+    horas = extras.get("horas") or []
+    execucoes = {e["acao_id"]: e for e in db.repo.execucoes_da_rede(codigo, cliente_id)}
+    for acao in acoes:
+        documento = acao.pop("documento")
+        tela = documento.get("tela")
+        if tela:
+            detalhe = extras.get(tela) or {}
+            acao["documento_titulo"] = detalhe.get("valor" if tela == "pix" else "titulo") or "Aviso de segurança"
+            acao["documento"] = detalhe.get("texto") or "Esta rede está ligada a relatos de golpe."
+            if tela == "push" and publico:
+                acao["titulo"] = f"Avisar {publico.get('n', 0):,} clientes no perfil-alvo".replace(",", ".")
+                acao["porque"] = f"Clientes com perfil {publico.get('desc', 'das vítimas')} podem ser avisados."
+                if horas:
+                    acao["prazo"] = f"Antes das {horas[0]}h"
+        else:
+            acao["documento_titulo"] = documento.get("titulo")
+            acao["documento"] = documento.get("corpo")
+        acao["tela"] = tela
+        acao["executada_em"] = execucoes.get(acao["id"], {}).get("executada_em")
     return [Acao.model_validate(a) for a in acoes]
 
 
-def registrar_execucao(acao_id: str, caso_id: str, cliente_id: str, analista: str, passos: list[bool]) -> Execucao:
+def registrar_execucao(acao_id: str, codigo: str, cliente_id: str, analista: str, passos: list[bool]) -> Execucao:
     """Fluxo do POST /acoes/{acao_id}/execucoes: só grava o registro de decisões."""
-    acao = next((a for a in montar_acoes(caso_id, cliente_id) if a.id == acao_id), None)
+    acao = next((a for a in montar_acoes(codigo, cliente_id) if a.id == acao_id), None)
     if acao is None or len(passos) != len(acao.passos):
         raise AcaoInvalida
-    linha = db.repo.inserir_execucao(
-        {"rede_caso": caso_id, "acao_id": acao_id, "cliente_id": cliente_id, "analista": analista, "passos": passos}
-    )
-    quando = linha.get("executada_em") or datetime.now(timezone.utc).isoformat()
-    return Execucao(acao_id=acao_id, analista=analista, executada_em=quando, passos_marcados=passos)
+    if not all(passos):
+        raise PassosIncompletos
+    existente = next((e for e in db.repo.execucoes_da_rede(codigo, cliente_id) if e["acao_id"] == acao_id), None)
+    if existente:
+        return Execucao(id=existente["id"], rede=codigo, acao_id=acao_id, analista=existente["analista"],
+                        executada_em=existente["executada_em"])
+    try:
+        linha = db.repo.inserir_execucao(
+            {"rede_codigo": codigo, "acao_id": acao_id, "cliente_id": cliente_id, "analista": analista, "passos": passos}
+        )
+    except Exception:
+        linha = next((e for e in db.repo.execucoes_da_rede(codigo, cliente_id) if e["acao_id"] == acao_id), None)
+        if linha is None:
+            raise
+    redes._cache.clear()
+    return Execucao(id=linha["id"], rede=codigo, acao_id=acao_id, analista=linha["analista"],
+                    executada_em=linha["executada_em"])
