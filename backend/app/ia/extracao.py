@@ -525,6 +525,15 @@ def montar_registro(s: SaidaLLM, relato: str) -> RegistroCaso:
     def conf(v, presente: bool, teto: float = 1.0) -> float:
         return round(min(v, teto), 2) if presente else 0.0
 
+    # Indicador com confiança final 0 não vira indicador: chave_de_vinculo()/telefone_de_vinculo() (usados
+    # pelo casos.py para ligar casos com score 1,0) nunca recebem algo em que a própria IA não confia.
+    if telefone and conf(c.telefone, True, min(teto_tel, 1.0)) == 0:
+        log.warning("IA: telefone com confiança 0; descartado")
+        telefone = tel_bruto = None
+    if chave and conf(c.chave_pix, True, teto_chave) == 0:
+        log.warning("IA: chave_pix com confiança 0; descartada")
+        chave, tipo_chave = None, TipoChave.desconhecida
+
     return RegistroCaso(
         contato=Contato(
             telefone=telefone,
