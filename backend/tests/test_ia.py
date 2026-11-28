@@ -857,3 +857,60 @@ def test_log_do_provedor_so_tem_codigo_numerico_e_status_conhecido(monkeypatch, 
     linhas = [r.getMessage() for r in caplog.records if "falha no" in r.getMessage()]
     assert linhas and all(linha.endswith(": " + esperado) for linha in linhas)
     assert MARCADOR not in caplog.text
+
+
+# ---------------- 2ª revisão PR #8 — 1: vínculo só com evidência positiva do papel ----------------
+@pytest.mark.parametrize(
+    "relato,valor",
+    [
+        ("Na conversa ele pediu meu CPF: 529.982.247-25. Paguei via Pix para outra pessoa.", "52998224725"),  # indireto
+        ("O (83) 99111-2222 é o meu número", "(83) 99111-2222"),  # posse depois do token
+        ("O (83) 99111-2222 é o meu número. Paguei via Pix para outra pessoa.", "83991112222"),
+        ("Anotei aqui: 529.982.247-25.", "529.982.247-25"),  # sem nenhuma evidência de papel
+        ("ele falou que meu CPF era 529.982.247-25 e pediu confirmação", "52998224725"),  # indireto
+    ],
+)
+def test_sem_evidencia_positiva_do_papel_nao_gera_vinculo(monkeypatch, relato, valor):
+    responder(monkeypatch, saida(telefone_golpista=valor, telefone_trecho=relato, chave_pix=valor,
+                                 chave_pix_trecho=relato, confianca=dict(SAIDA_MARIA["confianca"])))
+    r = extracao.extrair(relato, HOJE)
+    assert _vinculos(r) == (None, None)
+    assert r.confianca.telefone == 0 and r.confianca.chave_pix == 0
+
+
+@pytest.mark.parametrize(
+    "relato",
+    [
+        "Ele disse: 'Meu CPF é 529.982.247-25, faça o Pix aqui'",
+        "Ele disse: “Meu CPF é 529.982.247-25, faça o Pix aqui”",
+        "— Meu CPF é 529.982.247-25, faça o Pix aqui, disse ele.",
+    ],
+)
+def test_discurso_direto_do_golpista_mantem_vinculo(monkeypatch, relato):
+    r = _extrair_chave(monkeypatch, relato, "52998224725", trecho="Meu CPF é 529.982.247-25")
+    assert _vinculos(r)[1] == "cpf:52998224725"
+
+
+def test_destino_na_mesma_narrativa_que_dado_da_vitima(monkeypatch):
+    relato = ("Na conversa ele pediu meu CPF: 529.982.247-25. Depois mandei o Pix para a chave golpe@exemplo.com. "
+              "O (83) 99111-2222 é o meu número, e ele ligou do (81) 98765-4321.")
+    vitima = saida(telefone_golpista="(83) 99111-2222", chave_pix="529.982.247-25", confianca=dict(SAIDA_MARIA["confianca"]))
+    destino = saida(telefone_golpista="(81) 98765-4321", chave_pix="golpe@exemplo.com", confianca=dict(SAIDA_MARIA["confianca"]))
+    responder(monkeypatch, vitima)
+    assert _vinculos(extracao.extrair(relato, HOJE)) == (None, None)
+    responder(monkeypatch, destino)
+    assert _vinculos(extracao.extrair(relato, HOJE)) == ("telefone:+5581987654321", "email:golpe@exemplo.com")
+
+
+@pytest.mark.parametrize(
+    "relato,valor,vinculo",
+    [
+        ("o vendedor me mandou o pix aleatório " + UUID_RELATO, UUID_RELATO, f"aleatoria:{UUID_RELATO}"),
+        ("a conta de 529.982.247-25 recebeu", "52998224725", "cpf:52998224725"),
+        ("o (81) 98765-4321 é o número dele", "(81) 98765-4321", "telefone:+5581987654321"),
+        ("um cara no whats +55 21 97777-6666 me chamou", "+55 21 97777-6666", "telefone:+5521977776666"),
+    ],
+)
+def test_pistas_positivas_de_papel(monkeypatch, relato, valor, vinculo):
+    r = _extrair_chave(monkeypatch, relato, valor, trecho=relato)
+    assert _vinculos(r)[1] == vinculo

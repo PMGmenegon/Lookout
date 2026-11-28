@@ -175,13 +175,29 @@ _POSSE_VITIMA = re.compile(
     r"(?:\s+(?:pessoal|de\s+contato))?\s*(?:é|e|eh|:|=|-)?\s*(?:o\s+)?\(?\s*$",
     re.IGNORECASE,
 )
-# A frase de posse é fala citada de outra pessoa (o golpista): aspas ou verbo de fala na 3ª pessoa.
-_FALA_CITADA = re.compile(
-    r"[\"“”«»]|\b(?:diz|disse|dizendo|falou|falando|fala|escreveu|mandou|respondeu|afirmou|pediu|"
-    r"passou|informou|mandando|escrevendo)\b",
+# Troca de falante só com discurso direto real: aspas, travessão de fala, "disse:".
+# ("ele pediu meu CPF" é discurso indireto: o CPF continua sendo da vítima.)
+_DISCURSO_DIRETO = re.compile(
+    r"[\"“”«»]|(?:^|[\s:])'|(?:^|\s)[—–]|\b(?:disse|diz|falou|escreveu|respondeu|mandou|afirmou|perguntou)\s*:",
     re.IGNORECASE,
 )
 _FALA_DA_VITIMA = re.compile(r"\beu\s+(?:disse|falei|escrevi|mandei|respondi|passei|informei)\b", re.IGNORECASE)
+# "O (83) 99111-2222 é o meu número": posse da vítima DEPOIS do token.
+_POSSE_DEPOIS = re.compile(r"\s*[,)]?\s*(?:é|e|eh|era|:)\s+(?:o\s+|a\s+)?(?:meu|minha)\b", re.IGNORECASE)
+# Evidência positiva de que o identificador é do recebedor/golpista.
+_PISTA_ANTES = re.compile(
+    r"\b(?:pix|chave|key|transferi|transfer[êe]ncia|depositei|dep[óo]sito|paguei|mandei|enviei|from)\b"
+    r"|\bconta\s+(?:de|do|da)\b"
+    r"|\b(?:ligou|ligaram|ligando|chamou|chamaram|mensagem|msg|sms|recebi)\b"
+    r"|\b(?:no|pelo|via)\s+(?:whats\w*|zap|telegram)\b"
+    r"|\b(?:n[uú]mero|celular|telefone|whats\w*|cpf|cnpj|e-?mail|chave)\s+(?:dele|dela|do\s+golpista|da\s+golpista)\b",
+    re.IGNORECASE,
+)
+_PISTA_DEPOIS = re.compile(
+    r"\s*[,)]?\s*(?:(?:é|era)\s+(?:o|a)\s+)?(?:\w+\s+){0,2}(?:dele|dela|do\s+golpista|da\s+golpista|do\s+recebedor)\b",
+    re.IGNORECASE,
+)
+_FIM_DE_FRASE = re.compile(r"[.!?;\n](?=\s|$)")
 
 
 def _norm(texto: str) -> str:
@@ -323,31 +339,40 @@ def chave_dos_tokens(achados: list[Ocorrencia], relato: str) -> tuple[ChaveNorma
     return ChaveNormalizada(r.bruto, r.valor, TipoChave.desconhecida, None), len(validos) > 1
 
 
-def _posse_da_vitima(antes: str) -> bool:
-    m = _POSSE_VITIMA.search(antes)
-    if not m:
-        return False
-    # Só olha a frase atual (desde o último ponto/quebra de linha) antes de "meu número".
-    frase = re.split(r"[.!?\n]", antes[: m.start()])[-1]
-    if _FALA_DA_VITIMA.search(frase):
-        return True
-    return not _FALA_CITADA.search(frase)
+def _papel_da_ocorrencia(o: Ocorrencia, relato: str) -> str:
+    """'vitima', 'outro' (evidência positiva de recebedor/golpista) ou 'incerto' para UMA ocorrência."""
+    antes = relato[max(0, o.inicio - 80) : o.inicio]
+    depois = relato[o.fim : o.fim + 40]
+    frase = _FIM_DE_FRASE.split(antes)[-1]  # só a frase do token
+    posse = _POSSE_VITIMA.search(antes)
+    if posse:
+        fala = _FIM_DE_FRASE.split(antes[: posse.start()])[-1]
+        if _FALA_DA_VITIMA.search(fala):
+            return "vitima"  # eu disse "meu número é ..."
+        # Dentro de discurso direto do golpista ("Ele disse: 'Meu CPF é ...'"), a posse é dele.
+        return "outro" if _DISCURSO_DIRETO.search(fala) else "vitima"
+    if _POSSE_DEPOIS.match(depois):
+        return "outro" if _DISCURSO_DIRETO.search(frase) else "vitima"
+    if _PISTA_ANTES.search(frase) or _PISTA_DEPOIS.match(depois):
+        return "outro"
+    return "incerto"
 
 
 def papel_do_identificador(valor: str | None, relato: str) -> str | None:
     """Papel do identificador segundo o relato, olhando cada ocorrência (token inteiro):
-    "vitima"  -> toda ocorrência vem logo após posse da vítima ("meu telefone é ...");
-    "incerto" -> parte das ocorrências é posse da vítima e parte não;
-    "outro"   -> nenhuma ocorrência é posse da vítima;
+    "vitima"  -> toda ocorrência é posse da vítima ("meu telefone é ...", "... é o meu número");
+    "outro"   -> há evidência positiva perto de alguma ocorrência de que é do recebedor/golpista
+                 ("Pix para", "chave", "conta de", "ele ligou do", "número dele") e nenhuma é da vítima;
+    "incerto" -> mistura de vítima com outro, ou nenhuma evidência positiva;
     None      -> o identificador não está no relato.
     Só "outro" pode gerar vínculo."""
     achados = ocorrencias(valor, relato)
     if not achados:
         return None
-    da_vitima = [_posse_da_vitima(relato[max(0, o.inicio - 80) : o.inicio]) for o in achados]
-    if all(da_vitima):
-        return "vitima"
-    return "incerto" if any(da_vitima) else "outro"
+    papeis = [_papel_da_ocorrencia(o, relato) for o in achados]
+    if "vitima" in papeis:
+        return "vitima" if all(p == "vitima" for p in papeis) else "incerto"
+    return "outro" if "outro" in papeis else "incerto"
 
 
 def e_telefone_da_vitima(valor: str | None, relato: str) -> bool:
