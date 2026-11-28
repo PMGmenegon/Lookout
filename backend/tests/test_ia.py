@@ -417,3 +417,58 @@ def test_evidencia(valor, trecho, teto):
     from app.ia.normalizacao import evidencia
 
     assert evidencia(valor, trecho, RELATO_MARIA) == teto
+
+
+# ---------------- item 2 (ajuste): cada número do relato é comparado separadamente ----------------
+RELATO_NUMEROS = "Paguei dia 20/11/2026 14:12 pro pix 529.982.247-25 e ele ligou do 83 99812-0000"
+
+
+@pytest.mark.parametrize(
+    "valor,relato,teto",
+    [
+        ("99822472", RELATO_NUMEROS, 0.0),  # pedaço do meio do CPF
+        ("5299822472583", "pix 529.982.247-25 83 99812-0000", 0.0),  # CPF + DDD emendados
+        ("2011202683998120000", "dia 20/11/2026 83 99812-0000", 0.0),  # data + telefone emendados
+        ("20112026", "dia 20/11/2026 às 14h", 0.5),  # a data inteira é um número escrito (não é indicador)
+        ("83 99812-0000", RELATO_NUMEROS, 0.5),
+        ("+5583998120000", RELATO_NUMEROS, 0.5),
+        ("52998224725", RELATO_NUMEROS, 0.5),
+        ("8120000", RELATO_NUMEROS, 0.0),  # pedaço de dentro de um grupo ("99812-0000")
+        ("99812-0000", RELATO_NUMEROS, 0.5),  # o grupo está escrito assim (sem DDD) no relato
+    ],
+)
+def test_evidencia_compara_cada_numero_separado(valor, relato, teto):
+    from app.ia.normalizacao import evidencia
+
+    assert evidencia(valor, None, relato) == teto
+
+
+@pytest.mark.parametrize(
+    "relato",
+    [
+        'ele disse "meu WhatsApp é 11 98765 4321" e pediu o pix',
+        "o golpista falou: meu número é 11 98765 4321, pode chamar",
+        "mandou mensagem dizendo meu whats novo é 11 98765 4321",
+        "Ele: “meu celular é (11) 98765-4321”",
+    ],
+)
+def test_fala_citada_do_golpista_nao_e_telefone_da_vitima(relato):
+    from app.ia.normalizacao import e_telefone_da_vitima
+
+    assert e_telefone_da_vitima("11 98765 4321", relato) is False
+
+
+def test_vitima_contando_o_proprio_numero_continua_descartado():
+    from app.ia.normalizacao import e_telefone_da_vitima
+
+    relato = 'Ele pediu um contato. Eu disse "meu número é 83 98888-7777". Depois ligou do 81 98765-4321.'
+    assert e_telefone_da_vitima("83 98888-7777", relato) is True
+    assert e_telefone_da_vitima("81 98765-4321", relato) is False
+
+
+def test_extrair_mantem_telefone_citado_pelo_golpista(monkeypatch):
+    relato = 'Recebi mensagem, ele disse "meu WhatsApp é 11 98765 4321, sou seu filho" e pediu 2 mil.'
+    responder(monkeypatch, saida(telefone_golpista="11 98765 4321", telefone_trecho="meu WhatsApp é 11 98765 4321",
+                                 canal="whatsapp", tipologia="falso_parente", confianca=dict(SAIDA_MARIA["confianca"])))
+    r = extracao.extrair(relato, HOJE)
+    assert r.contato.telefone == "+5511987654321" and r.confianca.telefone == 0.97

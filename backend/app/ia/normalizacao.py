@@ -88,38 +88,60 @@ def limpar_roteiro(texto: str | None) -> str:
 # ---------------- evidência: o indicador que o LLM devolveu está mesmo no relato? ----------------
 _SEQ_NUMERICA = re.compile(r"\+?\d[\d\s().\-/]*\d")
 _SO_MASCARA = re.compile(r"[\d\s().+/-]+")
+_PEDACO_TELEFONE = re.compile(r"\+?\(?\d{1,5}\)?(?:-\d{4})?")  # "+55", "(83)", "9", "9812", "99812-0000"
+_MAX_GRUPOS = 6  # "+55 83 9 9812 0000" = 5 grupos separados por espaço
 # "Meu WhatsApp é (83) ...", "meu número: 83 ...": posse da VÍTIMA logo antes do número.
 _POSSE_VITIMA = re.compile(
     r"\b(?:meu|minha)\s+(?:n[uú]mero|telefone|tel|celular|cel|whats\w*|zap|contato)"
     r"(?:\s+(?:pessoal|de\s+contato))?\s*(?:é|e|eh|:|=|-)?\s*(?:o\s+)?\(?\s*$",
     re.IGNORECASE,
 )
+# A frase de posse é fala citada de outra pessoa (o golpista): aspas ou verbo de fala na 3ª pessoa.
+_FALA_CITADA = re.compile(
+    r"[\"“”«»]|\b(?:diz|disse|dizendo|falou|falando|fala|escreveu|mandou|respondeu|afirmou|pediu|"
+    r"passou|informou|mandando|escrevendo)\b",
+    re.IGNORECASE,
+)
+_FALA_DA_VITIMA = re.compile(r"\beu\s+(?:disse|falei|escrevi|mandei|respondi|passei|informei)\b", re.IGNORECASE)
 
 
 def _norm(texto: str) -> str:
     return re.sub(r"\s+", " ", texto).strip().casefold()
 
 
-def _variantes_digitos(valor: str) -> set[str]:
-    d = re.sub(r"\D", "", valor)
-    variantes = {d, d.lstrip("0")}
-    if d.startswith("55") and len(d) in (12, 13):
-        variantes.add(d[2:])  # LLM pôs o +55 que não estava escrito
-    return {v for v in variantes if len(v) >= 6}
+def _canon_digitos(digitos: str) -> str:
+    """Forma comparável: sem zeros à esquerda (0 de longa distância) e sem o 55 do Brasil."""
+    d = digitos.lstrip("0")
+    return d[2:] if d.startswith("55") and len(d) in (12, 13) else d
+
+
+def _numeros_escritos(texto: str):
+    """Cada número escrito no texto, separadamente: (posição, dígitos).
+
+    Uma sequência como "20/11 83 9 9812 0000" gera janelas de grupos contíguos
+    ("20/11", "83 9 9812 0000", ...), nunca uma cadeia única com todos os dígitos.
+    """
+    for seq in _SEQ_NUMERICA.finditer(texto):
+        grupos = list(re.finditer(r"\S+", seq.group()))
+        for i in range(len(grupos)):
+            for j in range(i, min(i + _MAX_GRUPOS, len(grupos))):
+                # CPF, CNPJ, data ("20/11"), valor ("1.500") são atômicos: nunca se emendam ao vizinho.
+                if j > i and any(not _PEDACO_TELEFONE.fullmatch(g.group()) for g in grupos[i : j + 1]):
+                    break
+                trecho = seq.group()[grupos[i].start() : grupos[j].end()]
+                yield seq.start() + grupos[i].start(), re.sub(r"\D", "", trecho)
 
 
 def _ocorrencias_numericas(valor: str, texto: str) -> list[int]:
-    """Posições das sequências numéricas do texto (com máscara) que contêm os dígitos do valor."""
-    variantes = _variantes_digitos(valor)
-    return [
-        m.start()
-        for m in _SEQ_NUMERICA.finditer(texto)
-        if any(v in re.sub(r"\D", "", m.group()) for v in variantes)
-    ]
+    """Posições onde um número escrito no texto é IGUAL ao valor (ignorando máscara, 0 e +55)."""
+    alvo = _canon_digitos(re.sub(r"\D", "", valor))
+    if len(alvo) < 6:
+        return []
+    return sorted({pos for pos, digitos in _numeros_escritos(texto) if _canon_digitos(digitos) == alvo})
 
 
 def aparece_no_texto(valor: str | None, texto: str | None) -> bool:
-    """O valor está escrito no texto? Números comparam só dígitos (ignora máscara); o resto, sem caixa/espaços."""
+    """O valor está escrito no texto? Números: igual a um número escrito (ignora máscara). Resto: sem caixa/espaços."""
     if not valor or not texto:
         return False
     if _SO_MASCARA.fullmatch(valor.strip()):
@@ -141,9 +163,21 @@ def evidencia(valor: str | None, trecho: str | None, relato: str) -> float:
     return 0.5 if aparece_no_texto(valor, relato) else 0.0
 
 
+def _posse_da_vitima(antes: str) -> bool:
+    m = _POSSE_VITIMA.search(antes)
+    if not m:
+        return False
+    # Só olha a frase atual (desde o último ponto/quebra de linha) antes de "meu número".
+    frase = re.split(r"[.!?\n]", antes[: m.start()])[-1]
+    if _FALA_DA_VITIMA.search(frase):
+        return True
+    return not _FALA_CITADA.search(frase)
+
+
 def e_telefone_da_vitima(valor: str | None, relato: str) -> bool:
-    """True se o número aparece no relato precedido de posse da vítima ("meu número é ...")."""
+    """True se TODA ocorrência do número no relato vem logo após posse da vítima ("meu número é ...")
+    fora de fala citada do golpista."""
     if not valor:
         return False
     posicoes = _ocorrencias_numericas(valor, relato)
-    return bool(posicoes) and all(_POSSE_VITIMA.search(relato[max(0, p - 60) : p]) for p in posicoes)
+    return bool(posicoes) and all(_posse_da_vitima(relato[max(0, p - 80) : p]) for p in posicoes)
