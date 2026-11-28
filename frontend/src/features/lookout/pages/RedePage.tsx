@@ -7,6 +7,7 @@ import { useLookout } from '../store'
 import { useTopo } from '../AppShell'
 import { Status, STATUS_COR, useAcoes, useRede } from '../components/comum'
 import type { Dados, Lig, Mapa3DApi, No } from '../components/MapaRede3D'
+import { PALETA_GRAFO, useTema } from '../tema'
 
 const MapaRede3D = lazy(() => import('../components/MapaRede3D'))
 const CAMADAS = ['Caso de hoje', 'Mesmo número ou chave', 'Toda a cadeia', 'Mesmo roteiro (IA)']
@@ -44,6 +45,7 @@ export function RedePage() {
   const nav = useNavigate()
   const setTopo = useTopo()
   const { setRedeAtual } = useLookout()
+  const { tema } = useTema()
   const { dado: rede, erro } = useRede(codigo)
   const { dado: acoes } = useAcoes(codigo)
   const [camada, setCamada] = useState<Nivel>(4)
@@ -122,7 +124,7 @@ export function RedePage() {
       <div className="stage">
         <Protecao>
           <Suspense fallback={<div className="empty" style={{ margin: 80 }}><span className="spin" />Carregando o mapa 3D…</div>}>
-            <MapaRede3D ref={mapa} dados={dados} sel={sel} vizinhos={vizinhos} onSelecionar={(id) => selecionar(id, !!id)} onParouGiro={() => { if (girando) { setGirando(false); mapa.current?.setGiro(false) } }} />
+            <MapaRede3D ref={mapa} dados={dados} sel={sel} vizinhos={vizinhos} onSelecionar={(id) => selecionar(id, !!id)} cores={PALETA_GRAFO[tema]} onParouGiro={() => { if (girando) { setGirando(false); mapa.current?.setGiro(false) } }} />
           </Suspense>
         </Protecao>
         <div className="ov layers">
@@ -137,9 +139,9 @@ export function RedePage() {
           <button aria-label="Centralizar" title="Centralizar" onClick={() => { setSel(null); mapa.current?.centralizar() }}>◎</button>
         </div>
         <div className="ov lg3">
-          <span><i style={{ background: '#f5a524' }} />Caso de hoje</span><span><i style={{ background: '#3b6ea8' }} />Cliente</span><span><i style={{ background: '#b7bdc7' }} />Outra instituição</span>
-          <span><i style={{ background: '#e8a23a', borderRadius: 2 }} />Telefone</span><span><i style={{ background: '#16202e', borderRadius: 2 }} />Chave Pix</span>
-          <span><i style={{ background: '#e5484d', borderRadius: 2 }} />Conta laranja no cliente</span><span><i style={{ background: '#30a46c', borderRadius: 2 }} />Contido</span>
+          <span><i style={{ background: 'var(--amber)' }} />Caso de hoje</span><span><i style={{ background: 'var(--blue)' }} />Cliente</span><span><i style={{ background: 'var(--grey)' }} />Outra instituição</span>
+          <span><i style={{ background: 'var(--amber)', borderRadius: 2 }} />Telefone</span><span><i style={{ background: 'var(--chave)', borderRadius: 2 }} />Chave Pix</span>
+          <span><i style={{ background: 'var(--red)', borderRadius: 2 }} />Conta laranja no cliente</span><span><i style={{ background: 'var(--ok)', borderRadius: 2 }} />Contido</span>
         </div>
         <div className="ov hint">Arraste para girar · role para aproximar · clique num ponto</div>
         <div className="ov tline">
@@ -155,8 +157,8 @@ export function RedePage() {
               const doDia = rede.casos.filter((c) => c.dia === d && c.nivel <= camada), o = doDia.filter((c) => c.proprio).length
               return (
                 <button key={d} className={d > dia ? 'off' : ''} title={`${ddmm(d)}: ${doDia.length} caso(s)`} aria-label={`Ver a rede até ${ddmm(d)}`} onClick={() => { parar(); setDia(d) }}>
-                  <i style={{ height: `${((doDia.length - o) / max) * 100}%`, background: '#c3c8d0' }} />
-                  <i style={{ height: `${(o / max) * 100}%`, background: '#3b6ea8' }} />
+                  <i style={{ height: `${((doDia.length - o) / max) * 100}%`, background: 'var(--grey)' }} />
+                  <i style={{ height: `${(o / max) * 100}%`, background: 'var(--blue)' }} />
                 </button>
               )
             })}
