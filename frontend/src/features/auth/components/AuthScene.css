@@ -218,7 +218,7 @@
   height: 36px;
   border-top: 1px solid var(--lk-border-subtle);
   /* Levemente translúcida: a rede continua de borda a borda por baixo. */
-  background: rgba(7, 9, 13, 0.88);
+  background: var(--lk-ticker-bg);
   font-size: 0.75rem;
   color: var(--lk-text-3);
 }

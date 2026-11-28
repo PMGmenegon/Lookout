@@ -71,7 +71,7 @@
 
 .auth .field--invalid .field__input:focus {
   outline-color: var(--lk-error);
-  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.16);
+  box-shadow: 0 0 0 3px var(--lk-error-focus);
 }
 
 /* Autofill do Chrome/Edge: sem fundo amarelo/branco, texto off-white. */
@@ -184,7 +184,7 @@
 .auth .btn__spinner {
   width: 16px;
   height: 16px;
-  border: 2px solid rgba(6, 16, 14, 0.25);
+  border: 2px solid var(--lk-spinner-track);
   border-top-color: var(--lk-on-accent);
   border-radius: 50%;
   animation: lk-spin 0.8s linear infinite;

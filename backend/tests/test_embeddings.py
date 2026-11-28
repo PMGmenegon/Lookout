@@ -300,3 +300,38 @@ def test_loader_timeout_cobre_o_pior_caso():
     carregar_demo = _loader()
     # extração na main: até 4 chamadas de 15 s; embedding: padrão 8 s
     assert carregar_demo.TIMEOUT_PADRAO_S >= 4 * 15 + 8
+
+
+@pytest.mark.integracao
+def test_medir_similaridade_do_fingerprint_nos_pares_do_seed(monkeypatch, capsys):
+    """Só mede (não muda ROTEIRO_LIMIAR): pares de roteiro parecido do seed e pares sem relação."""
+    import json
+    import os
+    import time
+
+    from app.ia.extracao import extrair
+    from app.ia.fingerprint import fingerprint
+
+    if not os.getenv("GEMINI_API_KEY") or os.getenv("GEMINI_API_KEY") == "fake":
+        pytest.fail("GEMINI_API_KEY real não carregada (faça: set -a && . ./.env && set +a)")
+    monkeypatch.setenv("LLM_EMBEDDINGS_ATIVO", "1")  # seed sintético
+    seed = json.loads((Path(__file__).resolve().parents[1] / "seed" / "relatos_demo.json").read_text(encoding="utf-8"))
+    relatos = {r["id"]: r["relato"] for r in seed["relatos"]}
+    parecidos = [tuple(p) for p in seed["roteiro_parecido"]] + [("central-1", "central-2")]
+    sem_relacao = [("central-1", "emprego-telegram"), ("parente-1", "venda-instagram")]
+    ids = sorted({i for par in parecidos + sem_relacao for i in par})
+    textos, vetores = {}, {}
+    for i in ids:
+        textos[i] = fingerprint(extrair(relatos[i]))
+        vetores[i] = gerar_embedding(textos[i])
+        assert vetores[i], f"sem embedding para {i}"
+        time.sleep(1)
+    limiar = float(os.getenv("ROTEIRO_LIMIAR") or "0.90")
+    with capsys.disabled():
+        print(f"\nROTEIRO_LIMIAR={limiar}")
+        for i in ids:
+            print(f"  {i:20} {textos[i]}")
+        for rotulo, pares in (("parecido", parecidos), ("sem relação", sem_relacao)):
+            for a, b in pares:
+                s = _cosseno(vetores[a], vetores[b])
+                print(f"  {rotulo:12} {a} × {b}: {s:.3f} ({'acima' if s >= limiar else 'abaixo'} do limiar)")
