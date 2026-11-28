@@ -15,7 +15,7 @@ from app import db  # noqa: E402
 class RepoFalso:
     def __init__(self):
         self.casos, self.indicadores, self.vinculos, self.ligacoes = {}, {}, set(), []
-        self.embeddings, self.parecidos = {}, []
+        self.embeddings, self.parecidos, self.contas = {}, [], {}
 
     def inserir_caso(self, cliente_id, relato, registro, roteiro_resumo):
         criado = datetime(2026, 11, 28, 10, 0, tzinfo=timezone.utc) + timedelta(minutes=len(self.casos))
@@ -41,6 +41,13 @@ class RepoFalso:
 
     def ligacoes_do_caso(self, caso_id):
         return [l for l in self.ligacoes if caso_id in (l["caso_origem"], l["caso_destino"])]
+
+    def ligacoes_dos_casos(self, ids):
+        return [l for l in self.ligacoes if l["caso_origem"] in ids or l["caso_destino"] in ids]
+
+    def indicadores_por_valor(self, valores):
+        return [{"tipo": t, "valor": v, "conta_cliente_id": self.contas.get(v)}
+                for t, v in self.indicadores if v in valores]
 
     def salvar_embedding(self, caso_id, embedding):
         self.embeddings[caso_id] = embedding

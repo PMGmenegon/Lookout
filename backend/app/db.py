@@ -59,6 +59,18 @@ class Repo:
         filtro = f"caso_origem.eq.{caso_id},caso_destino.eq.{caso_id}"
         return get_db().table("ligacoes").select("caso_origem,caso_destino,motivo,score").or_(filtro).execute().data
 
+    def ligacoes_dos_casos(self, ids: list[str]) -> list[dict]:
+        if not ids:
+            return []
+        lista = ",".join(ids)
+        filtro = f"caso_origem.in.({lista}),caso_destino.in.({lista})"
+        return get_db().table("ligacoes").select("caso_origem,caso_destino,motivo,score").or_(filtro).execute().data
+
+    def indicadores_por_valor(self, valores: list[str]) -> list[dict]:
+        if not valores:
+            return []
+        return get_db().table("indicadores").select("tipo,valor,conta_cliente_id").in_("valor", valores).execute().data
+
     def salvar_embedding(self, caso_id: str, embedding: list[float]) -> None:
         get_db().table("casos").update({"roteiro_embedding": embedding}).eq("id", caso_id).execute()
 
