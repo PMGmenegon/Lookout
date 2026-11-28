@@ -1,0 +1,4071 @@
+{
+  "_leia_me": [
+    "Gerado por frontend/scripts/exportar-dados.ts a partir do mock do front. Não edite à mão: rode o script de novo.",
+    "Datas relativas: criado_em = hoje - dias_atras, às hora:minuto (America/Fortaleza).",
+    "ligacoes_roteiro são as ligações por roteiro da base (as exatas saem dos indicadores em comum).",
+    "Todos os casos de uma rede têm o mesmo roteiro_resumo; se os embeddings forem calculados na carga, não crie ligações por roteiro entre eles além das listadas.",
+    "execucoes_iniciais deixam a LK-19 \"em contenção\" e a LK-15 \"contida\" no início da demo."
+  ],
+  "cliente": {
+    "id": "citibank",
+    "nome": "Citibank"
+  },
+  "dias": 19,
+  "redes": [
+    {
+      "codigo": "LK-07",
+      "nome": "Falsa central",
+      "titulo": "falsa central com “conta segura”",
+      "tipologia": "falsa_central",
+      "roteiro": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "telefone_atual": "+5583998120050",
+      "horas": [
+        9,
+        12
+      ],
+      "publico": {
+        "n": 3412,
+        "desc": "55 anos ou mais, DDD 81 a 84"
+      },
+      "push": {
+        "titulo": "Atenção a ligações falsas",
+        "texto": "Estão ligando em nome do banco para pedir que você mova seu saldo. A gente nunca faz isso. Desligue e fale com a gente pelo app."
+      },
+      "pix": {
+        "valor": "R$ 2.500,00",
+        "texto": "Esta chave aparece em relatos de golpe de falsa central. O banco nunca pede para você mover seu dinheiro para uma “conta segura”."
+      }
+    },
+    {
+      "codigo": "LK-11",
+      "nome": "Falso parente",
+      "titulo": "falso filho com “número novo”",
+      "tipologia": "falso_parente",
+      "roteiro": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "telefone_atual": "+5581987650031",
+      "horas": [
+        13,
+        19
+      ],
+      "publico": {
+        "n": 5120,
+        "desc": "50 anos ou mais, DDD 81 a 84"
+      },
+      "push": {
+        "titulo": "Parente com número novo?",
+        "texto": "Se alguém da família escrever de um número novo pedindo dinheiro, ligue para o número antigo antes de qualquer Pix."
+      },
+      "pix": {
+        "valor": "R$ 1.900,00",
+        "texto": "Esta chave aparece em relatos do golpe do falso parente. Antes de pagar, ligue para seu parente no número que você já conhece."
+      }
+    },
+    {
+      "codigo": "LK-19",
+      "nome": "Falsa venda",
+      "titulo": "loja falsa de eletrônicos",
+      "tipologia": "falsa_venda",
+      "roteiro": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "telefone_atual": "+5581991230032",
+      "horas": [
+        12,
+        22
+      ],
+      "publico": {
+        "n": 6480,
+        "desc": "18 a 45 anos, com compras recentes por Pix"
+      },
+      "push": {
+        "titulo": "Preço bom demais?",
+        "texto": "Loja que só aceita Pix para pessoa física e cobra muito abaixo do mercado costuma ser golpe."
+      },
+      "pix": {
+        "valor": "R$ 2.800,00",
+        "texto": "Esta chave aparece em relatos de lojas falsas. Confira se a loja existe antes de pagar."
+      }
+    },
+    {
+      "codigo": "LK-15",
+      "nome": "Falso emprego",
+      "titulo": "tarefas com “taxa de saque”",
+      "tipologia": "falso_emprego",
+      "roteiro": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "telefone_atual": "+5584996540033",
+      "horas": [
+        18,
+        23
+      ],
+      "publico": {
+        "n": 8930,
+        "desc": "18 a 35 anos"
+      },
+      "push": {
+        "titulo": "Trabalho que cobra para pagar é golpe",
+        "texto": "Proposta de ganhar por tarefas que pede depósito para liberar saque é golpe."
+      },
+      "pix": {
+        "valor": "R$ 1.500,00",
+        "texto": "Esta chave aparece em relatos de falso emprego. Nenhuma empresa séria cobra para liberar seu pagamento."
+      }
+    }
+  ],
+  "casos": [
+    {
+      "ref": "LK-07#01",
+      "cliente_id": "inst_b",
+      "rede": "LK-07",
+      "dias_atras": 18,
+      "hora": 11,
+      "minuto": 13,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583987910017",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "supo70@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2000,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#02",
+      "cliente_id": "inst_b",
+      "rede": "LK-07",
+      "dias_atras": 17,
+      "hora": 9,
+      "minuto": 49,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583987910017",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "supo70@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1700,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#03",
+      "cliente_id": "citibank",
+      "rede": "LK-07",
+      "dias_atras": 16,
+      "hora": 9,
+      "minuto": 3,
+      "nome_vitima": "Carlos D.",
+      "idade_vitima": 61,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583987910017",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987070001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#04",
+      "cliente_id": "inst_b",
+      "rede": "LK-07",
+      "dias_atras": 16,
+      "hora": 11,
+      "minuto": 59,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583987910017",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987070001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1700,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#05",
+      "cliente_id": "inst_b",
+      "rede": "LK-07",
+      "dias_atras": 15,
+      "hora": 11,
+      "minuto": 18,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583988320018",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987070001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#06",
+      "cliente_id": "inst_b",
+      "rede": "LK-07",
+      "dias_atras": 14,
+      "hora": 11,
+      "minuto": 14,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583988320018",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "e536d4e2-0000-4a1b-8c2d-000000000009",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3000,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#07",
+      "cliente_id": "citibank",
+      "rede": "LK-07",
+      "dias_atras": 13,
+      "hora": 10,
+      "minuto": 2,
+      "nome_vitima": "Lia B.",
+      "idade_vitima": 59,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583988320018",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "e536d4e2-0000-4a1b-8c2d-000000000009",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#08",
+      "cliente_id": "citibank",
+      "rede": "LK-07",
+      "dias_atras": 12,
+      "hora": 10,
+      "minuto": 21,
+      "nome_vitima": "Otávio S.",
+      "idade_vitima": 66,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583988730019",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "e536d4e2-0000-4a1b-8c2d-000000000009",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#09",
+      "cliente_id": "inst_e",
+      "rede": "LK-07",
+      "dias_atras": 12,
+      "hora": 10,
+      "minuto": 51,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583988730019",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "e536d4e2-0000-4a1b-8c2d-000000000009",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3000,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#10",
+      "cliente_id": "inst_b",
+      "rede": "LK-07",
+      "dias_atras": 11,
+      "hora": 9,
+      "minuto": 11,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583988730019",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "supo73@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3500,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#11",
+      "cliente_id": "citibank",
+      "rede": "LK-07",
+      "dias_atras": 10,
+      "hora": 10,
+      "minuto": 13,
+      "nome_vitima": "Irene G.",
+      "idade_vitima": 72,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583988730019",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0071",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3000,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#12",
+      "cliente_id": "inst_d",
+      "rede": "LK-07",
+      "dias_atras": 9,
+      "hora": 9,
+      "minuto": 19,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5584989140020",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0071",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2500,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#13",
+      "cliente_id": "inst_b",
+      "rede": "LK-07",
+      "dias_atras": 8,
+      "hora": 11,
+      "minuto": 12,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5584989140020",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "72f92ee2-0000-4a1b-8c2d-000000000012",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3300,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#14",
+      "cliente_id": "inst_e",
+      "rede": "LK-07",
+      "dias_atras": 7,
+      "hora": 11,
+      "minuto": 41,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5584989140020",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "72f92ee2-0000-4a1b-8c2d-000000000012",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3000,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#15",
+      "cliente_id": "citibank",
+      "rede": "LK-07",
+      "dias_atras": 7,
+      "hora": 11,
+      "minuto": 37,
+      "nome_vitima": "Davi N.",
+      "idade_vitima": 63,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5584989140020",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "72f92ee2-0000-4a1b-8c2d-000000000012",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#16",
+      "cliente_id": "inst_c",
+      "rede": "LK-07",
+      "dias_atras": 6,
+      "hora": 9,
+      "minuto": 7,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989550021",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "72f92ee2-0000-4a1b-8c2d-000000000012",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2900,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#17",
+      "cliente_id": "inst_c",
+      "rede": "LK-07",
+      "dias_atras": 5,
+      "hora": 11,
+      "minuto": 2,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989550021",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "supo76@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 4100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#18",
+      "cliente_id": "inst_e",
+      "rede": "LK-07",
+      "dias_atras": 4,
+      "hora": 9,
+      "minuto": 48,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989550021",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0074",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 4500,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#19",
+      "cliente_id": "citibank",
+      "rede": "LK-07",
+      "dias_atras": 3,
+      "hora": 11,
+      "minuto": 12,
+      "nome_vitima": "Rita M.",
+      "idade_vitima": 61,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583998120050",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0074",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 4700,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#20",
+      "cliente_id": "inst_d",
+      "rede": "LK-07",
+      "dias_atras": 3,
+      "hora": 9,
+      "minuto": 22,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583998120050",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0074",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3800,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#21",
+      "cliente_id": "inst_d",
+      "rede": "LK-07",
+      "dias_atras": 2,
+      "hora": 10,
+      "minuto": 7,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583998120050",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0074",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3300,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#22",
+      "cliente_id": "inst_c",
+      "rede": "LK-07",
+      "dias_atras": 1,
+      "hora": 9,
+      "minuto": 56,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583998120050",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "4572a1e2-0000-4a1b-8c2d-000000000015",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3600,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#23",
+      "cliente_id": "inst_c",
+      "rede": "LK-07",
+      "dias_atras": 7,
+      "hora": 10,
+      "minuto": 0,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583961490087",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "708faca9-0000-4b2c-9d3e-000000000047",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3500,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-07#24",
+      "cliente_id": "inst_d",
+      "rede": "LK-07",
+      "dias_atras": 4,
+      "hora": 10,
+      "minuto": 0,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583961500088",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_central",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista diz ser da segurança do banco, alega compra suspeita no cartão em outro estado e induz a vítima a transferir o saldo para uma conta “segura”."
+        },
+        "dinheiro": {
+          "chave_pix": "0875c2a9-0000-4b2c-9d3e-000000000048",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 4000,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#01",
+      "cliente_id": "citibank",
+      "rede": "LK-11",
+      "dias_atras": 18,
+      "hora": 15,
+      "minuto": 19,
+      "nome_vitima": "Davi N.",
+      "idade_vitima": 68,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581988430021",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "cobr110@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1700,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#02",
+      "cliente_id": "inst_c",
+      "rede": "LK-11",
+      "dias_atras": 18,
+      "hora": 14,
+      "minuto": 47,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581988430021",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "cobr110@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1600,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#03",
+      "cliente_id": "citibank",
+      "rede": "LK-11",
+      "dias_atras": 18,
+      "hora": 17,
+      "minuto": 12,
+      "nome_vitima": "Rita M.",
+      "idade_vitima": 60,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581988430021",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987110001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1300,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#04",
+      "cliente_id": "inst_d",
+      "rede": "LK-11",
+      "dias_atras": 18,
+      "hora": 15,
+      "minuto": 49,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581988430021",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987110001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#05",
+      "cliente_id": "inst_e",
+      "rede": "LK-11",
+      "dias_atras": 17,
+      "hora": 18,
+      "minuto": 56,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581988840022",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987110001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#06",
+      "cliente_id": "inst_b",
+      "rede": "LK-11",
+      "dias_atras": 16,
+      "hora": 15,
+      "minuto": 5,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581988840022",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "2fc118e2-0000-4a1b-8c2d-000000000013",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1900,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#07",
+      "cliente_id": "citibank",
+      "rede": "LK-11",
+      "dias_atras": 15,
+      "hora": 18,
+      "minuto": 40,
+      "nome_vitima": "Jorge A.",
+      "idade_vitima": 58,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581988840022",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "2fc118e2-0000-4a1b-8c2d-000000000013",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1300,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#08",
+      "cliente_id": "inst_b",
+      "rede": "LK-11",
+      "dias_atras": 14,
+      "hora": 15,
+      "minuto": 49,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5582989250023",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "2fc118e2-0000-4a1b-8c2d-000000000013",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#09",
+      "cliente_id": "inst_d",
+      "rede": "LK-11",
+      "dias_atras": 14,
+      "hora": 17,
+      "minuto": 59,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5582989250023",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "2fc118e2-0000-4a1b-8c2d-000000000013",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#10",
+      "cliente_id": "inst_e",
+      "rede": "LK-11",
+      "dias_atras": 13,
+      "hora": 16,
+      "minuto": 56,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5582989250023",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "cobr113@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1600,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#11",
+      "cliente_id": "citibank",
+      "rede": "LK-11",
+      "dias_atras": 12,
+      "hora": 13,
+      "minuto": 56,
+      "nome_vitima": "Sônia P.",
+      "idade_vitima": 50,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5582989250023",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0075",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#12",
+      "cliente_id": "inst_d",
+      "rede": "LK-11",
+      "dias_atras": 11,
+      "hora": 15,
+      "minuto": 40,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989660024",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0075",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1900,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#13",
+      "cliente_id": "inst_c",
+      "rede": "LK-11",
+      "dias_atras": 10,
+      "hora": 17,
+      "minuto": 39,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989660024",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "2e5505e2-0000-4a1b-8c2d-000000000016",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1800,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#14",
+      "cliente_id": "inst_d",
+      "rede": "LK-11",
+      "dias_atras": 9,
+      "hora": 16,
+      "minuto": 44,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989660024",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "2e5505e2-0000-4a1b-8c2d-000000000016",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2400,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#15",
+      "cliente_id": "citibank",
+      "rede": "LK-11",
+      "dias_atras": 9,
+      "hora": 16,
+      "minuto": 0,
+      "nome_vitima": "Paulo R.",
+      "idade_vitima": 68,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989660024",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "2e5505e2-0000-4a1b-8c2d-000000000016",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2400,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#16",
+      "cliente_id": "inst_b",
+      "rede": "LK-11",
+      "dias_atras": 8,
+      "hora": 18,
+      "minuto": 34,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583990070025",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "2e5505e2-0000-4a1b-8c2d-000000000016",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#17",
+      "cliente_id": "inst_b",
+      "rede": "LK-11",
+      "dias_atras": 7,
+      "hora": 18,
+      "minuto": 2,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583990070025",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "cobr116@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2700,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#18",
+      "cliente_id": "inst_e",
+      "rede": "LK-11",
+      "dias_atras": 6,
+      "hora": 17,
+      "minuto": 10,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583990070025",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0078",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2600,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#19",
+      "cliente_id": "citibank",
+      "rede": "LK-11",
+      "dias_atras": 5,
+      "hora": 15,
+      "minuto": 16,
+      "nome_vitima": "Teresa L.",
+      "idade_vitima": 67,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581987650031",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0078",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2500,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#20",
+      "cliente_id": "inst_d",
+      "rede": "LK-11",
+      "dias_atras": 5,
+      "hora": 14,
+      "minuto": 44,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581987650031",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0078",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#21",
+      "cliente_id": "inst_d",
+      "rede": "LK-11",
+      "dias_atras": 4,
+      "hora": 14,
+      "minuto": 57,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581987650031",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0078",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#22",
+      "cliente_id": "inst_c",
+      "rede": "LK-11",
+      "dias_atras": 3,
+      "hora": 17,
+      "minuto": 44,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581987650031",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "cfcabde2-0000-4a1b-8c2d-000000000019",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2900,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#23",
+      "cliente_id": "inst_c",
+      "rede": "LK-11",
+      "dias_atras": 9,
+      "hora": 14,
+      "minuto": 0,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581961770081",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "cdf7a2a9-0000-4b2c-9d3e-000000000041",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-11#24",
+      "cliente_id": "inst_d",
+      "rede": "LK-11",
+      "dias_atras": 6,
+      "hora": 14,
+      "minuto": 0,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581961780082",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_parente",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista usa número novo com a foto de um filho, diz que trocou de celular e pede pagamento urgente de uma conta “dele”."
+        },
+        "dinheiro": {
+          "chave_pix": "46f9a9a9-0000-4b2c-9d3e-000000000042",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2400,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#01",
+      "cliente_id": "inst_e",
+      "rede": "LK-19",
+      "dias_atras": 18,
+      "hora": 14,
+      "minuto": 51,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989470029",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "loja190@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1800,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#02",
+      "cliente_id": "inst_e",
+      "rede": "LK-19",
+      "dias_atras": 18,
+      "hora": 13,
+      "minuto": 43,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989470029",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "loja190@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1800,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#03",
+      "cliente_id": "citibank",
+      "rede": "LK-19",
+      "dias_atras": 18,
+      "hora": 16,
+      "minuto": 30,
+      "nome_vitima": "Carlos D.",
+      "idade_vitima": 24,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989470029",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987190001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1900,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#04",
+      "cliente_id": "inst_d",
+      "rede": "LK-19",
+      "dias_atras": 18,
+      "hora": 13,
+      "minuto": 30,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989470029",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987190001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1600,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#05",
+      "cliente_id": "citibank",
+      "rede": "LK-19",
+      "dias_atras": 18,
+      "hora": 19,
+      "minuto": 16,
+      "nome_vitima": "Lia B.",
+      "idade_vitima": 31,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989880030",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987190001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1500,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#06",
+      "cliente_id": "inst_d",
+      "rede": "LK-19",
+      "dias_atras": 18,
+      "hora": 12,
+      "minuto": 48,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989880030",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "c4d59fe2-0000-4a1b-8c2d-000000000021",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1800,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#07",
+      "cliente_id": "citibank",
+      "rede": "LK-19",
+      "dias_atras": 17,
+      "hora": 17,
+      "minuto": 57,
+      "nome_vitima": "Otávio S.",
+      "idade_vitima": 44,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581989880030",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "c4d59fe2-0000-4a1b-8c2d-000000000021",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#08",
+      "cliente_id": "inst_c",
+      "rede": "LK-19",
+      "dias_atras": 16,
+      "hora": 18,
+      "minuto": 17,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5511990290031",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "c4d59fe2-0000-4a1b-8c2d-000000000021",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#09",
+      "cliente_id": "inst_b",
+      "rede": "LK-19",
+      "dias_atras": 16,
+      "hora": 14,
+      "minuto": 14,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5511990290031",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "c4d59fe2-0000-4a1b-8c2d-000000000021",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#10",
+      "cliente_id": "inst_b",
+      "rede": "LK-19",
+      "dias_atras": 15,
+      "hora": 20,
+      "minuto": 28,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5511990290031",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "loja193@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2500,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#11",
+      "cliente_id": "citibank",
+      "rede": "LK-19",
+      "dias_atras": 14,
+      "hora": 15,
+      "minuto": 23,
+      "nome_vitima": "Irene G.",
+      "idade_vitima": 33,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5511990290031",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0083",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1900,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#12",
+      "cliente_id": "inst_e",
+      "rede": "LK-19",
+      "dias_atras": 13,
+      "hora": 17,
+      "minuto": 21,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581990700032",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0083",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2800,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#13",
+      "cliente_id": "inst_d",
+      "rede": "LK-19",
+      "dias_atras": 12,
+      "hora": 16,
+      "minuto": 32,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581990700032",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "a50cb1e2-0000-4a1b-8c2d-000000000024",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2800,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#14",
+      "cliente_id": "inst_b",
+      "rede": "LK-19",
+      "dias_atras": 11,
+      "hora": 15,
+      "minuto": 50,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581990700032",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "a50cb1e2-0000-4a1b-8c2d-000000000024",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3000,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#15",
+      "cliente_id": "citibank",
+      "rede": "LK-19",
+      "dias_atras": 11,
+      "hora": 14,
+      "minuto": 48,
+      "nome_vitima": "Davi N.",
+      "idade_vitima": 42,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581990700032",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "a50cb1e2-0000-4a1b-8c2d-000000000024",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2700,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#16",
+      "cliente_id": "inst_d",
+      "rede": "LK-19",
+      "dias_atras": 10,
+      "hora": 14,
+      "minuto": 28,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581991110033",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "a50cb1e2-0000-4a1b-8c2d-000000000024",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#17",
+      "cliente_id": "inst_e",
+      "rede": "LK-19",
+      "dias_atras": 9,
+      "hora": 16,
+      "minuto": 0,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581991110033",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "loja196@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2400,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#18",
+      "cliente_id": "inst_c",
+      "rede": "LK-19",
+      "dias_atras": 8,
+      "hora": 21,
+      "minuto": 54,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581991110033",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0086",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2900,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#19",
+      "cliente_id": "citibank",
+      "rede": "LK-19",
+      "dias_atras": 7,
+      "hora": 18,
+      "minuto": 22,
+      "nome_vitima": "Rita M.",
+      "idade_vitima": 22,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581991230032",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0086",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2300,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#20",
+      "cliente_id": "inst_c",
+      "rede": "LK-19",
+      "dias_atras": 7,
+      "hora": 13,
+      "minuto": 28,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581991230032",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0086",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3500,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#21",
+      "cliente_id": "inst_d",
+      "rede": "LK-19",
+      "dias_atras": 6,
+      "hora": 21,
+      "minuto": 37,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581991230032",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0086",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3400,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#22",
+      "cliente_id": "inst_d",
+      "rede": "LK-19",
+      "dias_atras": 5,
+      "hora": 13,
+      "minuto": 19,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581991230032",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "e47af5e2-0000-4a1b-8c2d-000000000027",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3800,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#23",
+      "cliente_id": "inst_c",
+      "rede": "LK-19",
+      "dias_atras": 11,
+      "hora": 13,
+      "minuto": 0,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581962330089",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "88c78fa9-0000-4b2c-9d3e-000000000049",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2600,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-19#24",
+      "cliente_id": "inst_d",
+      "rede": "LK-19",
+      "dias_atras": 8,
+      "hora": 13,
+      "minuto": 0,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso.",
+      "registro": {
+        "contato": {
+          "telefone": "+5581962340090",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Perfil falso anuncia eletrônicos bem abaixo do preço, fecha a venda pelo WhatsApp, recebe por Pix e envia rastreio falso."
+        },
+        "dinheiro": {
+          "chave_pix": "c40177a9-0000-4b2c-9d3e-000000000050",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2900,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#01",
+      "cliente_id": "inst_d",
+      "rede": "LK-15",
+      "dias_atras": 18,
+      "hora": 22,
+      "minuto": 18,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583988950025",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "tarefa150@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#02",
+      "cliente_id": "inst_d",
+      "rede": "LK-15",
+      "dias_atras": 18,
+      "hora": 18,
+      "minuto": 45,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583988950025",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "tarefa150@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1000,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#03",
+      "cliente_id": "citibank",
+      "rede": "LK-15",
+      "dias_atras": 18,
+      "hora": 21,
+      "minuto": 21,
+      "nome_vitima": "Paulo R.",
+      "idade_vitima": 31,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583988950025",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987150001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1600,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#04",
+      "cliente_id": "inst_b",
+      "rede": "LK-15",
+      "dias_atras": 18,
+      "hora": 21,
+      "minuto": 40,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583988950025",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987150001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#05",
+      "cliente_id": "inst_e",
+      "rede": "LK-15",
+      "dias_atras": 18,
+      "hora": 18,
+      "minuto": 33,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5511989360026",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "+5511987150001",
+          "tipo_chave": "telefone",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1500,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#06",
+      "cliente_id": "inst_e",
+      "rede": "LK-15",
+      "dias_atras": 18,
+      "hora": 19,
+      "minuto": 57,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5511989360026",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "7a4b5ce2-0000-4a1b-8c2d-000000000017",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1400,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#07",
+      "cliente_id": "citibank",
+      "rede": "LK-15",
+      "dias_atras": 18,
+      "hora": 19,
+      "minuto": 19,
+      "nome_vitima": "Teresa L.",
+      "idade_vitima": 29,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5511989360026",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "7a4b5ce2-0000-4a1b-8c2d-000000000017",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1600,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#08",
+      "cliente_id": "inst_d",
+      "rede": "LK-15",
+      "dias_atras": 18,
+      "hora": 20,
+      "minuto": 33,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583989770027",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "7a4b5ce2-0000-4a1b-8c2d-000000000017",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#09",
+      "cliente_id": "inst_c",
+      "rede": "LK-15",
+      "dias_atras": 18,
+      "hora": 22,
+      "minuto": 7,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583989770027",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "7a4b5ce2-0000-4a1b-8c2d-000000000017",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1100,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#10",
+      "cliente_id": "inst_c",
+      "rede": "LK-15",
+      "dias_atras": 17,
+      "hora": 19,
+      "minuto": 42,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583989770027",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "tarefa153@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1400,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#11",
+      "cliente_id": "citibank",
+      "rede": "LK-15",
+      "dias_atras": 16,
+      "hora": 21,
+      "minuto": 39,
+      "nome_vitima": "Nelson F.",
+      "idade_vitima": 23,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583989770027",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0079",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1900,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#12",
+      "cliente_id": "inst_e",
+      "rede": "LK-15",
+      "dias_atras": 15,
+      "hora": 20,
+      "minuto": 0,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5521990180028",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0079",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1800,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#13",
+      "cliente_id": "inst_c",
+      "rede": "LK-15",
+      "dias_atras": 14,
+      "hora": 21,
+      "minuto": 5,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5521990180028",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "e9b0dae2-0000-4a1b-8c2d-000000000020",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2300,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#14",
+      "cliente_id": "inst_c",
+      "rede": "LK-15",
+      "dias_atras": 13,
+      "hora": 20,
+      "minuto": 47,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5521990180028",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "e9b0dae2-0000-4a1b-8c2d-000000000020",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1800,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#15",
+      "cliente_id": "citibank",
+      "rede": "LK-15",
+      "dias_atras": 13,
+      "hora": 20,
+      "minuto": 24,
+      "nome_vitima": "Vera C.",
+      "idade_vitima": 25,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5521990180028",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "e9b0dae2-0000-4a1b-8c2d-000000000020",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1600,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#16",
+      "cliente_id": "inst_e",
+      "rede": "LK-15",
+      "dias_atras": 12,
+      "hora": 20,
+      "minuto": 1,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583990590029",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "e9b0dae2-0000-4a1b-8c2d-000000000020",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#17",
+      "cliente_id": "inst_b",
+      "rede": "LK-15",
+      "dias_atras": 11,
+      "hora": 18,
+      "minuto": 1,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583990590029",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "tarefa156@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1700,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#18",
+      "cliente_id": "inst_d",
+      "rede": "LK-15",
+      "dias_atras": 10,
+      "hora": 19,
+      "minuto": 32,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583990590029",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0082",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2400,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#19",
+      "cliente_id": "citibank",
+      "rede": "LK-15",
+      "dias_atras": 9,
+      "hora": 18,
+      "minuto": 19,
+      "nome_vitima": "Carlos D.",
+      "idade_vitima": 26,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5584996540033",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0082",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2200,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#20",
+      "cliente_id": "inst_c",
+      "rede": "LK-15",
+      "dias_atras": 9,
+      "hora": 18,
+      "minuto": 6,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5584996540033",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0082",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 1900,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#21",
+      "cliente_id": "inst_d",
+      "rede": "LK-15",
+      "dias_atras": 8,
+      "hora": 18,
+      "minuto": 47,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5584996540033",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "conta:0001-0082",
+          "tipo_chave": "conta",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 3000,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#22",
+      "cliente_id": "citibank",
+      "rede": "LK-15",
+      "dias_atras": 7,
+      "hora": 20,
+      "minuto": 24,
+      "nome_vitima": "Lia B.",
+      "idade_vitima": 23,
+      "canal_entrada": "Atendimento",
+      "relato": "Relato registrado no atendimento.",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5584996540033",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "5a22d9e2-0000-4a1b-8c2d-000000000023",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2800,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#23",
+      "cliente_id": "inst_c",
+      "rede": "LK-15",
+      "dias_atras": 13,
+      "hora": 19,
+      "minuto": 0,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5583962050085",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "2b5f99a9-0000-4b2c-9d3e-000000000045",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2000,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "LK-15#24",
+      "cliente_id": "inst_d",
+      "rede": "LK-15",
+      "dias_atras": 10,
+      "hora": 19,
+      "minuto": 0,
+      "nome_vitima": null,
+      "idade_vitima": null,
+      "canal_entrada": null,
+      "relato": "",
+      "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos.",
+      "registro": {
+        "contato": {
+          "telefone": "+5511962060086",
+          "telefone_bruto": null,
+          "canal": "ligacao",
+          "tipologia": "falso_emprego",
+          "se_apresentou_como": null,
+          "roteiro_resumo": "Golpista oferece renda extra por tarefas, paga pouco no início e depois cobra depósitos para “liberar” os ganhos."
+        },
+        "dinheiro": {
+          "chave_pix": "857d90a9-0000-4b2c-9d3e-000000000046",
+          "tipo_chave": "aleatoria",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 2300,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "AVULSO#01",
+      "cliente_id": "citibank",
+      "rede": null,
+      "dias_atras": 1,
+      "hora": 11,
+      "minuto": 0,
+      "nome_vitima": "Cláudia R.",
+      "idade_vitima": null,
+      "canal_entrada": "Chat do app",
+      "relato": "paguei um boleto de um site de loja e nunca chegou nada, o boleto era falso",
+      "roteiro_resumo": "",
+      "registro": {
+        "contato": {
+          "telefone": null,
+          "telefone_bruto": null,
+          "canal": "outro",
+          "tipologia": "falsa_venda",
+          "se_apresentou_como": null,
+          "roteiro_resumo": ""
+        },
+        "dinheiro": {
+          "chave_pix": null,
+          "tipo_chave": "desconhecida",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 640,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    },
+    {
+      "ref": "AVULSO#02",
+      "cliente_id": "citibank",
+      "rede": null,
+      "dias_atras": 2,
+      "hora": 11,
+      "minuto": 0,
+      "nome_vitima": "Helena V.",
+      "idade_vitima": null,
+      "canal_entrada": "Agência",
+      "relato": "investi numa plataforma que prometia 3% ao dia, mandei 7.400 por pix e o site saiu do ar",
+      "roteiro_resumo": "",
+      "registro": {
+        "contato": {
+          "telefone": null,
+          "telefone_bruto": null,
+          "canal": "outro",
+          "tipologia": "falso_investimento",
+          "se_apresentou_como": null,
+          "roteiro_resumo": ""
+        },
+        "dinheiro": {
+          "chave_pix": "invest.rapido@exemplo.com",
+          "tipo_chave": "email",
+          "banco_destino": null,
+          "nome_recebedor": null,
+          "valor": 7400,
+          "data_hora": null
+        },
+        "confianca": {
+          "telefone": 0.9,
+          "canal": 0.9,
+          "tipologia": 0.9,
+          "chave_pix": 0.9,
+          "valor": 0.9,
+          "data_hora": 0.8
+        }
+      }
+    }
+  ],
+  "ligacoes_roteiro": [
+    {
+      "a": "LK-07#23",
+      "b": "LK-07#14",
+      "score": 0.86
+    },
+    {
+      "a": "LK-07#24",
+      "b": "LK-07#18",
+      "score": 0.84
+    },
+    {
+      "a": "LK-11#23",
+      "b": "LK-11#14",
+      "score": 0.86
+    },
+    {
+      "a": "LK-11#24",
+      "b": "LK-11#18",
+      "score": 0.84
+    },
+    {
+      "a": "LK-19#23",
+      "b": "LK-19#14",
+      "score": 0.86
+    },
+    {
+      "a": "LK-19#24",
+      "b": "LK-19#18",
+      "score": 0.84
+    },
+    {
+      "a": "LK-15#23",
+      "b": "LK-15#14",
+      "score": 0.86
+    },
+    {
+      "a": "LK-15#24",
+      "b": "LK-15#18",
+      "score": 0.84
+    }
+  ],
+  "execucoes_iniciais": [
+    {
+      "rede": "LK-19",
+      "acao_id": "bloqueio",
+      "analista": "Ana Ribeiro",
+      "hora": 9,
+      "minuto": 10
+    },
+    {
+      "rede": "LK-19",
+      "acao_id": "dict",
+      "analista": "Ana Ribeiro",
+      "hora": 9,
+      "minuto": 17
+    },
+    {
+      "rede": "LK-19",
+      "acao_id": "rc6",
+      "analista": "Ana Ribeiro",
+      "hora": 10,
+      "minuto": 24
+    },
+    {
+      "rede": "LK-19",
+      "acao_id": "coaf",
+      "analista": "Ana Ribeiro",
+      "hora": 10,
+      "minuto": 31
+    },
+    {
+      "rede": "LK-19",
+      "acao_id": "pix",
+      "analista": "Ana Ribeiro",
+      "hora": 11,
+      "minuto": 38
+    },
+    {
+      "rede": "LK-15",
+      "acao_id": "bloqueio",
+      "analista": "Ana Ribeiro",
+      "hora": 9,
+      "minuto": 10
+    },
+    {
+      "rede": "LK-15",
+      "acao_id": "med",
+      "analista": "Ana Ribeiro",
+      "hora": 9,
+      "minuto": 17
+    },
+    {
+      "rede": "LK-15",
+      "acao_id": "dict",
+      "analista": "Ana Ribeiro",
+      "hora": 10,
+      "minuto": 24
+    },
+    {
+      "rede": "LK-15",
+      "acao_id": "rc6",
+      "analista": "Ana Ribeiro",
+      "hora": 10,
+      "minuto": 31
+    },
+    {
+      "rede": "LK-15",
+      "acao_id": "coaf",
+      "analista": "Ana Ribeiro",
+      "hora": 11,
+      "minuto": 38
+    },
+    {
+      "rede": "LK-15",
+      "acao_id": "policia",
+      "analista": "Ana Ribeiro",
+      "hora": 11,
+      "minuto": 45
+    },
+    {
+      "rede": "LK-15",
+      "acao_id": "pix",
+      "analista": "Ana Ribeiro",
+      "hora": 12,
+      "minuto": 52
+    },
+    {
+      "rede": "LK-15",
+      "acao_id": "push",
+      "analista": "Ana Ribeiro",
+      "hora": 12,
+      "minuto": 59
+    }
+  ]
+}

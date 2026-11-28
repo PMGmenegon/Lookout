@@ -1,9 +1,11 @@
 /* §0–§2 do protótipo: configuração, rótulos e formatos. */
 import type { Canal, ClienteId, Motivo, TipoChave, Tipologia } from '../types/contrato'
 
+// import.meta.env só existe no Vite; scripts em Node (scripts/exportar-dados.ts) caem no padrão.
+const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {}
 export const CLIENTE: { id: ClienteId; nome: string } = {
-  id: (import.meta.env.VITE_CLIENTE_ID as ClienteId) || 'citibank',
-  nome: import.meta.env.VITE_CLIENTE_NOME || 'Citibank',
+  id: (env.VITE_CLIENTE_ID as ClienteId) || 'citibank',
+  nome: env.VITE_CLIENTE_NOME || 'Citibank',
 }
 export const ANALISTA = 'Ana Ribeiro'
 export const DIAS = 19 // dia 0 = 18 dias atrás · dia 18 = hoje

@@ -35,3 +35,8 @@ Em dev, a barra lateral mostra qual grupo está em mock e qual em http. Mock e b
 2. **Celular das ações `pix` e `push`:** o contrato não tem campo para o texto do aviso. O front usa `documento_titulo` (título do push ou valor do Pix) e `documento` (texto do aviso) quando `tela` não é nulo.
 3. **Instituições:** `CasoRede` não diz a instituição do caso, então o front não consegue contar instituições. O painel mostra "casos em outras instituições", e o medidor "Instituições avisadas" lê o número no título da ação `rc6`. Sugestão: acrescentar `n_instituicoes` em `Rede`.
 4. **Valor perdido:** como `valor` vem `null` para outras instituições (regra 3), o painel da rede mostra "perdidos no Citibank". O total da rede aparece só nos textos das ações, montados no back.
+
+## Dados e verificação do back
+
+- `npm run exportar-dados` gera `dados/redes.json` e `dados/relatos_demo.json` a partir do motor do mock, para o banco ter as mesmas redes do front. Veja `dados/README.md`.
+- `npm run verificar-api -- --url <back> --grupos casos,redes,acoes [--reset]` confere o back real contra o contrato e a privacidade. Use para aceitar cada fase da integração.
