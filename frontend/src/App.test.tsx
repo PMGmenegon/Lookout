@@ -1,0 +1,91 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { StrictMode } from "react";
+import App from "./App";
+
+beforeEach(() => {
+  vi.stubGlobal(
+    "matchMedia",
+    vi.fn((query: string) => ({
+      matches: query.includes("prefers-reduced-motion"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("landing pública", () => {
+  it("mantém todas as âncoras de navegação e fontes válidas", () => {
+    const { container } = render(<App />);
+    const anchors =
+      container.querySelectorAll<HTMLAnchorElement>('a[href^="#"]');
+    expect(anchors.length).toBeGreaterThan(20);
+    anchors.forEach((anchor) => {
+      expect(
+        document.getElementById(anchor.hash.slice(1)),
+        anchor.hash,
+      ).not.toBeNull();
+    });
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "O Banco Central segue a conta.A gente segue o golpista.",
+    );
+  });
+
+  it("preserva os cuidados dos números e identifica as fontes pendentes", () => {
+    render(<App />);
+    expect(screen.getByText("~9%")).toBeTruthy();
+    expect(screen.getByText("52,3%")).toBeTruthy();
+    expect(screen.getByText("Um caso, não uma média.")).toBeTruthy();
+    expect(
+      screen.getByText("Estimativa de uma empresa, não de órgão público."),
+    ).toBeTruthy();
+    expect(screen.getByText("Estimativa do time")).toBeTruthy();
+    expect(
+      screen.getByText("Mede o valor fraudado, não a perda do banco."),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(
+        "Caso de treinamento do Banco Central · referência pendente",
+      ),
+    ).toBeTruthy();
+    expect(document.body.classList.contains("motion-ready")).toBe(false);
+  });
+
+  it("abre e fecha o menu com teclado, Escape e links sem backend", async () => {
+    const user = userEvent.setup();
+    render(
+      <StrictMode>
+        <App />
+      </StrictMode>,
+    );
+    const button = screen.getByRole("button", { name: "Abrir menu" });
+    await user.click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    await user.keyboard("{Escape}");
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(button);
+    await user.keyboard("{Enter}");
+    const nav = screen.getByRole("navigation");
+    await user.click(within(nav).getByRole("link", { name: "Problema" }));
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("não coleta dados e só abre o canal explícito do piloto", () => {
+    const { container } = render(<App />);
+    expect(container.querySelectorAll("form, input, textarea").length).toBe(0);
+    const pilot = screen.getByRole("link", {
+      name: /Vamos conversar sobre um piloto/,
+    });
+    expect(pilot.getAttribute("href")).toMatch(
+      /^https:\/\/github.com\/PMGmenegon\/Lookout\/issues\/new\?/,
+    );
+    expect(pilot.getAttribute("rel")).toContain("noopener");
+  });
+});
