@@ -11,7 +11,7 @@ import { RELATOS_DEMO } from '../../dados/relatosDemo'
 const ROTEIRO_LIMIAR = 0.8
 
 /* ---------- §3 redes fictícias ---------- */
-interface DefRede {
+export interface DefRede {
   codigo: string; nome: string; titulo: string; tipologia: Tipologia; seed: number; atraso?: number
   ddds: string[]; telAtual: string; pref: string[]; horas: [number, number]; idades: [number, number]
   base: number; cresc: number; roteiro: string; publico: { n: number; desc: string }
@@ -33,7 +33,7 @@ export const REDES: DefRede[] = [
 ]
 const NOMES = ['Rita M.', 'Jorge A.', 'Sônia P.', 'Paulo R.', 'Teresa L.', 'Nelson F.', 'Vera C.', 'Carlos D.', 'Lia B.', 'Otávio S.', 'Irene G.', 'Davi N.']
 
-interface CasoDb {
+export interface CasoDb {
   id: string; cliente_id: ClienteId; d: number; criado_em: string; valor: number | null
   telefone: string | null; chave: string | null; tipo_chave: TipoChave; tipologia: Tipologia
   rede: string | null; nome: string | null; idade: number | null; relato: string
@@ -57,7 +57,7 @@ function gerarCasosRede(R: DefRede): CasoDb[] {
   const tipos = ['email', 'celular', 'aleatoria', 'email', 'conta', 'aleatoria', 'email', 'conta', 'aleatoria']
   const chaves = tipos.map((t, i) =>
     t === 'email' ? `${R.pref[i % 3]}${R.seed}${i}@exemplo.com`
-      : t === 'celular' ? `+551198765${String(R.seed).padStart(2, '0')}${String(i).padStart(2, '0')}`
+      : t === 'celular' ? `+5511987${String(R.seed).padStart(2, '0')}00${String(i).padStart(2, '0')}`
         : t === 'conta' ? `conta:0001-00${String(R.seed + 60 + i).slice(-2)}`
           : `${hx()}e2-0000-4a1b-8c2d-0000000000${String(R.seed + i).padStart(2, '0')}`)
   const casos: CasoDb[] = []
@@ -91,16 +91,16 @@ function gerarCasosRede(R: DefRede): CasoDb[] {
 
 /* ---------- §4 IA simulada (no real: Gemini em backend/app/ia/) ---------- */
 const ROT_GD = REDES[0].roteiro
-const REG_DEMO: Record<string, () => RegistroCaso> = {
+export const REG_DEMO: Record<string, () => RegistroCaso> = {
   maria: () => ({ contato: { telefone: '+5583998120050', telefone_bruto: '(83) 99812-0050', canal: 'ligacao', tipologia: 'falsa_central', se_apresentou_como: 'Central do banco', roteiro_resumo: ROT_GD }, dinheiro: { chave_pix: 'suporte.protecao@exemplo.com', tipo_chave: 'email', banco_destino: null, nome_recebedor: null, valor: 2000, data_hora: iso(DIAS - 2, 15) }, confianca: { telefone: 0.97, canal: 0.95, tipologia: 0.93, chave_pix: 0.96, valor: 0.9, data_hora: 0.72 } }),
   joao: () => ({ contato: { telefone: '+5583998120050', telefone_bruto: '83 9 9812 0050', canal: 'ligacao', tipologia: 'falsa_central', se_apresentou_como: 'Setor de segurança do banco', roteiro_resumo: ROT_GD }, dinheiro: { chave_pix: '+5511987650012', tipo_chave: 'telefone', banco_destino: null, nome_recebedor: null, valor: 3500, data_hora: iso(DIAS - 1, 9) }, confianca: { telefone: 0.95, canal: 0.96, tipologia: 0.92, chave_pix: 0.9, valor: 0.98, data_hora: 0.6 } }),
   ana: () => ({ contato: { telefone: '+5583988770051', telefone_bruto: '(83) 98877-0051', canal: 'ligacao', tipologia: 'falsa_central', se_apresentou_como: 'Antifraude do banco', roteiro_resumo: 'Golpista diz ser do antifraude do banco, alega cartão clonado e compra em outro estado e pede que a vítima passe todo o dinheiro para uma conta temporária.' }, dinheiro: { chave_pix: '7f3c9a2e-0000-4b1d-9e55-000000000051', tipo_chave: 'aleatoria', banco_destino: null, nome_recebedor: null, valor: 1200, data_hora: null }, confianca: { telefone: 0.96, canal: 0.94, tipologia: 0.88, chave_pix: 0.93, valor: 0.82, data_hora: 0 } }),
 }
 /** Ana só se liga por roteiro: Maria .87, João .84 e os 2 casos mais recentes da LK-07 */
-const ROT_DEMO: Record<string, { rede: string; sim: Record<string, number>; recentes: number[] }> = {
+export const ROT_DEMO: Record<string, { rede: string; sim: Record<string, number>; recentes: number[] }> = {
   ana: { rede: 'LK-07', sim: { maria: 0.87, joao: 0.84 }, recentes: [0.83, 0.82] },
 }
-const AVULSOS = [
+export const AVULSOS = [
   { nome: 'Cláudia R.', canal: 'Chat do app', d: DIAS - 2, relato: 'paguei um boleto de um site de loja e nunca chegou nada, o boleto era falso', tipologia: 'falsa_venda' as Tipologia, valor: 640, chave: null as string | null },
   { nome: 'Helena V.', canal: 'Agência', d: DIAS - 3, relato: 'investi numa plataforma que prometia 3% ao dia, mandei 7.400 por pix e o site saiu do ar', tipologia: 'falso_investimento' as Tipologia, valor: 7400, chave: 'invest.rapido@exemplo.com' },
 ]
