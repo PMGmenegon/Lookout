@@ -1,25 +1,25 @@
-.icon {
+.auth .icon {
   flex: none;
 }
 
 /* ---------- Campo de texto ---------- */
-.field {
+.auth .field {
   display: flex;
   flex-direction: column;
   gap: var(--lk-s-2);
 }
 
-.field__label {
+.auth .field__label {
   font-size: var(--lk-fs-label);
   font-weight: 500;
   color: var(--lk-text);
 }
 
-.field__control {
+.auth .field__control {
   position: relative;
 }
 
-.field__input {
+.auth .field__input {
   width: 100%;
   height: 44px;
   padding: 0 var(--lk-s-3);
@@ -35,49 +35,49 @@
     box-shadow var(--lk-dur-fast) var(--lk-ease);
 }
 
-.field__control--adorned .field__input {
+.auth .field__control--adorned .field__input {
   padding-right: 88px;
 }
 
-.field__input::placeholder {
+.auth .field__input::placeholder {
   color: var(--lk-text-3);
 }
 
-.field__input:hover {
+.auth .field__input:hover {
   border-color: var(--lk-text-2);
 }
 
-.field__input:focus {
+.auth .field__input:focus {
   outline: 2px solid var(--lk-focus);
   outline-offset: 1px;
   border-color: var(--lk-focus);
   box-shadow: var(--lk-shadow-focus);
 }
 
-.field__input:read-only {
+.auth .field__input:read-only {
   background: var(--lk-bg);
 }
 
-.field__input:disabled {
+.auth .field__input:disabled {
   background: var(--lk-bg);
   color: var(--lk-text-3);
   cursor: not-allowed;
 }
 
-.field--invalid .field__input,
-.field--invalid .field__input:hover {
+.auth .field--invalid .field__input,
+.auth .field--invalid .field__input:hover {
   border-color: var(--lk-error);
 }
 
-.field--invalid .field__input:focus {
+.auth .field--invalid .field__input:focus {
   outline-color: var(--lk-error);
   box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.16);
 }
 
 /* Autofill do Chrome/Edge: sem fundo amarelo/branco, texto off-white. */
-.field__input:-webkit-autofill,
-.field__input:-webkit-autofill:hover,
-.field__input:-webkit-autofill:focus {
+.auth .field__input:-webkit-autofill,
+.auth .field__input:-webkit-autofill:hover,
+.auth .field__input:-webkit-autofill:focus {
   -webkit-text-fill-color: var(--lk-text);
   -webkit-box-shadow: 0 0 0 1000px var(--lk-input-bg) inset;
   box-shadow: 0 0 0 1000px var(--lk-input-bg) inset;
@@ -85,14 +85,14 @@
   transition: background-color 9999s ease-out 0s;
 }
 
-.field__adornment {
+.auth .field__adornment {
   position: absolute;
   inset: 0 var(--lk-s-1) 0 auto;
   display: flex;
   align-items: center;
 }
 
-.field__toggle {
+.auth .field__toggle {
   min-width: 72px;
   height: 36px;
   padding: 0 var(--lk-s-3);
@@ -106,36 +106,36 @@
   cursor: pointer;
 }
 
-.field__toggle:hover {
+.auth .field__toggle:hover {
   background: var(--lk-border-subtle);
 }
 
-.field__hint,
-.field__error {
+.auth .field__hint,
+.auth .field__error {
   font-size: var(--lk-fs-small);
   line-height: 1.4;
 }
 
-.field__hint {
+.auth .field__hint {
   color: var(--lk-text-3);
 }
 
-.field__error {
+.auth .field__error {
   display: flex;
   align-items: flex-start;
   gap: 6px;
   color: var(--lk-error);
-  animation: fade-in var(--lk-dur-base) var(--lk-ease);
+  animation: lk-fade-in var(--lk-dur-base) var(--lk-ease);
 }
 
-.field__error .icon {
+.auth .field__error .icon {
   margin-top: 1px;
   width: 14px;
   height: 14px;
 }
 
 /* ---------- Botão ---------- */
-.btn {
+.auth .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -154,44 +154,44 @@
     transform var(--lk-dur-fast) var(--lk-ease);
 }
 
-.btn--primary {
+.auth .btn--primary {
   color: var(--lk-on-accent);
   background: var(--lk-accent);
 }
 
-.btn--primary:hover:not(:disabled) {
+.auth .btn--primary:hover:not(:disabled) {
   color: var(--lk-on-accent);
   background: var(--lk-accent-hover);
 }
 
-.btn--primary:active:not(:disabled) {
+.auth .btn--primary:active:not(:disabled) {
   transform: translateY(1px);
 }
 
-.btn:disabled {
+.auth .btn:disabled {
   cursor: not-allowed;
 }
 
-.btn[aria-busy='true'] {
+.auth .btn[aria-busy='true'] {
   cursor: progress;
   background: var(--lk-accent);
 }
 
-.btn:disabled:not([aria-busy='true']) {
+.auth .btn:disabled:not([aria-busy='true']) {
   opacity: 0.5;
 }
 
-.btn__spinner {
+.auth .btn__spinner {
   width: 16px;
   height: 16px;
   border: 2px solid rgba(6, 16, 14, 0.25);
   border-top-color: var(--lk-on-accent);
   border-radius: 50%;
-  animation: spin 0.8s linear infinite;
+  animation: lk-spin 0.8s linear infinite;
 }
 
 /* ---------- Mensagem do formulário ---------- */
-.form-message {
+.auth .form-message {
   display: flex;
   align-items: flex-start;
   gap: var(--lk-s-3);
@@ -200,45 +200,45 @@
   line-height: 1.45;
   border-left: 3px solid;
   border-radius: var(--lk-r-md);
-  animation: fade-in var(--lk-dur-base) var(--lk-ease);
+  animation: lk-fade-in var(--lk-dur-base) var(--lk-ease);
 }
 
-.form-message:focus {
+.auth .form-message:focus {
   outline: none;
 }
 
-.form-message:focus-visible {
+.auth .form-message:focus-visible {
   outline: 2px solid currentColor;
   outline-offset: 2px;
 }
 
-.form-message .icon {
+.auth .form-message .icon {
   margin-top: 2px;
 }
 
-.form-message--error {
+.auth .form-message--error {
   color: var(--lk-error);
   background: var(--lk-error-bg);
   border-color: var(--lk-error);
 }
 
-.form-message--success {
+.auth .form-message--success {
   color: var(--lk-success);
   background: var(--lk-success-bg);
   border-color: var(--lk-success);
 }
 
-.form-message--info {
+.auth .form-message--info {
   color: var(--lk-info);
   background: var(--lk-info-bg);
   border-color: var(--lk-info);
 }
 
-.form-message__body {
+.auth .form-message__body {
   color: var(--lk-text);
 }
 
-@keyframes fade-in {
+@keyframes lk-fade-in {
   from {
     opacity: 0;
     transform: translateY(-2px);
@@ -249,7 +249,7 @@
   }
 }
 
-@keyframes spin {
+@keyframes lk-spin {
   to {
     transform: rotate(360deg);
   }

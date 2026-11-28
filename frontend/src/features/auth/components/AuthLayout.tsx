@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { Link } from 'react-router-dom';
 import { AuthBackdrop } from './AuthBackdrop';
 import { InsightPanels } from './InsightPanels';
 import { Wordmark } from './Wordmark';
@@ -29,10 +30,17 @@ export function AuthLayout({ pageTitle, title, subtitle, width = 'narrow', child
       <AuthBackdrop />
 
       <header className="auth__bar">
-        <Wordmark />
-        <span className="auth__badge" lang="en">
-          Financial Security Intelligence
-        </span>
+        <Link className="auth__home" to="/" aria-label="Lookout — página inicial">
+          <Wordmark />
+        </Link>
+        <div className="auth__bar-end">
+          <Link className="auth__back" to="/">
+            <span aria-hidden="true">←</span> Voltar ao site
+          </Link>
+          <span className="auth__badge" lang="en">
+            Financial Security Intelligence
+          </span>
+        </div>
       </header>
 
       <main className="auth__main">

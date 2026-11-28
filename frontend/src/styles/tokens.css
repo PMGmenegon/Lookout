@@ -1,10 +1,10 @@
 /* Lookout — Financial Security Intelligence (tema escuro).
    Branco puro (#FFFFFF) não é usado: o texto claro é o off-white --lk-text.
    Contrastes WCAG AA conferidos para cada par de uso (ver comentários).
-   Prefixo --lk-* evita colisão com o CSS global da landing page. */
+   Prefixo --lk-* evita colisão com o CSS da landing page.
+   color-scheme: dark fica em html:has(.auth) (global.css), não no :root,
+   para não alterar a landing. */
 :root {
-  color-scheme: dark;
-
   /* Fundos */
   --lk-bg: #07090d; /* página */
   --lk-panel: #0b0f14; /* painel da marca */

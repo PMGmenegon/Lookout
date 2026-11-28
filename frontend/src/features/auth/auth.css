@@ -34,31 +34,31 @@
   height: 100%;
 }
 
-.network__edges {
+.auth .network__edges {
   stroke-opacity: 0.07;
 }
-.network__node--edge {
+.auth .network__node--edge {
   opacity: 0.18;
 }
-.network__node--mid {
+.auth .network__node--mid {
   opacity: 0.22;
 }
-.network__node--hub {
+.auth .network__node--hub {
   opacity: 0.3;
 }
-.network__halo {
+.auth .network__halo {
   opacity: 0;
   transform-box: fill-box;
   transform-origin: center;
-  animation: halo 4s var(--lk-ease) infinite;
+  animation: lk-halo 4s var(--lk-ease) infinite;
 }
-.network__link {
+.auth .network__link {
   stroke-opacity: 0.22;
   stroke-dasharray: 4 6;
-  animation: link-flow 14s linear infinite;
+  animation: lk-link-flow 14s linear infinite;
 }
 
-@keyframes halo {
+@keyframes lk-halo {
   0% {
     transform: scale(1);
     opacity: 0.08;
@@ -69,7 +69,7 @@
   }
 }
 
-@keyframes link-flow {
+@keyframes lk-link-flow {
   to {
     stroke-dashoffset: -100;
   }
@@ -85,15 +85,49 @@
   padding: 0 var(--lk-s-8);
 }
 
-.wordmark {
+.auth .wordmark {
   font-size: 1.25rem;
   font-weight: 600;
   letter-spacing: -0.01em;
   color: var(--lk-text);
 }
 
-.wordmark__dot {
+.auth .wordmark__dot {
   color: var(--lk-teal-500);
+}
+
+.auth__bar-end {
+  display: flex;
+  align-items: center;
+  gap: var(--lk-s-5);
+}
+
+/* Wordmark leva de volta à landing (/). */
+.auth .auth__home {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px; /* alvo de toque */
+  color: inherit;
+  text-decoration: none;
+  border-radius: var(--lk-r-sm);
+}
+
+/* "← Voltar ao site": discreto, sem sublinhado até o hover. */
+.auth .auth__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px; /* alvo de toque */
+  padding: 0 4px;
+  font-size: var(--lk-fs-label);
+  font-weight: 500;
+  color: var(--lk-text-2);
+  text-decoration: none;
+}
+
+.auth .auth__back:hover {
+  color: var(--lk-text);
+  text-decoration: underline;
 }
 
 .auth__badge {
@@ -152,7 +186,7 @@
     inset 0 1px 0 rgba(242, 239, 232, 0.04),
     0 2px 8px rgba(0, 0, 0, 0.4),
     0 24px 64px -16px rgba(0, 0, 0, 0.6);
-  animation: rise-in var(--lk-dur-slow) var(--lk-ease);
+  animation: lk-rise-in var(--lk-dur-slow) var(--lk-ease);
 }
 
 .auth__card--narrow {
@@ -246,41 +280,41 @@
   color: var(--lk-text-2);
 }
 
-.insights {
+.auth .insights {
   display: flex;
   flex-direction: column;
   gap: var(--lk-s-3);
   margin-top: var(--lk-s-10);
 }
 
-.insights__label {
+.auth .insights__label {
   font-size: 0.75rem;
   line-height: 16px;
   color: var(--lk-text-3);
 }
 
 /* Discretos pela cor (text-3) e tamanho, nunca por opacity: o texto mantém o contraste. */
-.insight {
+.auth .insight {
   width: 260px;
   padding: 14px var(--lk-s-4);
   /* Opaco (≈ off-white a 2,5% sobre o preto): o grafo não cruza o texto. */
   background: color-mix(in srgb, var(--lk-text) 2.5%, var(--lk-bg));
   border: 1px solid var(--lk-border-subtle);
   border-radius: 12px;
-  animation: rise-in 400ms var(--lk-ease) backwards;
+  animation: lk-rise-in 400ms var(--lk-ease) backwards;
 }
 
-.insight:nth-of-type(2) {
+.auth .insight:nth-of-type(2) {
   margin-left: var(--lk-s-8);
   animation-delay: 80ms;
 }
 
-.insight:nth-of-type(3) {
+.auth .insight:nth-of-type(3) {
   margin-left: var(--lk-s-4);
   animation-delay: 160ms;
 }
 
-.insight__overline {
+.auth .insight__overline {
   display: flex;
   align-items: center;
   gap: var(--lk-s-2);
@@ -292,7 +326,7 @@
   color: var(--lk-text-3);
 }
 
-.insight__overline::before {
+.auth .insight__overline::before {
   content: '';
   width: 6px;
   height: 6px;
@@ -301,17 +335,17 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--insight-tone) 15%, transparent);
 }
 
-.insight--teal {
+.auth .insight--teal {
   --insight-tone: var(--lk-teal-500);
 }
-.insight--cyan {
+.auth .insight--cyan {
   --insight-tone: var(--lk-cyan-500);
 }
-.insight--mint {
+.auth .insight--mint {
   --insight-tone: var(--lk-teal-300);
 }
 
-.insight__value {
+.auth .insight__value {
   margin-top: 6px;
   font-size: var(--lk-fs-label);
   line-height: 20px;
@@ -320,13 +354,13 @@
   color: var(--lk-text);
 }
 
-.insight__caption {
+.auth .insight__caption {
   font-size: 0.75rem;
   line-height: 16px;
   color: var(--lk-text-3);
 }
 
-.insight__bar {
+.auth .insight__bar {
   height: 4px;
   margin-top: 10px;
   overflow: hidden;
@@ -334,7 +368,7 @@
   border-radius: 2px;
 }
 
-.insight__bar > span {
+.auth .insight__bar > span {
   display: block;
   height: 100%;
   background: var(--insight-tone);
@@ -353,7 +387,7 @@
   color: var(--lk-text-3);
 }
 
-@keyframes rise-in {
+@keyframes lk-rise-in {
   from {
     opacity: 0;
     transform: translateY(6px);
@@ -365,20 +399,20 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .network__halo,
-  .network__link,
+  .auth .network__halo,
+  .auth .network__link,
   .auth__card,
-  .insight {
+  .auth .insight {
     animation: none;
   }
-  .network__link {
+  .auth .network__link {
     stroke-dasharray: none;
   }
 }
 
 /* ---------- Telas baixas: menos painéis para não competir com o cartão ---------- */
 @media (max-height: 820px) {
-  .insight:nth-of-type(3) {
+  .auth .insight:nth-of-type(3) {
     display: none;
   }
 }
@@ -390,7 +424,7 @@
 }
 
 @media (max-height: 720px) {
-  .insights {
+  .auth .insights {
     display: none;
   }
 }
@@ -400,10 +434,10 @@
   .auth__main {
     column-gap: var(--lk-s-16);
   }
-  .insight {
+  .auth .insight {
     width: 240px;
   }
-  .insight:nth-of-type(3) {
+  .auth .insight:nth-of-type(3) {
     display: none;
   }
 }
@@ -435,22 +469,22 @@
     background-image: radial-gradient(rgba(169, 188, 203, 0.035) 1px, transparent 1px);
     background-size: 20px 20px;
   }
-  .network__edges {
+  .auth .network__edges {
     stroke-opacity: 0.045;
   }
-  .network__node--edge {
+  .auth .network__node--edge {
     opacity: 0.11;
   }
-  .network__node--mid {
+  .auth .network__node--mid {
     opacity: 0.13;
   }
-  .network__node--hub {
+  .auth .network__node--hub {
     opacity: 0.18;
   }
-  .network__link {
+  .auth .network__link {
     stroke-opacity: 0.14;
   }
-  .network__halo {
+  .auth .network__halo {
     animation: none;
   }
 
