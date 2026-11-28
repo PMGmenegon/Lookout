@@ -58,12 +58,13 @@ class _Estrito(BaseModel):
 
 
 class _ConfiancaLLM(_Estrito):
-    telefone: float = Field(ge=0, le=1)
-    canal: float = Field(ge=0, le=1)
-    tipologia: float = Field(ge=0, le=1)
-    chave_pix: float = Field(ge=0, le=1)
-    valor: float = Field(ge=0, le=1)
-    data_hora: float = Field(ge=0, le=1)
+    # Scores finitos entre 0 e 1 (a ficha pública não muda: a regra vale na saída do modelo).
+    telefone: float = Field(ge=0, le=1, allow_inf_nan=False)
+    canal: float = Field(ge=0, le=1, allow_inf_nan=False)
+    tipologia: float = Field(ge=0, le=1, allow_inf_nan=False)
+    chave_pix: float = Field(ge=0, le=1, allow_inf_nan=False)
+    valor: float = Field(ge=0, le=1, allow_inf_nan=False)
+    data_hora: float = Field(ge=0, le=1, allow_inf_nan=False)
 
 
 class SaidaLLM(_Estrito):
@@ -78,7 +79,7 @@ class SaidaLLM(_Estrito):
     tipo_chave: TipoChave
     banco_destino: str | None
     nome_recebedor: str | None
-    valor: float | None = Field(description="Valor em reais como número: '2 mil' -> 2000")
+    valor: float | None = Field(description="Valor em reais como número: '2 mil' -> 2000", allow_inf_nan=False)
     data_hora: str | None = Field(description="ISO 8601 com fuso -03:00, ou null")
     confianca: _ConfiancaLLM
 
@@ -345,7 +346,8 @@ def montar_registro(s: SaidaLLM, relato: str) -> RegistroCaso:
         log.warning("IA: chave_pix com ocorrências em conflito no relato; sem vínculo")
     chave, tipo_chave = nc.valor, nc.tipo
     data_hora = _data_hora(s.data_hora)
-    valor = s.valor if s.valor is not None and s.valor > 0 else None
+    # Defesa extra (ex.: SaidaLLM criada sem validação): só valor finito e positivo vai para a ficha.
+    valor = s.valor if s.valor is not None and math.isfinite(s.valor) and s.valor > 0 else None
     c = s.confianca
 
     def conf(v, presente: bool, teto: float = 1.0) -> float:

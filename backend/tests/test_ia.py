@@ -1118,3 +1118,56 @@ def test_env_example_documenta_a_faixa_do_timeout_e_tem_valor_valido(monkeypatch
             var, valor = linha.split("=", 1)
             monkeypatch.setenv(var, valor)
     extracao._config()
+
+
+# ---------------- extras: valores não finitos e scores 0..1 ----------------
+@pytest.mark.parametrize(
+    "trecho_json",
+    ['"valor": 1e999', '"valor": -1e999', '"valor": NaN', '"valor": Infinity', '"confianca": {"telefone": 1e999'],
+)
+def test_valor_ou_score_nao_finito_aciona_correcao(monkeypatch, trecho_json):
+    ruim = json.dumps(SAIDA_MARIA)
+    ruim = ruim.replace('"valor": 2000', trecho_json) if trecho_json.startswith('"valor"') else ruim.replace(
+        '"confianca": {"telefone": 0.97', trecho_json)
+    assert ruim != json.dumps(SAIDA_MARIA)
+    chamadas = []
+
+    def falso(modelo, texto):
+        chamadas.append(texto)
+        return ruim if len(chamadas) == 1 else json.dumps(SAIDA_MARIA)
+
+    monkeypatch.setattr(extracao, "_chamar_llm", falso)
+    r = extracao.extrair(RELATO_MARIA, HOJE)
+    assert len(chamadas) == 2 and "Sua resposta anterior foi inválida" in chamadas[1]
+    assert r.dinheiro.valor == 2000 and r.confianca.telefone == 0.97
+
+
+@pytest.mark.parametrize("valor", [float("inf"), float("-inf"), float("nan")])
+def test_saida_llm_recusa_nao_finito_tambem_fora_do_json(valor):
+    from pydantic import ValidationError
+
+    with pytest.raises(ValidationError) as e:
+        extracao.SaidaLLM.model_validate(dict(SAIDA_MARIA, valor=valor))
+    assert {x["type"] for x in e.value.errors()} == {"finite_number"}
+    with pytest.raises(ValidationError):
+        extracao.SaidaLLM.model_validate(dict(SAIDA_MARIA, confianca=dict(SAIDA_MARIA["confianca"], valor=valor)))
+
+
+@pytest.mark.parametrize("score", [-0.01, 1.01, 97])
+def test_score_fora_de_0_a_1_aciona_correcao(monkeypatch, score):
+    chamadas = []
+
+    def falso(modelo, texto):
+        chamadas.append(texto)
+        conf = dict(SAIDA_MARIA["confianca"], chave_pix=score) if len(chamadas) == 1 else SAIDA_MARIA["confianca"]
+        return json.dumps(dict(SAIDA_MARIA, confianca=conf))
+
+    monkeypatch.setattr(extracao, "_chamar_llm", falso)
+    r = extracao.extrair(RELATO_MARIA, HOJE)
+    assert len(chamadas) == 2 and "confianca.chave_pix" in chamadas[1]
+    assert 0 <= r.confianca.chave_pix <= 1
+
+
+def test_montar_registro_descarta_valor_nao_finito_sem_validacao():
+    s = extracao.SaidaLLM.model_construct(**dict(extracao.SAIDA_VAZIA.__dict__, valor=float("inf")))
+    assert extracao.montar_registro(s, "relato").dinheiro.valor is None
