@@ -15,6 +15,14 @@ O que a IA faz de verdade no Lookout, onde ela para e o que acontece quando erra
 - **Data sem hora.** Se o relato não traz hora explícita ("15h", "14:12", "às nove", "nove e meia", "meio-dia"), a confiança da data fica em no máximo 0,5. Sem nem período do dia ("de manhã", "à noite"), a hora vira 12:00.
 - **Valores.** `inf`, `nan` e scores fora de 0 a 1 são recusados. Valor só entra na ficha se for finito e positivo.
 
+### Experimento: transcrição de print de conversa
+
+`app/ia/imagem.py` aceita PNG, JPEG ou WebP de até 4 MiB. Faz uma tentativa de transcrição em texto puro com Gemini, depois passa o texto pelo mesmo `extrair()`. As duas etapas compartilham o limite de chamadas e o prazo da extração (padrão: três chamadas e 30 s). Uma transcrição vazia é recusada.
+
+O fluxo confere telefone e chave contra a transcrição, **não contra os pixels**. Um erro de leitura pode persistir; a ficha deve ser revisada. O experimento usa apenas dados sintéticos e não foi adicionado ao frontend, à API nem à gravação de casos.
+
+Com as dependências do backend instaladas e `GEMINI_API_KEY` configurada, rode `python -m scripts.demo_imagem` a partir de `backend/`. O script imprime a ficha do print sintético incluído e não usa Supabase. O teste automatizado simula o SDK; o experimento depende da disponibilidade e da cota do Gemini para rodar no terminal.
+
 ## 2. Evidência obrigatória no relato
 
 Para o telefone e a chave Pix, o modelo devolve também o **trecho literal** do relato de onde os tirou. Depois, `normalizacao.conferir()` procura o valor no relato como **token inteiro**:
@@ -131,7 +139,7 @@ Com 0,90, os parecidos ligam e os sem relação não; com o limiar antigo de 0,8
 - **`ROTEIRO_LIMIAR` não tem validação de faixa:** o `casos.py` só converte o valor para número.
 - **Demo e API opcional:** no [percurso do jurado](../README.md#percurso-do-jurado-5-minutos), o frontend usa só dados sintéticos locais, sem chamar o backend, o Gemini ou o Supabase. Com `VITE_USE_MOCK=false`, ele chama a API em `VITE_API_URL` (padrão `http://localhost:8000`); o backend usa Gemini e Supabase na configuração descrita no [README](../README.md#opcional-ligar-o-frontend-à-api). A [PR #31](https://github.com/PMGmenegon/Lookout/pull/31) relata 53/53 verificações do contrato HTTP com dados sintéticos e os serviços reais. Isso não valida a demo visual no modo integrado nem a extração de relatos reais.
 - **Custo do embedding:** está desligado por padrão. Ligado, o `POST /casos` faz uma chamada a mais, fora do orçamento de 3 chamadas e 30 s da extração.
-- **Escopo:** extração a partir de imagens (prints, comprovantes) ficou de fora.
+- **Escopo:** só há um experimento de terminal para prints de conversa; comprovantes Pix e upload pelo produto ficam de fora.
 
 ## Modelos e APIs usados
 
