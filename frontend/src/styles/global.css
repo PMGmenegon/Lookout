@@ -1,31 +1,53 @@
-*,
-*::before,
-*::after {
+/* =========================================================================
+   Base compartilhada mínima (landing e autenticação).
+   Tudo o mais é isolado: a landing sob .landing-page (landing.css) e as telas
+   de autenticação sob .auth (abaixo). Uma não altera a outra.
+   ========================================================================= */
+body {
+  margin: 0;
+}
+
+/* ---------- Telas de autenticação (escopo .auth) ----------
+   :where(.auth) isola sem somar especificidade: as regras dos componentes
+   (.auth__*, .field__*) continuam vencendo estes padrões de elemento. */
+
+/* Página inteira escura só quando uma tela de autenticação está montada.
+   Com color-scheme: dark, o padrão do navegador seria texto #FFFFFF e canvas
+   cinza; por isso cor e fundo são definidos aqui também. */
+html:has(.auth) {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+  color: var(--lk-text);
+  background: var(--lk-bg);
+}
+
+body:has(.auth) {
+  background: var(--lk-bg);
+}
+
+.auth,
+.auth *,
+.auth *::before,
+.auth *::after {
   box-sizing: border-box;
 }
 
-html {
-  -webkit-text-size-adjust: 100%;
-}
-
-body {
-  margin: 0;
+.auth {
   font-family: var(--lk-font);
   font-size: var(--lk-fs-body);
   line-height: 1.5;
   color: var(--lk-text);
-  background: var(--lk-surface);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
-h1,
-p {
+:where(.auth) h1,
+:where(.auth) p {
   margin: 0;
 }
 
-a {
-  color: var(--lk-teal-700);
+:where(.auth) a {
+  color: var(--lk-teal-300);
   font-weight: 500;
   text-decoration: underline;
   text-decoration-thickness: 1px;
@@ -33,19 +55,24 @@ a {
   border-radius: 2px;
 }
 
-a:hover {
-  color: var(--lk-navy-900);
+:where(.auth) a:hover {
+  color: var(--lk-text);
 }
 
-:focus-visible {
-  outline: 2px solid var(--lk-teal-700);
+:where(.auth) :focus-visible {
+  outline: 2px solid var(--lk-focus);
   outline-offset: 2px;
 }
 
+:where(.auth) ::selection {
+  color: var(--lk-text);
+  background: rgba(19, 191, 165, 0.35);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  .auth *,
+  .auth *::before,
+  .auth *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
