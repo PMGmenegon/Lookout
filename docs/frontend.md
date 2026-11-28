@@ -8,7 +8,7 @@ Implementa as fases 4, 5 e 6 da `ESPECIFICACAO_LOOKOUT.md` (caixa de entrada, re
 cd frontend
 npm install
 cp .env.example .env.local   # opcional
-npm run dev                  # http://localhost:5173/app
+npm run dev                  # http://localhost:5173/app  (a raiz `/` segue indo para o login)
 ```
 
 | Rota | Tela |
