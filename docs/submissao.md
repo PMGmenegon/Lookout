@@ -63,7 +63,7 @@ Mais detalhes: [`docs/ia.md`](ia.md) (o que a IA faz e o que acontece quando ela
 - **Limiar:** 0,90, medido só com os pares do seed sintético, sem calibração com relatos reais.
 - **Ligação por roteiro:** quer dizer mesmo padrão de golpe, não mesmo golpista.
 - **Negação:** a regra só cobre não, nunca, nem e jamais ("tampouco" escapa).
-- **Escopo:** extração a partir de imagens ficou de fora.
+- **Prints anexados:** com a configuração padrão, o texto da vítima e até dois prints são lidos como um único relato, com as mesmas verificações de telefone e chave Pix no texto e nas transcrições.
 
 **Próximos passos:**
 
