@@ -1,10 +1,22 @@
 /* Back simulado no navegador. Latências curtas para a demo parecer real. */
 import type { Api } from './tipos'
+import type { Alerta } from '../types/contrato'
 import type { Anexo } from '../types/contrato'
 import { ErroApi } from './tipos'
 import * as m from './mock/motor'
 import { CLIENTE } from '../lib/formatos'
 
+const alertas: Alerta[] = []
+let cursor = 0
+type PixDemo = { nome: string; idade: number; valor: number; chave: string; risco?: 'alto' | 'medio'; rede?: string; motivos?: string[] }
+const ROTEIRO_PIX: PixDemo[] = [
+  { nome: 'Lucas T.', idade: 35, valor: 120, chave: 'luc***@exemplo.com' },
+  { nome: 'Rita M.', idade: 67, valor: 2300, chave: 'seg***@exemplo.com', risco: 'alto', rede: 'LK-07', motivos: ['Chave de destino aparece em 6 relatos da rede LK-07', 'Cliente com 67 anos, perfil das vítimas', 'Primeiro Pix para este destino', 'Valor 5× acima do habitual'] },
+  { nome: 'Ana P.', idade: 29, valor: 80, chave: '****8f21' },
+  { nome: 'Jorge A.', idade: 58, valor: 1900, chave: 'Ag 0001 · ****0074', risco: 'alto', rede: 'LK-07', motivos: ['Chave de destino aparece em 4 relatos da rede LK-07', 'Destino é conta laranja no Citibank'] },
+  { nome: 'Irene G.', idade: 71, valor: 4000, chave: '****c0de', risco: 'medio', motivos: ['Cliente com 71 anos, perfil das vítimas', 'Primeiro Pix para este destino', 'Valor 8× acima do habitual', '3 Pix na última hora'] },
+  { nome: 'Paulo R.', idade: 44, valor: 45, chave: 'pau***@exemplo.com' },
+]
 const espera = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const anexos = new Map<string, Anexo[]>() // o mock guarda os prints só na memória do navegador
 let pronto = false
@@ -57,6 +69,24 @@ export const apiMock: Api = {
     if (!e.passos.length || !e.passos.every(Boolean)) throw new ErroApi('Marque todos os passos antes de registrar.', 422)
     return m.executar(e.rede, id, e.analista)
   },
-  async resetDemo() { base(); await espera(200); m.resetDemo(); anexos.clear() },
+  async resetDemo() { base(); await espera(200); m.resetDemo(); anexos.clear(); alertas.length = 0; cursor = 0 },
+  async listarAlertas() { await espera(80); return [...alertas].sort((a, b) => Number(b.status === 'novo') - Number(a.status === 'novo') || b.criado_em.localeCompare(a.criado_em)) },
+  async decidirAlerta(id, e) {
+    await espera(200)
+    const a = alertas.find((x) => x.id === id)
+    if (!a) throw new ErroApi('Alerta não encontrado.', 404)
+    if (a.status === 'novo') Object.assign(a, { status: e.decisao === 'confirmar' ? 'confirmado' : 'descartado', analista: e.analista, decidido_em: new Date().toISOString() })
+    return a
+  },
+  async simularDemo() {
+    await espera(150)
+    const t = ROTEIRO_PIX[cursor]
+    if (!t) return { transacao: null, alerta: null, restantes: 0 }
+    cursor++
+    const agora = new Date().toISOString()
+    const alerta: Alerta | null = t.risco ? { id: String(Date.now()) + cursor, criado_em: agora, status: 'novo', risco: t.risco, score: t.risco === 'alto' ? 0.85 : 0.45, rede: t.rede ?? null, motivos: t.motivos!, cliente_nome: t.nome, cliente_idade: t.idade, valor: t.valor, chave_mascarada: t.chave, quando: agora, caso_id: null, analista: null, decidido_em: null } : null
+    if (alerta) alertas.push(alerta)
+    return { transacao: { nome_cliente: t.nome, valor: t.valor }, alerta, restantes: ROTEIRO_PIX.length - cursor }
+  },
 }
 

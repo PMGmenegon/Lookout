@@ -1,5 +1,5 @@
 import type {
-  Acao, AcaoId, Anexo, CasoDetalhe, CasoEntrada, Execucao, ExecucaoEntrada, GrafoCaso, ItemCaixa, Rede, RedeResumo,
+  Acao, AcaoId, Alerta, Anexo, CasoDetalhe, DecisaoEntrada, Simulacao, CasoEntrada, Execucao, ExecucaoEntrada, GrafoCaso, ItemCaixa, Rede, RedeResumo,
 } from '../types/contrato'
 
 /** Tudo o que as telas pedem ao back (ESPECIFICACAO §8). mock.ts e http.ts implementam igual. */
@@ -14,6 +14,9 @@ export interface Api {
   obterAcoes(codigo: string): Promise<Acao[]>
   executarAcao(id: AcaoId, e: ExecucaoEntrada): Promise<Execucao>
   resetDemo(): Promise<void>
+  listarAlertas(): Promise<Alerta[]>
+  decidirAlerta(id: string, e: DecisaoEntrada): Promise<Alerta>
+  simularDemo(): Promise<Simulacao>
 }
 
 /** Erro com mensagem pronta para o analista. */

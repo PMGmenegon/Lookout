@@ -211,3 +211,34 @@ export interface Execucao {
   analista: string
   executada_em: string
 }
+
+/* Agente de detecção: Pix suspeitos dos clientes, sem relato da vítima (POST /transacoes, GET /alertas). */
+export interface Alerta {
+  id: string
+  criado_em: string
+  status: 'novo' | 'confirmado' | 'descartado'
+  risco: 'alto' | 'medio'
+  score: number
+  rede: string | null
+  motivos: string[]
+  cliente_nome: string | null
+  cliente_idade: number | null
+  valor: number
+  chave_mascarada: string
+  quando: string
+  caso_id: string | null
+  analista: string | null
+  decidido_em: string | null
+}
+
+export interface DecisaoEntrada {
+  cliente_id: ClienteId
+  analista: string
+  decisao: 'confirmar' | 'descartar'
+}
+
+export interface Simulacao {
+  transacao: { nome_cliente: string | null; valor: number } | null
+  alerta: Alerta | null
+  restantes: number
+}

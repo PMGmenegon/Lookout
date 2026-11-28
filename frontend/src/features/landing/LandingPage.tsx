@@ -129,6 +129,7 @@ export default function LandingPage() {
             <a href="#beneficios">Benefícios</a>
             <a href="#caso">Um caso do início ao fim</a>
             <a href="#seguranca">Segurança</a>
+            <Link to="/app">Ver demo</Link>
             <Link to="/login">Entrar</Link>
             <Link className="nav-signup-mobile" to="/cadastro">
               Cadastrar
