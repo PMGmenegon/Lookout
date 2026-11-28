@@ -221,6 +221,11 @@ def criar_caso(cliente_id: str, relato: str, nome_vitima=None, idade_vitima=None
                prints: list[tuple[bytes, str]] | None = None) -> CasoDetalhe:
     """Fluxo do POST /casos (passos 2 a 7). Lança ErroIA se a IA falhar em todas as tentativas."""
     registro = _extrair_com_prints(relato, prints) if prints else extrair(relato, datetime.now(FUSO))
+    return criar_caso_de_registro(cliente_id, relato, registro, nome_vitima, idade_vitima, canal_entrada, prints)
+
+
+def criar_caso_de_registro(cliente_id: str, relato: str, registro: RegistroCaso, nome_vitima=None,
+                           idade_vitima=None, canal_entrada=None, prints=None) -> CasoDetalhe:
     caso = db.repo.inserir_caso(cliente_id, relato, registro.model_dump(mode="json"), registro.contato.roteiro_resumo,
                                 nome_vitima=nome_vitima, idade_vitima=idade_vitima, canal_entrada=canal_entrada)
     if prints:

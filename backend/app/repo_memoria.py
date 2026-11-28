@@ -10,6 +10,7 @@ class RepoMemoria:
         self.casos, self.indicadores, self.vinculos, self.ligacoes = {}, {}, set(), []
         self.embeddings, self.parecidos, self.contas = {}, None, {}
         self.execucoes, self.redes, self.anexos = [], {}, {}
+        self.alertas = {}
 
     def inserir_caso(self, cliente_id, relato, registro, roteiro_resumo, nome_vitima=None,
                      idade_vitima=None, canal_entrada=None):
@@ -64,6 +65,35 @@ class RepoMemoria:
     def indicadores_por_valor(self, valores):
         return [{"tipo": t, "valor": v, "conta_cliente_id": self.contas.get(v)}
                 for t, v in self.indicadores if v in valores]
+
+    def indicador_com_casos(self, tipo, valor):
+        indicador_id = self.indicadores.get((tipo, valor))
+        if indicador_id is None:
+            return None
+        return {"id": indicador_id, "conta_cliente_id": self.contas.get(valor),
+                "casos": [self.casos[i] for i in self.casos_do_indicador(indicador_id) if i in self.casos]}
+
+    def inserir_alerta(self, linha):
+        alerta = {"id": str(uuid.uuid4()), "criado_em": datetime.now(timezone.utc).isoformat(), "status": "novo",
+                  "analista": None, "decidido_em": None, "caso_id": None, **linha}
+        self.alertas[alerta["id"]] = alerta
+        return alerta
+
+    def listar_alertas(self, cliente_id):
+        linhas = [a for a in self.alertas.values() if a["cliente_id"] == cliente_id]
+        linhas.sort(key=lambda a: (a["status"] != "novo",
+                                  -datetime.fromisoformat(str(a["criado_em"]).replace("Z", "+00:00")).timestamp()))
+        return linhas[:100]
+
+    def obter_alerta(self, alerta_id):
+        return self.alertas.get(alerta_id)
+
+    def atualizar_alerta(self, alerta_id, campos):
+        self.alertas[alerta_id].update(campos)
+        return self.alertas[alerta_id]
+
+    def apagar_alertas(self):
+        self.alertas.clear()
 
     def execucoes_da_rede(self, codigo, cliente_id):
         return [e for e in self.execucoes if e.get("rede_codigo") == codigo and e["cliente_id"] == cliente_id]

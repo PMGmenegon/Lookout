@@ -13,9 +13,11 @@ from pydantic import BaseModel, Field, field_validator
 
 load_dotenv()
 
-from app import acoes, casos, db, dossie, redes  # noqa: E402  (depois do load_dotenv)
+from app import acoes, agente, casos, db, dossie, redes  # noqa: E402  (depois do load_dotenv)
 from app.ia.extracao import ErroIA, FUSO  # noqa: E402
-from app.schemas import Acao, Anexo, CasoDetalhe, Dossie, Execucao, ItemCaixa, Rede, RedeResumo  # noqa: E402
+from app.schemas import (  # noqa: E402
+    Acao, Alerta, Anexo, CasoDetalhe, DecisaoEntrada, Dossie, Execucao, ItemCaixa, Rede, RedeResumo, TransacaoEntrada,
+)
 
 if os.getenv("LOOKOUT_BANCO") == "memoria":
     from app.repo_memoria import RepoMemoria
@@ -185,6 +187,34 @@ def obter_dossie(codigo: str, cliente_id: str):
         raise HTTPException(404, "Rede não encontrada.") from None
 
 
+@app.post("/transacoes")
+def receber_transacao(entrada: TransacaoEntrada):
+    _validar_cliente(entrada.cliente_id)
+    return {"alerta": agente.processar(entrada)}
+
+
+@app.get("/alertas", response_model=list[Alerta])
+def listar_alertas(cliente_id: str):
+    _validar_cliente(cliente_id)
+    return agente.listar(cliente_id)
+
+
+@app.post("/alertas/{alerta_id}/decisao", response_model=Alerta)
+def decidir_alerta(alerta_id: str, entrada: DecisaoEntrada):
+    _validar_cliente(entrada.cliente_id)
+    try:
+        return agente.decidir(alerta_id, entrada.cliente_id, entrada.analista, entrada.decisao)
+    except agente.AlertaNaoEncontrado:
+        raise HTTPException(404, "Alerta não encontrado.") from None
+
+
+@app.post("/demo/simular")
+def simular_demo():
+    if os.getenv("DEMO_RESET_ATIVO") != "1":
+        raise HTTPException(404, "Não encontrado.")
+    return agente.simular(_validar_cliente)
+
+
 @app.post("/demo/reset")
 def reset_demo():
     if os.getenv("DEMO_RESET_ATIVO") != "1":
@@ -193,6 +223,8 @@ def reset_demo():
     from scripts.carregar_base import inserir_execucoes_iniciais, ler_base, montar_execucoes
 
     db.repo.reset_demo()
+    db.repo.apagar_alertas()
+    agente.resetar_simulacao()
     banco = db.repo if isinstance(db.repo, RepoMemoria) else db.get_db()
     inserir_execucoes_iniciais(banco, montar_execucoes(ler_base(), datetime.now(FUSO).date()))
     redes._cache.clear()

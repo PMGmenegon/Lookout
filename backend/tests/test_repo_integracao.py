@@ -36,6 +36,22 @@ class Banco:
         return Consulta(self, nome)
 
 
+def test_caminho_da_base_configuravel(monkeypatch, tmp_path):
+    padrao, alternativo, configurado = (tmp_path / n for n in ("padrao.json", "alternativo.json", "configurado.json"))
+    padrao.write_text('{"origem": "padrao"}', encoding="utf-8")
+    alternativo.write_text('{"origem": "alternativo"}', encoding="utf-8")
+    configurado.write_text('{"origem": "configurado"}', encoding="utf-8")
+    monkeypatch.setattr(carregar_base, "ARQUIVO", padrao)
+    monkeypatch.setattr(carregar_base, "ARQUIVO_BACKEND", alternativo)
+    monkeypatch.delenv("LOOKOUT_DADOS", raising=False)
+    assert ler_base()["origem"] == "padrao"
+    monkeypatch.setenv("LOOKOUT_DADOS", str(configurado))
+    assert ler_base()["origem"] == "configurado"
+    monkeypatch.delenv("LOOKOUT_DADOS")
+    padrao.unlink()
+    assert ler_base()["origem"] == "alternativo"
+
+
 def test_consultas_em_lotes_e_deduplicacao(monkeypatch):
     banco = Banco()
     monkeypatch.setattr(db, "get_db", lambda: banco)
