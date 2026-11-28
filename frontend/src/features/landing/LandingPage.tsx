@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
+import { BrandLogo } from '../../components/BrandLogo';
 import "./landing.css";
 import { ThemeToggle } from '../../theme/ThemeToggle';
 import { useVisualEffects } from "./useVisualEffects";
@@ -47,13 +48,7 @@ export default function LandingPage() {
       <header className="site-header">
         <nav className="nav glass" aria-label="Navegação principal">
           <a className="brand" href="#inicio" aria-label="Lookout — início">
-            <svg viewBox="0 0 36 32" aria-hidden="true">
-              <path d="m5 25 13-18 13 13" />
-              <circle cx="5" cy="25" r="4" />
-              <circle cx="18" cy="7" r="4" />
-              <circle className="logo-light" cx="31" cy="20" r="4" />
-            </svg>
-            lookout<span className="brand-period">.</span>
+            <BrandLogo />
           </a>
           <button
             className="menu-toggle"
@@ -1205,13 +1200,7 @@ export default function LandingPage() {
           href="#inicio"
           aria-label="Lookout — voltar ao início"
         >
-          <svg viewBox="0 0 36 32" aria-hidden="true">
-            <path d="m5 25 13-18 13 13" />
-            <circle cx="5" cy="25" r="4" />
-            <circle cx="18" cy="7" r="4" />
-            <circle className="logo-light" cx="31" cy="20" r="4" />
-          </svg>
-          lookout<span className="brand-period">.</span>
+          <BrandLogo />
         </a>
         <p>
           Projeto do Hack IA Brasil · 2026.

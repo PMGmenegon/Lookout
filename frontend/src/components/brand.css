@@ -1,0 +1,30 @@
+/* A marca usa contornos vetoriais: não depende do carregamento das fontes. */
+.lookout-logo {
+  display: block;
+  width: 5.7em;
+  height: auto;
+  flex: none;
+  color: var(--lookout-logo-ink, var(--lk-text));
+  --lookout-logo-accent: var(--lk-teal-500);
+}
+
+.lookout-logo__accent {
+  color: var(--lookout-logo-accent);
+}
+
+/* A área do analista tem tema próprio, independente do tema público. */
+.lk .lookout-logo {
+  --lookout-logo-ink: var(--ink);
+  --lookout-logo-accent: #096c61;
+}
+
+.lk[data-tema="escuro"] .lookout-logo {
+  --lookout-logo-accent: #13bfa5;
+}
+
+@media (forced-colors: active) {
+  .lookout-logo,
+  .lookout-logo__accent {
+    color: CanvasText;
+  }
+}

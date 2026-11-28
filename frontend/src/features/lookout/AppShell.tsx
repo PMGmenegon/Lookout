@@ -3,8 +3,9 @@ import { createContext, useContext, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { modoApi } from '../../api'
 import { CLIENTE } from '../../lib/formatos'
+import { BrandLogo } from '../../components/BrandLogo'
 import { LookoutProvider, useLookout } from './store'
-import { Logo, STATUS_COR, useAcoes } from './components/comum'
+import { STATUS_COR, useAcoes } from './components/comum'
 import { BotaoTema, TemaProvider, useTema } from './tema'
 import './lookout.css'
 
@@ -31,7 +32,7 @@ function BarraLateral() {
   const totalBase = redes.reduce((s, r) => s + r.n_casos, 0) + itens.filter((i) => !i.rede).length
   return (
     <aside className="side">
-      <div className="brand"><Logo />lookout</div>
+      <div className="brand"><BrandLogo /></div>
       <nav className="nav" aria-label="Principal">
         <NavLink to="/app" end className={({ isActive }) => (isActive ? 'on' : '')}><Icone k="inbox" />Caixa de entrada<span className="n">{rascunhos.length || ''}</span></NavLink>
         <NavLink to={`/app/rede/${redeAtual}`} className={({ isActive }) => (isActive ? 'on' : '')}><Icone k="rede" />Mapa da rede</NavLink>

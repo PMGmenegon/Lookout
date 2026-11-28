@@ -31,8 +31,6 @@
   --ambient-teal: #00648a;
   --nav-bg: #080f20c7;
   --nav-shadow: #0003;
-  --brand-line: #8290ac;
-  --brand-node: #8994ad;
   --on-cyan: #061324;
   --button-inset: #ffffff80;
   --cyan-hover: #81efff;
@@ -299,27 +297,6 @@ html:has(.landing-page) {
   font-weight: 750;
   line-height: 1;
   flex-shrink: 0;
-}
-.landing-page .brand svg {
-  width: 29px;
-  height: 28px;
-  overflow: visible;
-}
-.landing-page .brand path {
-  fill: none;
-  stroke: var(--brand-line);
-  stroke-width: 2;
-}
-.landing-page .brand circle {
-  fill: var(--brand-node);
-}
-.landing-page .brand .logo-light {
-  fill: var(--cyan);
-  filter: drop-shadow(0 0 5px color-mix(in srgb, var(--cyan) 60.0000%, transparent));
-}
-.landing-page .brand-period {
-  color: var(--cyan);
-  margin-left: -10px;
 }
 .landing-page .nav-links {
   display: flex;
@@ -1329,9 +1306,6 @@ html:has(.landing-page) {
 .landing-page .footer .brand {
   font-size: 23px;
 }
-.landing-page .footer .brand svg {
-  width: 24px;
-}
 .landing-page .footer p {
   font-size: 9px;
   line-height: 1.9;
@@ -1464,9 +1438,6 @@ body.motion-ready .landing-page .reveal.is-visible {
   }
   .landing-page .brand {
     font-size: 23px;
-  }
-  .landing-page .brand svg {
-    width: 25px;
   }
   .landing-page .hero {
     gap: 25px;
@@ -2152,14 +2123,8 @@ body.motion-ready .landing-page .reveal.is-visible {
   .landing-page .nav .brand {
     font-size: 23px;
   }
-  .landing-page .nav .brand svg {
-    width: 23px;
-  }
   .landing-page .nav .brand {
     gap: 8px;
-  }
-  .landing-page .nav .brand-period {
-    margin-left: -8px;
   }
 }
 @media (forced-colors: active) {
@@ -2238,8 +2203,6 @@ body.motion-ready .landing-page .reveal.is-visible {
   --ambient-teal: transparent;
   --nav-bg: #faf8f1f5;
   --nav-shadow: #1c2d3008;
-  --brand-line: #536569;
-  --brand-node: #536569;
   --on-cyan: #faf8f1;
   --button-inset: transparent;
   --cyan-hover: #07584f;
@@ -2289,7 +2252,6 @@ body.motion-ready .landing-page .reveal.is-visible {
   background: none;
   -webkit-text-fill-color: currentColor;
 }
-[data-theme="light"] .landing-page .brand .logo-light,
 [data-theme="light"] .landing-page .status-dot,
 [data-theme="light"] .landing-page .pill i { filter: none; box-shadow: none; }
 [data-theme="light"] .landing-page .button { box-shadow: none; }

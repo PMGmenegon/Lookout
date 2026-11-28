@@ -87,13 +87,6 @@
 
 .auth .wordmark {
   font-size: 1.25rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--lk-text);
-}
-
-.auth .wordmark__dot {
-  color: var(--lk-teal-500);
 }
 
 .auth__bar-end {
